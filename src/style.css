@@ -1,0 +1,193 @@
+@import 'tailwindcss';
+
+/* Sources explicitement déclarées : Tailwind ne scanne que ce qui compte. */
+@source '../index.html';
+@source '../501.html';
+@source '../cricket.html';
+@source '../conquete.html';
+@source '../justepalier.html';
+@source '../cameleon.html';
+@source '../roulettecouleur.html';
+@source '../coffrefort.html';
+@source '../arcenciel.html';
+@source '../halveit.html';
+@source '../ondedechoc.html';
+@source '../sablier.html';
+@source '../domino.html';
+@source './**/*.js';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Fond & surfaces */
+  --color-ink-950: #060a13;
+  --color-ink-900: #0b1120;
+  --color-ink-850: #101a2e;
+  --color-ink-800: #16223a;
+  --color-ink-700: #1f2f4d;
+  --color-ink-600: #2c4066;
+  --color-ink-500: #4a5f8a;
+  --color-ink-400: #7b8db5;
+  --color-ink-300: #a5b3d1;
+  --color-ink-200: #cbd5ea;
+  --color-ink-100: #e6ecf8;
+
+  /* Accents cible de fléchettes */
+  --color-dart-red: #e5484d;
+  --color-dart-green: #35c07a;
+  --color-dart-amber: #ffb224;
+  --color-dart-violet: #a78bfa;
+  --color-dart-sky: #38bdf8;
+  --color-dart-pink: #f472b6;
+  --color-dart-teal: #2dd4bf;
+  --color-dart-lime: #a3e635;
+  --color-dart-orange: #fb923c;
+
+  /* Couleurs de fond d'une cible : portions noires et portions crème. */
+  --color-dart-onyx: #1a1d26;
+  --color-dart-cream: #e8dcbb;
+
+  --radius-card: 1rem;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    background-color: var(--color-ink-950);
+  }
+
+  body {
+    @apply bg-ink-950 font-sans text-ink-200 antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  /* Tactile : pas de délai de 300 ms, pas de zoom au double-tap. */
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-dart-amber;
+  }
+
+  ::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-ink-700;
+  }
+}
+
+@layer components {
+  /* ---------- Structure ---------- */
+  .screen {
+    @apply mx-auto flex min-h-dvh w-full max-w-3xl flex-col;
+  }
+
+  .topbar {
+    @apply sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-950/85 px-2 backdrop-blur;
+  }
+
+  .card {
+    @apply rounded-2xl border border-ink-800 bg-ink-900/70;
+  }
+
+  .label-xs {
+    @apply text-[0.6875rem] font-semibold tracking-widest text-ink-400 uppercase;
+  }
+
+  /* Réserve la zone sous la barre d'actions (encoche / barre gestuelle iOS). */
+  .safe-bottom {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-850 px-2.5 py-1 text-xs font-semibold text-ink-300;
+  }
+
+  /* ---------- Boutons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl text-base font-semibold transition select-none;
+    @apply active:scale-[0.97] disabled:scale-100 disabled:opacity-35;
+  }
+
+  .btn-primary {
+    @apply bg-dart-green text-ink-950 active:bg-dart-green/80;
+  }
+
+  .btn-danger {
+    @apply bg-dart-red text-white active:bg-dart-red/80;
+  }
+
+  .btn-ghost {
+    @apply border border-ink-700 bg-ink-900/60 text-ink-200 active:bg-ink-800;
+  }
+
+  .btn-lg {
+    @apply h-14 px-5;
+  }
+
+  .btn-icon {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-300 transition active:scale-95 active:bg-ink-800 disabled:opacity-35;
+  }
+
+  /* ---------- Pavé numérique ---------- */
+  .key {
+    @apply relative flex h-16 items-center justify-center rounded-xl border border-ink-700 bg-ink-800;
+    @apply text-2xl font-bold tabular-nums text-ink-100 transition;
+    @apply active:scale-95 active:border-dart-amber/60 active:bg-ink-600;
+    @apply disabled:scale-100 disabled:opacity-25;
+  }
+
+  .key-sm {
+    @apply h-14 text-lg;
+  }
+
+  .key-selected {
+    @apply border-dart-amber bg-dart-amber/20 text-dart-amber;
+  }
+
+  /* Touche d'une couleur interdite : hachures diagonales, lisibles sur une
+     portion noire comme sur une portion crème. La touche reste active — c'est
+     elle qu'on touche pour enregistrer un jet dans la couleur interdite, et
+     donc sa pénalité. */
+  .key-forbidden::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      -45deg,
+      rgb(123 141 181 / 0.55) 0 4px,
+      transparent 4px 9px
+    );
+  }
+}
+
+/* Respecte les préférences de mouvement réduit. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,283 @@
+/**
+ * Catalogue des jeux.
+ * Ajouter un jeu = ajouter une entrée ici + sa page HTML et son module.
+ */
+
+export const GAMES = [
+  {
+    id: '501',
+    name: '501',
+    tagline: 'Le classique des tournois',
+    description:
+      'Partez de 301, 501 ou 701 et descendez à zéro en terminant sur un double. Comptage fléchette par fléchette, détection immédiate des busts et sortie suggérée à chaque score.',
+    href: '/501.html',
+    players: '2 à 8 joueurs',
+    features: ['Sortie suggérée', 'Détection des busts', 'Statistiques de fin de partie'],
+    accent: 'green',
+    storageKey: 'game:501',
+    available: true,
+  },
+  {
+    id: 'cricket',
+    name: 'Cricket',
+    tagline: 'Fermez, puis marquez',
+    description:
+      'Fermez le 20 jusqu’au 15 puis le Bull, trois marques par cible. Tant qu’un adversaire ne les a pas fermées, chaque fléchette marque des points. Mode Cut-throat inclus.',
+    href: '/cricket.html',
+    players: '2 à 8 joueurs',
+    features: ['Grille tactile', 'Standard ou Cut-throat', 'Marques ½ ⅓'],
+    accent: 'amber',
+    storageKey: 'game:cricket',
+    available: true,
+  },
+  {
+    id: 'conquete',
+    name: 'Conquête des 4 Territoires',
+    tagline: 'Sécurisez les quatre quartiers',
+    description:
+      'La cible est découpée en quatre quartiers cardinaux. Cumulez 50 points dans chacun d’eux, à votre rythme : le Bullseye est un joker à placer où vous voulez. Le premier à valider les quatre quartiers gagne.',
+    href: '/conquete.html',
+    players: '2 à 8 joueurs',
+    features: ['4 quartiers cardinaux', 'Bullseye joker', 'Objectif réglable'],
+    accent: 'violet',
+    storageKey: 'game:conquete',
+    available: true,
+  },
+  {
+    id: 'justepalier',
+    name: 'Le Juste Palier',
+    tagline: 'Dosez la force de vos volées',
+    description:
+      'Cinq manches, cinq fourchettes à atteindre en trois fléchettes. Pile dans le palier : 2 points. À un ou deux points près : 1 point de consolation. Une volée trop forte ne se rattrape pas.',
+    href: '/justepalier.html',
+    players: '2 à 8 joueurs',
+    features: ['5 paliers progressifs', 'Jauge en direct', 'Total projeté sur chaque touche'],
+    accent: 'sky',
+    icon: 'gauge',
+    storageKey: 'game:justepalier',
+    available: true,
+  },
+  {
+    id: 'cameleon',
+    name: 'Le Caméléon',
+    tagline: 'Alternez les couleurs de la cible',
+    description:
+      'La cible alterne deux couleurs de fond, noir et crème. Choisissez votre couleur de départ, puis tenez l’alternance sur vos trois fléchettes : 1 point par fléchette dans la bonne couleur, 1 point de plus si la séquence est parfaite. Les anneaux rouges et verts sont des jokers bicolores. Premier à 20 points.',
+    href: '/cameleon.html',
+    players: '2 à 8 joueurs',
+    features: ['Noir et crème en alternance', 'Anneaux jokers', 'Course à 20 points'],
+    accent: 'red',
+    icon: 'palette',
+    storageKey: 'game:cameleon',
+    available: true,
+  },
+  {
+    id: 'roulettecouleur',
+    name: 'La Roulette-Couleur',
+    tagline: 'Évitez la couleur interdite',
+    description:
+      'Avant chaque tour, l’adversaire annonce une couleur interdite — ou la fait tirer par la roulette. Les fléchettes dans les autres couleurs rapportent leur valeur faciale, celles qui tombent dans la couleur interdite la coûtent. Cinq tours chacun, le score cumulé le plus élevé l’emporte.',
+    href: '/roulettecouleur.html',
+    players: '2 à 8 joueurs',
+    features: ['Couleur tirée à la roulette', 'Pénalités en direct', '5 tours chacun'],
+    accent: 'pink',
+    icon: 'roulette',
+    storageKey: 'game:roulettecouleur',
+    available: true,
+  },
+  {
+    id: 'coffrefort',
+    name: 'Le Coffre-Fort',
+    tagline: 'Composez le code, ouvrez-le le premier',
+    description:
+      'Composez à la main le code du coffre — de trois à dix serrures, chacune une couleur de la cible ou un jet précis. Chacun vise les serrures, dans l’ordre ou en désordre, et garde sa progression d’une volée à l’autre. Le premier à tout ouvrir ouvre le coffre.',
+    href: '/coffrefort.html',
+    players: '2 à 8 joueurs',
+    features: ['Code composé à la main', '3 à 10 serrures', 'Ordre libre ou imposé'],
+    accent: 'teal',
+    icon: 'vault',
+    storageKey: 'game:coffrefort',
+    available: true,
+  },
+  {
+    id: 'arcenciel',
+    name: 'Arc-en-Ciel',
+    tagline: 'Réunissez les deux moitiés de la cible',
+    description:
+      'Cochez cinq chiffres blancs et cinq chiffres noirs, tous différents. La feuille de score sert de pavé : touchez le chiffre atteint et sa case se coche. Le Bull est un joker — le 50 en valide même deux d’un coup. Le premier à réunir ses deux couleurs gagne.',
+    href: '/arcenciel.html',
+    players: '2 à 8 joueurs',
+    features: ['Feuille de score tactile', 'Bull joker', 'Objectif réglable'],
+    accent: 'lime',
+    icon: 'rainbow',
+    storageKey: 'game:arcenciel',
+    available: true,
+  },
+  {
+    id: 'halveit',
+    name: 'Halve-It',
+    tagline: 'Réussissez la manche, ou perdez-en la moitié',
+    description:
+      'Douze manches officielles, chacune avec sa cible : un numéro, un anneau, une couleur, ou un défi à mener sur le pourtour de la cible. Trois fléchettes qui ne rapportent rien et votre total est divisé par deux. Composez aussi votre propre suite de manches, nommée et gardée pour la prochaine fois.',
+    href: '/halveit.html',
+    players: '2 à 8 joueurs',
+    features: ['12 manches officielles', 'Variante composée à la main', '98 cibles au catalogue'],
+    accent: 'orange',
+    icon: 'half',
+    storageKey: 'game:halveit',
+    available: true,
+  },
+  {
+    id: 'ondedechoc',
+    name: 'L’Onde de Choc',
+    tagline: 'Le Bull propulse votre score',
+    description:
+      'La première fléchette de chaque volée doit viser le Bull. Touché, elle déclenche une onde de choc : les deux fléchettes suivantes valent le double de leur valeur faciale. Raté, elles ne comptent que leurs points normaux. Premier à 150 points.',
+    href: '/ondedechoc.html',
+    players: '2 à 8 joueurs',
+    features: ['Bull obligatoire en tête de volée', 'Deux fléchettes doublées', 'Course à 150 points'],
+    accent: 'violet',
+    icon: 'onde',
+    storageKey: 'game:ondedechoc',
+    available: true,
+  },
+  {
+    id: 'sablier',
+    name: 'Le Sablier Rouge & Vert',
+    tagline: 'Videz le réservoir adverse',
+    description:
+      'Un duel à dix points : chacun part avec un réservoir de 10 points et vise 20. Les anneaux rouges attaquent — un point pour soi, un point pris à l’adversaire —, les anneaux verts remplissent de deux, et le Bull vole trois points à l’adversaire. Le premier à remplir son sablier, ou à vider celui d’en face, gagne.',
+    href: '/sablier.html',
+    players: 'Duel à 2 joueurs',
+    features: ['Anneaux rouges ou verts', 'Réservoirs de 10 à 20 points', 'Le Bull vole 3 points'],
+    accent: 'sablier',
+    icon: 'hourglass',
+    storageKey: 'game:sablier',
+    available: true,
+  },
+  {
+    id: 'domino',
+    name: 'Le Domino des Couleurs',
+    tagline: 'Enchaînez sans jamais redoubler',
+    description:
+      'Un domino partagé par toute la table : la première fléchette colorée ouvre la chaîne, puis chacune doit tomber sur une couleur différente du secteur précédent — sinon elle ne marque rien, et c’est elle qu’il faudra éviter. La fléchette qui fait voir les quatre couleurs à la chaîne rapporte 20 points de plus. Cinq volées chacun, meilleur total.',
+    href: '/domino.html',
+    players: '2 à 8 joueurs',
+    features: ['Chaîne partagée', '5 points par transition', 'Tour complet : +20'],
+    accent: 'domino',
+    icon: 'domino',
+    storageKey: 'game:domino',
+    available: true,
+  },
+]
+
+export const UPCOMING = [
+  { name: 'Around the Clock', description: 'Touchez les numéros dans l’ordre, du 1 au 20.' },
+  { name: 'Shanghai', description: 'Simple, double et triple sur chaque numéro, du 1 au 20.' },
+  { name: 'Killer', description: 'Chacun pour soi, élimination directe.' },
+  { name: 'Bob’s 27', description: 'Défi de précision sur les doubles, à partir de 27 points.' },
+]
+
+/** Classes Tailwind littérales par accent (nécessaire pour la détection du scanner). */
+export const ACCENTS = {
+  green: {
+    ring: 'hover:border-dart-green/60',
+    badge: 'bg-dart-green/15 text-dart-green',
+    icon: 'text-dart-green',
+    glow: 'from-dart-green/10',
+  },
+  amber: {
+    ring: 'hover:border-dart-amber/60',
+    badge: 'bg-dart-amber/15 text-dart-amber',
+    icon: 'text-dart-amber',
+    glow: 'from-dart-amber/10',
+  },
+  violet: {
+    ring: 'hover:border-dart-violet/60',
+    badge: 'bg-dart-violet/15 text-dart-violet',
+    icon: 'text-dart-violet',
+    glow: 'from-dart-violet/10',
+  },
+  sky: {
+    ring: 'hover:border-dart-sky/60',
+    badge: 'bg-dart-sky/15 text-dart-sky',
+    icon: 'text-dart-sky',
+    glow: 'from-dart-sky/10',
+  },
+  red: {
+    ring: 'hover:border-dart-red/60',
+    badge: 'bg-dart-red/15 text-dart-red',
+    icon: 'text-dart-red',
+    glow: 'from-dart-red/10',
+  },
+  pink: {
+    ring: 'hover:border-dart-pink/60',
+    badge: 'bg-dart-pink/15 text-dart-pink',
+    icon: 'text-dart-pink',
+    glow: 'from-dart-pink/10',
+  },
+  teal: {
+    ring: 'hover:border-dart-teal/60',
+    badge: 'bg-dart-teal/15 text-dart-teal',
+    icon: 'text-dart-teal',
+    glow: 'from-dart-teal/10',
+  },
+  lime: {
+    ring: 'hover:border-dart-lime/60',
+    badge: 'bg-dart-lime/15 text-dart-lime',
+    icon: 'text-dart-lime',
+    glow: 'from-dart-lime/10',
+  },
+  orange: {
+    ring: 'hover:border-dart-orange/60',
+    badge: 'bg-dart-orange/15 text-dart-orange',
+    icon: 'text-dart-orange',
+    glow: 'from-dart-orange/10',
+  },
+  // L'accent du Sablier mêle les deux couleurs du jeu : le rouge du sablier,
+  // le vert des anneaux qui remplissent.
+  sablier: {
+    ring: 'hover:border-dart-red/60',
+    badge: 'bg-dart-green/15 text-dart-green',
+    icon: 'text-dart-red',
+    glow: 'from-dart-green/10',
+  },
+  // L'accent du Domino est celui de ses tuiles : le crème de la cible.
+  domino: {
+    ring: 'hover:border-dart-cream/60',
+    badge: 'bg-dart-cream/15 text-dart-cream',
+    icon: 'text-dart-cream',
+    glow: 'from-dart-cream/10',
+  },
+}
+
+/**
+ * Minuscules sans accents ni apostrophes : « Caméléon » se retrouve en tapant
+ * « cameleon », et « N’importe quel double » en tapant « nimporte quel double »,
+ * sans que le clavier ait à sortir l’apostrophe typographique.
+ */
+export const fold = (text) =>
+  String(text)
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/['’]/g, '')
+    .toLowerCase()
+
+/** Tout ce qu'un jeu donne à lire : nom, accroche, description, atouts. */
+const gameText = (game) =>
+  [game.name, game.tagline, game.description, ...(game.features ?? [])].filter(Boolean).join(' ')
+
+/**
+ * Filtre un catalogue : chaque mot cherché doit se retrouver dans le texte d'un
+ * jeu. Une recherche vide rend la liste entière.
+ * @returns {Array} les jeux qui correspondent, dans l'ordre du catalogue.
+ */
+export function searchGames(games, query) {
+  const terms = fold(query).split(/\s+/).filter(Boolean)
+  if (terms.length === 0) return games
+
+  return games.filter((game) => {
+    const haystack = fold(gameText(game))
+    return terms.every((term) => haystack.includes(term))
+  })
+}

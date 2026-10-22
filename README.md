@@ -1,0 +1,304 @@
+# Darts by JCZ
+
+Application web de comptage de scores pour jeux de fléchettes.
+**Vanilla JS + Vite + Tailwind CSS v4** — aucune dépendance de runtime, aucun framework.
+
+Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
+d'actions fixée dans la zone du pouce, pas de zoom involontaire au double-tap.
+
+## Démarrage
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+```
+
+| Commande          | Rôle                                             |
+| ----------------- | ------------------------------------------------ |
+| `npm run dev`     | Serveur de développement (rechargement à chaud)   |
+| `npm run build`   | Build de production dans `dist/`                  |
+| `npm run preview` | Sert le build de production                       |
+| `npm test`        | Tests des règles de jeu (aucune dépendance)       |
+
+## Jeux disponibles
+
+### 501 (301 / 701)
+
+- Saisie **fléchette par fléchette** : Simple / Double / Triple, Bull extérieur (25) et Bullseye (50).
+- Score du tour calculé en direct, validé en fin de tour.
+- **Détection des busts** : score négatif, reste de 1, ou zéro atteint hors double.
+  Le score est restauré et le clavier verrouillé jusqu'à validation.
+- **Sortie suggérée** à chaque score (`T20 · T20 · Bull` pour 170), avec les
+  bogey numbers (159, 162, 163, 165, 166, 168, 169) signalés comme sans solution.
+- **Annulation illimitée** : chaque jet empile un instantané, l'annulation peut
+  remonter au-delà du tour en cours.
+- Statistiques de fin de partie : moyenne 3 fléchettes, meilleur tour, volées 100+, 180.
+
+### Conquête des 4 Territoires
+
+- La cible est découpée en quatre quartiers cardinaux — Nord `5 20 1 18 4`, Est `13 6 10 15 2`,
+  Sud `17 3 19 7 16`, Ouest `8 11 14 9 12` — affichés en carré, chacun dans la moitié qui
+  correspond à sa direction réelle.
+- Une fléchette alimente le quartier de son numéro (simple, double ou triple).
+  Un quartier est **validé** à 50 points, cumulés sur autant de tours que nécessaire
+  (objectif réglable à 50, 75 ou 100 au lancement).
+- Le **Bullseye est un joker** : ses 25 ou 50 points se placent dans le quartier de son
+  choix, en touchant le quartier visé. Les quartiers déjà validés sortent du choix.
+- Le premier joueur à valider les quatre quartiers remporte la partie.
+- Le panneau indique en permanence le quartier le plus proche de la validation.
+
+### Cricket
+
+- Cibles 20 → 15 puis Bull, trois marques par cible (notation `/`, `X`, `⊗`).
+- **Grille tactile** : une colonne par joueur, seule la colonne active est cliquable.
+- Marques excédentaires converties en points tant qu'un adversaire n'a pas fermé la cible.
+- Mode **Cut-throat** : les points vont aux adversaires encore ouverts.
+- Le Bull extérieur (25) pose une marque, le Bullseye (50) en pose deux.
+
+### Le Juste Palier
+
+- Cinq manches, cinq fourchettes à atteindre en **trois fléchettes** :
+  `15 → 25`, `26 → 35`, `36 → 45`, `46 → 55`, puis plus de 55.
+- **Pile dans le palier : 2 points.** À un ou deux points près : 1 point de
+  consolation. Au-delà : rien — le total ne redescend jamais, une volée trop
+  forte est perdue.
+- **Jauge du palier** : la bande verte est la cible, le curseur suit le total de
+  la volée en direct et prend la couleur du verdict (vert, ambre, neutre).
+- **Total projeté sur chaque touche** : le pavé annonce le total qu'une
+  fléchette produirait, et s'allume quand il entre dans le palier — de quoi
+  doser sa force avant de lâcher.
+- Détail manche par manche en fin de partie, avec le total de chaque volée.
+
+### Le Caméléon
+
+- La cible alterne deux couleurs de fond : **noir** — `20 18 13 10 2 3 7 8 14 12` — et **crème**
+  pour tous les autres secteurs ; les anneaux et le centre portent, eux, du rouge ou du vert.
+- À son tour, le joueur **choisit sa couleur de départ**, noir ou blanc, puis tient l'alternance
+  sur ses trois fléchettes : `noir → blanc → noir`, ou `blanc → noir → blanc`.
+- **1 point** par fléchette dans la couleur attendue, **+1** si l'alternance est tenue sur les trois.
+- **Joker bicolore** : un double, un triple ou le centre tient la position quelle que soit la
+  couleur attendue et ajoute **2 points bonus** — 3 points pour la fléchette.
+- **Pavé aux couleurs de la cible** : chaque touche est teintée en noir ou en crème selon son
+  numéro, et s'allume quand elle tient la position en cours ; en Double ou Triple, toutes prennent
+  la couleur de leur anneau et le pavé devient un plateau de jokers.
+- **Panneau de séquence** : trois cases — couleur attendue, jet reçu, points marqués. Le tour
+  s'enchaîne dès la troisième fléchette, aussi le panneau rejoue-t-il la volée précédente tant que
+  la couleur de départ n'est pas choisie.
+- Premier à **20 points** (objectif réglable à 10, 20 ou 30 au lancement).
+
+### La Roulette-Couleur
+
+- Les quatre couleurs du plateau sont celles d'une cible réelle : les **portions** alternent noir et
+  blanc, leurs **anneaux** portent l'autre couleur — rouge sur les numéros noirs, vert sur les crèmes,
+  comme le triple 20 rouge et le triple 19 vert. Bullseye rouge, bull extérieur vert.
+- Avant chaque tour, l'adversaire **annonce une couleur interdite** : d'une touche, ou tirée au sort
+  par la **roulette**, qui fait défiler les couleurs en ralentissant avant de s'arrêter.
+- Les trois fléchettes tombées dans les autres couleurs rapportent leur valeur faciale ; celles qui
+  tombent dans la couleur interdite **ne rapportent rien et coûtent leur valeur**. Une fléchette hors
+  cible n'a pas de couleur : elle ne coûte jamais rien.
+- **Pavé aux couleurs de la cible** : chaque touche prend la couleur de sa portion en Simple, celle de
+  son anneau en Double et Triple — la pastille du coin annonce l'anneau sans changer de mode. Les
+  touches de la couleur interdite sont **hachurées**, et restent actives : c'est par elles qu'on
+  enregistre le jet qui coûte.
+- L'annonce reste modifiable jusqu'au premier jet, et le pavé n'ouvre qu'une fois la couleur connue.
+- **Cinq tours par joueur** (réglable à 3 ou 7), le score cumulé le plus élevé l'emporte ; les ex æquo
+  gagnent ensemble. Détail tour par tour en fin de partie, avec les volées sans faute et les
+  fléchettes interdites.
+
+### Le Coffre-Fort
+
+- La combinaison se **compose à la main** avant la partie : de **3 à 10 serrures**, chacune une
+  **couleur** de la cible — n'importe laquelle de ses zones l'ouvre — ou un **jet précis**, secteur
+  en simple, double ou triple, ou centre. Elle est ensuite affichée en clair : ce n'est pas un code
+  à deviner, c'est un parcours à reproduire sur la cible.
+- Les serrures s'ouvrent **dans l'ordre** de la combinaison ou **en désordre**, au choix au
+  lancement. En désordre, la serrure visée exactement l'emporte sur la couleur où la fléchette est
+  simplement tombée : viser T20 ouvre le T20, même si un rouge traîne encore dans le code.
+- Chaque joueur a **trois fléchettes par volée** et sa propre progression sur ce même code, qu'il
+  garde d'une volée à l'autre. Le premier à avoir ouvert toutes ses serrures ouvre le coffre.
+- **Coffre du joueur actif** : ses serrures, ouvertes ou visées — la serrure à ouvrir est cerclée
+  d'ambre dans l'ordre, toutes les fermées le sont en désordre.
+- **Pavé aux couleurs de la cible** : la portion en Simple, l'anneau en Double et Triple. Les
+  touches qui ouvriraient une serrure sont **cerclées d'ambre**, si bien qu'une serrure en double
+  ne s'allume qu'une fois Double choisi.
+- Le composeur sait aussi **tirer le code au sort** d'un doigt, à retoucher ensuite serrure par
+  serrure.
+
+### Arc-en-Ciel
+
+- Deux couleurs à réunir : **cinq chiffres blancs et cinq chiffres noirs**, tous différents. Ce sont
+  les portions de la cible réelle — noirs `20 18 13 10 2 3 7 8 14 12`, crème pour les autres — et
+  non les pairs et les impairs.
+- La **feuille de score sert de pavé** : chaque couleur a sa grille de dix chiffres, on touche celui
+  qui vient d'être atteint et sa case se coche. Un seul geste par fléchette, et l'anneau ne change
+  rien — c'est le numéro qui compte, et sa couleur avec lui.
+- Un chiffre **déjà coché**, ou une couleur **déjà complète**, ne rapporte plus rien : la fléchette
+  est perdue, mais elle reste au compte de la volée (« Déjà coché », « Couleur pleine »).
+- Le **Bull est un joker** : le 25 valide un chiffre au choix, le Bullseye 50 en valide deux, dans
+  une couleur ou dans les deux. Les cases qu'il peut encore cocher sont cerclées d'ambre ; tant que
+  ses cases ne sont pas posées, la fléchette n'est pas décomptée et le choix reste annulable.
+- Trois fléchettes par volée, le premier à réunir ses deux couleurs gagne. Objectif réglable à 3, 5
+  ou 7 chiffres par couleur au lancement (5 par défaut).
+
+### Halve-It
+
+- Une **suite de manches**, chacune avec sa cible. Les trois fléchettes qui ne rapportent
+  rien et le total du joueur est **divisé par deux**, arrondi au supérieur : 25 devient 13,
+  et un joueur tombé à zéro y reste.
+- **Version officielle en 12 manches** — `20`, un double, `19`, un triple, `18`, trois couleurs,
+  `17`, un score exact tiré au sort, `16`, même couleur, `15`, le Bull.
+- **Variante composée à la main** : un catalogue de **98 cibles** rangées en sections, une
+  recherche qui met de côté casse et accents, et des variantes nommées qu'on garde d'une
+  partie à l'autre.
+- Les **six défis** se lisent sur le pourtour de la cible : trois couleurs, même couleur,
+  trois adjacents, La Ligne (`20 · Bull · 3`), Les Haies (`19 · 16 · 11`), La Suite
+  (`20 · 1 · 18`). L'ordre des fléchettes y compte.
+- Le **Bullseye est un double** et le Bull extérieur un vert : les deux comptent sur les
+  manches à couleur, comme sur une vraie cible.
+- **Pavé aux couleurs de la cible**, qui cercle d'ambre les touches marquantes — sur un défi
+  qui réclame un jet précis, seules s'allument celles qui répondent à la question posée.
+- La manche « Points libres » ouvre un **clavier numérique** (0 à 180) à la place du pavé ;
+  zéro y est une manche perdue comme une autre.
+
+### L’Onde de Choc
+
+- Un jeu centrifuge : **la première fléchette de chaque volée doit viser le Bull**. C'est elle
+  qui décide de tout, et le pavé le rappelle — sa case s'annonce « Bull requis » tant qu'elle
+  n'est pas lancée.
+- **Touché — Bull extérieur (25) ou Bullseye (50) —, elle crée une onde de choc : les deux
+  fléchettes suivantes valent le double de leur valeur faciale.** Raté, elles ne comptent que
+  leurs points normaux.
+- **La première fléchette compte toujours sa valeur faciale** : elle propulse le score, elle
+  n'en profite jamais. Un Bullseye en tête vaut donc 50, puis 100 de plus sur un T20 doublé —
+  290 points pour la volée parfaite (`Bull 50 + T20 + T20`).
+- **Le pavé annonce le gain réel de chaque touche** : `+60` sur un T20 en tête de volée, `+120`
+  dès que l'onde est ouverte, et `+100` sur le Bullseye doublé. Le multiplicateur (Simple,
+  Double, Triple) est remis à zéro à chaque fléchette, et le pavé suit.
+- **Panneau de volée** : trois cases — le jet, les points rapportés, et le doublement subi. La
+  volée se clôt à la troisième fléchette ; le panneau rejoue alors celle du joueur précédent
+  tant que la suivante n'a pas commencé.
+- Premier à **150 points** (objectif réglable à 100, 150 ou 200 au lancement). Détail volée par
+  volée en fin de partie, les ondes de choc en ambre.
+
+### Le Sablier Rouge & Vert
+
+- Un **duel** : chacun part avec un **réservoir de 10 points**, et le premier à **20 points** —
+  ou celui qui **vide le réservoir d'en face** — gagne.
+- **Anneau rouge** (double ou triple d'un numéro noir) : +1 au tireur et −1 à l'adversaire.
+  **Anneau vert** : +2 au tireur, sans rien retirer. **Bull** (25 ou 50) : 3 points volés à
+  l'adversaire, sans rien rapporter au tireur — c'est la seule arme qui puisse conclure par le
+  zéro : quatre Bulls suffisent depuis dix points.
+- Les portions noires et blanches n'ont aucun effet : les points se jouent sur les anneaux et le
+  centre.
+- **Le sablier** : deux colonnes de sable face à face, graduées de cinq en cinq, la ligne de
+  départ (10) en pointillés. Le sable coule **jet par jet**, des deux côtés à la fois — la partie
+  s'arrête au jet qui la conclut, volée pleine ou non.
+- **Pavé aux couleurs de la cible** : la portion en Simple — où rien ne marque —, l'anneau en
+  Double et Triple, chaque touche annonçant son barème. Celles qui **concluraient le duel**
+  s'entourent d'ambre, et le tour annonce le raccourci ou la menace quand ils existent.
+- Fin de partie en détail : points gagnés, points volés, anneaux rouges, anneaux verts, Bulls.
+
+### Le Domino des Couleurs
+
+- Un **domino partagé par toute la table** : la première fléchette colorée ouvre la chaîne —
+  n'importe où, et sans marquer, c'est un départ et pas une transition —, puis chaque fléchette,
+  de n'importe quel joueur, doit tomber sur une **couleur différente** de celle du secteur
+  précédent : **5 points** par transition réussie.
+- Une fléchette sur la couleur précédente ne marque rien — et **devient à son tour** la couleur
+  à éviter ; une fléchette hors cible n'a pas de couleur, la chaîne l'ignore.
+- **Le tour des quatre couleurs** : quand la chaîne les a toutes vues, la fléchette qui complète
+  le tour rapporte **20 points de plus**, et le compte des couleurs repart à zéro — la chaîne
+  peut refaire le tour, et le joueur qui complète empoche.
+- Les quatre couleurs sont celles d'une cible réelle : les portions noires et crèmes, leurs
+  anneaux — rouges sur les numéros noirs, verts sur les crèmes —, le bullseye rouge (50) et le
+  bull extérieur vert (25).
+- **Le domino à l'écran** : la queue de la chaîne, tuile par tuile, la plus récente cerclée
+  d'ambre — c'est le secteur précédent, celui qu'il faut éviter —, et les quatre couleurs du tour
+  en cours, allumées quand la chaîne les a vues.
+- **Pavé aux couleurs de la cible** : la portion en Simple, l'anneau en Double et Triple, les
+  touches de la couleur précédente **hachurées** — elles ne marqueront rien —, et un liseré ambre
+  sur celles qui compléteraient le tour.
+- **Cinq volées de trois fléchettes** par joueur, le score cumulé le plus élevé l'emporte ; la
+  chaîne de la partie est rejouée en fin de partie, tuile par tuile.
+
+## Structure
+
+```
+index.html           Accueil : catalogue des jeux
+501.html             Page du 501
+cricket.html         Page du Cricket
+conquete.html        Page de la Conquête des 4 Territoires
+justepalier.html     Page du Juste Palier
+cameleon.html        Page du Caméléon
+roulettecouleur.html Page de la Roulette-Couleur
+coffrefort.html      Page du Coffre-Fort
+arcenciel.html       Page de l'Arc-en-Ciel
+halveit.html         Page de Halve-It
+ondedechoc.html      Page de L'Onde de Choc
+sablier.html         Page du Sablier Rouge & Vert
+domino.html          Page du Domino des Couleurs
+public/favicon.svg
+src/
+  style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
+  data/games.js      Catalogue des jeux + jeux à venir
+  pages/home.js      Rendu de l'accueil : catalogue filtrable
+  games/
+    501.js           Moteur et vue du 501
+    cricket.js       Moteur et vue du Cricket
+    conquete.js      Moteur et vue de la Conquête des 4 Territoires
+    justepalier.js   Moteur et vue du Juste Palier
+    cameleon.js      Moteur et vue du Caméléon
+    roulettecouleur.js  Moteur et vue de la Roulette-Couleur
+    coffrefort.js    Moteur et vue du Coffre-Fort
+    arcenciel.js     Moteur et vue de l'Arc-en-Ciel
+    halveit.js       Moteur et vue de Halve-It
+    ondedechoc.js    Moteur et vue de L'Onde de Choc
+    sablier.js       Moteur et vue du Sablier Rouge & Vert
+    domino.js        Moteur et vue du Domino des Couleurs
+  lib/
+    darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
+                     serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
+                     ondes de choc, réservoirs du Sablier, chaîne du Domino (testé)
+    dom.js           Micro-helpers DOM (el, render)
+    icons.js         Icônes SVG inline
+    storage.js       Persistance localStorage
+    ui.js            Composants partagés (barre, bandeau, dialogues, résultats)
+    setup.js         Écran de configuration d'une partie
+tests/
+  rules.test.mjs     Tests des règles (node --test)
+```
+
+### Ajouter un jeu
+
+1. Ajouter une entrée dans `GAMES` (`src/data/games.js`) — `players` et `features` sont lus
+   sans valeur de repli par l'accueil.
+2. Créer `monjeu.html` sur le modèle de `501.html`.
+3. Créer `src/games/monjeu.js`.
+4. Déclarer la page dans `build.rollupOptions.input` (`vite.config.js`).
+5. Ajouter la page à `@source` (`src/style.css`) et le jeu à la description `<meta>` de
+   `index.html` — Tailwind ne scanne que les sources déclarées.
+6. Déclarer la clé de la partie dans `STORAGE_KEYS` (`src/lib/storage.js`) : c'est elle que
+   l'accueil lit pour signaler une partie en cours.
+
+## Conception
+
+- **Rendu** : chaque changement d'état provoque un re-rendu complet de la vue
+  (`render(app, view())`), avec restauration de la position de défilement. Le DOM
+  est petit, la logique reste lisible et sans état caché.
+- **Annulation** : instantanés JSON de l'état complet — l'annulation est exacte
+  par construction, sans logique inverse à maintenir.
+- **Persistance** : la partie en cours est enregistrée dans `localStorage` et
+  reprise automatiquement à l'ouverture de la page. L'accueil signale les parties
+  en cours par un badge « Reprendre la partie ».
+- **Filtre du catalogue** : le champ de l'accueil cherche dans le nom, l'accroche, la
+  description et les atouts, casse et accents mis de côté, et exige tous les mots tapés
+  (`searchGames`). La barre reste épinglée en haut de la liste ; seule la liste est
+  re-rendue pendant la frappe, jamais le champ — le curseur y reste.
+- **Règles** : `src/lib/darts.js` ne contient que des fonctions pures, testées
+  sans navigateur.
+
+## Limites connues
+
+- Une partie repérée dans `localStorage` après un changement de format de données
+  n'est pas migrée : repartir d'une nouvelle partie.
+- Les statistiques sont locales à une partie (pas d'historique multi-parties).

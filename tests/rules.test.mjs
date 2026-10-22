@@ -1,0 +1,1886 @@
+/**
+ * Tests des règles de fléchettes — aucune dépendance.
+ *
+ *   npm test
+ *
+ * Couvre le calcul des sorties (avec et sans obligation de double), le comptage
+ * des marques/points au Cricket (variante Cut-throat incluse), la conquête des
+ * quartiers, le verdict des paliers du Juste Palier, les couleurs de la cible
+ * du Caméléon, les quatre couleurs du plateau de la Roulette-Couleur, les
+ * serrures du Coffre-Fort, les feuilles de l'Arc-en-Ciel, les réservoirs du
+ * Sablier Rouge & Vert, la chaîne du Domino des Couleurs et le filtre du
+ * catalogue.
+ */
+
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+
+import {
+  ANY_ORDER,
+  ARC_COLORS,
+  ARC_DARTS,
+  ARC_GOAL,
+  ARC_GOALS,
+  BLACK,
+  BLACK_SEGMENTS,
+  CAMELEON_DARTS,
+  CAMELEON_JOKER_POINTS,
+  CAMELEON_POSITION_POINTS,
+  CAMELEON_SEQUENCE_BONUS,
+  COFFRE_DARTS,
+  COFFRE_LOCKS_MAX,
+  COFFRE_LOCKS_MIN,
+  CREAM,
+  DOMINO_DARTS,
+  DOMINO_ROUNDS,
+  DOMINO_TOUR_POINTS,
+  DOMINO_TRANSITION_POINTS,
+  CRICKET_TARGETS,
+  GREEN,
+  HALVE_CHALLENGES,
+  HALVE_DARTS,
+  HALVE_EXACT_POOL,
+  HALVE_OFFICIAL,
+  HALVE_ROUNDS_MAX,
+  HALVE_ROUNDS_MIN,
+  HALVE_SECTIONS,
+  HALVE_TARGETS,
+  HALVE_TYPED_MAX,
+  IN_ORDER,
+  ONDE_DARTS,
+  ONDE_MULTIPLIER,
+  ONDE_TARGET,
+  ONDE_TARGETS,
+  PALIERS,
+  PALIER_DARTS,
+  PALIER_EXACT_POINTS,
+  PALIER_NEAR_POINTS,
+  PALIER_NEAR_TOLERANCE,
+  PALIER_ROUNDS,
+  RED,
+  RING_ORDER,
+  ROULETTE_COLORS,
+  ROULETTE_DARTS,
+  ROULETTE_ROUNDS,
+  SABLIER_DARTS,
+  SABLIER_GOAL,
+  SABLIER_START,
+  TERRITORIES,
+  TERRITORY_GOAL,
+  anyRingTarget,
+  applyCricketDart,
+  applyCutThroatDart,
+  applyHalveRound,
+  applySablierDart,
+  arcCollect,
+  arcCount,
+  arcFull,
+  arcHas,
+  arcJokers,
+  arcNumbers,
+  arcTotal,
+  arcWon,
+  bullDart,
+  bullRingTarget,
+  bullTarget,
+  cameleonSequence,
+  captureTerritory,
+  challengeTarget,
+  checkout,
+  cleanTarget,
+  colorLabel,
+  colorLock,
+  colorTarget,
+  combinationComplete,
+  dartColor,
+  dartLabel,
+  dartValue,
+  dartZoneLabel,
+  dominoLap,
+  dominoVerdict,
+  drawCombination,
+  drawExactTotal,
+  drawLock,
+  exactTarget,
+  expectedColor,
+  gradeArcDart,
+  gradeCameleonDart,
+  gradeCameleonVolley,
+  gradeOndeVolley,
+  gradePalier,
+  gradeRouletteDart,
+  gradeRouletteVolley,
+  halveTargetCounts,
+  halveTargetHint,
+  halveTargetId,
+  halveTargetLabel,
+  halveTargetLeads,
+  halveTargetShort,
+  halveVerdict,
+  halvedTotal,
+  hasClosedAll,
+  hasConqueredAll,
+  inPalier,
+  isHalveTarget,
+  lockLabel,
+  lockMatches,
+  missDart,
+  normalizeVariant,
+  ondeActive,
+  ondePoints,
+  ondeProjection,
+  ondeTrigger,
+  openLock,
+  openTarget,
+  openedCount,
+  oppositeNumber,
+  palierLabel,
+  palierOf,
+  ringColor,
+  ringIndexOf,
+  ringStep,
+  ringTarget,
+  sablierEffect,
+  sablierLevel,
+  sablierProjection,
+  safeOpened,
+  scheduleHalveRounds,
+  scoreHalveRound,
+  sameDart,
+  sectorDart,
+  segmentColor,
+  segmentTarget,
+  segmentsIn,
+  targetLocks,
+  territoriesValidated,
+  territoryOf,
+  territoryPoints,
+  territoryRemaining,
+  typedTarget,
+  zoneLock,
+} from '../src/lib/darts.js'
+import { GAMES, searchGames } from '../src/data/games.js'
+
+/** Une valeur atteignable d'un seul jet ? (S1-S20, D1-D20, T1-T20, 25, 50) */
+const representable = (value) =>
+  value === 0 ||
+  value === 25 ||
+  value === 50 ||
+  (value >= 1 && value <= 20) ||
+  (value % 3 === 0 && value >= 3 && value <= 60) ||
+  (value % 2 === 0 && value >= 2 && value <= 40)
+
+const newPlayer = (name = 'J') => ({
+  name,
+  marks: Object.fromEntries(CRICKET_TARGETS.map((target) => [target, 0])),
+  score: 0,
+})
+
+describe('sorties en double', () => {
+  const BOGEY = new Set([159, 162, 163, 165, 166, 168, 169])
+
+  it('trouve une sortie valide pour tous les scores de 2 à 170, sauf les bogey numbers', () => {
+    for (let score = 2; score <= 170; score++) {
+      const path = checkout(score)
+
+      if (BOGEY.has(score)) {
+        assert.equal(path, null, `${score} ne devrait pas avoir de sortie`)
+        continue
+      }
+
+      assert.ok(path, `aucune sortie trouvée pour ${score}`)
+      assert.ok(path.length <= 3, `${score} : ${path.length} fléchettes`)
+
+      const total = path.reduce((sum, dart) => sum + dart.value, 0)
+      assert.equal(total, score, `${score} : la somme fait ${total}`)
+
+      const last = path.at(-1)
+      const doubleFinal =
+        last.value === 50 || (last.value >= 2 && last.value <= 40 && last.value % 2 === 0)
+      assert.ok(doubleFinal, `${score} : la sortie ne finit pas sur un double (${last.label})`)
+
+      for (const dart of path) {
+        assert.ok(representable(dart.value), `${score} : ${dart.label} n'est pas un jet réel`)
+      }
+    }
+  })
+
+  it('reconnaît exactement les bogey numbers', () => {
+    const sansSortie = []
+    for (let score = 2; score <= 170; score++) if (!checkout(score)) sansSortie.push(score)
+    assert.deepEqual(sansSortie, [...BOGEY].sort((a, b) => a - b))
+  })
+
+  it('propose les sorties de référence', () => {
+    const attendu = {
+      170: 'T20 · T20 · Bull',
+      167: 'T20 · T19 · Bull',
+      164: 'T20 · T18 · Bull',
+      161: 'T20 · T17 · Bull',
+      160: 'T20 · T20 · D20',
+      158: 'T20 · T20 · D19',
+      110: 'T20 · Bull',
+      101: 'T17 · Bull',
+      100: 'T20 · D20',
+      60: 'S20 · D20',
+      50: 'Bull',
+      40: 'D20',
+      32: 'D16',
+      3: 'S1 · D1',
+      2: 'D1',
+    }
+    for (const [score, expected] of Object.entries(attendu)) {
+      assert.equal(checkout(Number(score)).map((d) => d.label).join(' · '), expected, `score ${score}`)
+    }
+  })
+
+  it('refuse les scores hors plage', () => {
+    for (const score of [0, 1, 171, 180, -5, 1.5, null, undefined, NaN]) {
+      assert.equal(checkout(score), null, `${score}`)
+    }
+  })
+})
+
+describe('sorties sans obligation de double', () => {
+  // 163, 166 et 169 restent inatteignables même en 3 fléchettes sans contrainte.
+  const IMPOSSIBLE = new Set([163, 166, 169])
+
+  it('couvre tous les scores sauf 163, 166 et 169', () => {
+    const sansSortie = []
+    for (let score = 2; score <= 170; score++) {
+      const path = checkout(score, { doubleOut: false })
+      if (!path) {
+        sansSortie.push(score)
+        continue
+      }
+      assert.ok(path.length <= 3)
+      assert.equal(
+        path.reduce((sum, dart) => sum + dart.value, 0),
+        score,
+        `score ${score}`,
+      )
+    }
+    assert.deepEqual(sansSortie, [...IMPOSSIBLE].sort((a, b) => a - b))
+  })
+})
+
+describe('libellés de fléchettes', () => {
+  it('nomme les jets correctement', () => {
+    assert.equal(dartLabel(0), 'Manqué')
+    assert.equal(dartLabel(20), 'S20')
+    assert.equal(dartLabel(25), '25')
+    assert.equal(dartLabel(50), 'Bull')
+    assert.equal(dartLabel(60), 'T20')
+    assert.equal(dartLabel(45), 'T15')
+    assert.equal(dartLabel(40), 'D20')
+    assert.equal(dartLabel(36), 'T12')
+  })
+
+  it('nomme la zone touchée, jamais la valeur — D18 n’est pas T12', () => {
+    // Une même valeur se lit de plusieurs façons : c’est la zone qu’il faut
+    // nommer, sinon l’écran annonce un triple que le joueur n’a pas lancé.
+    assert.equal(dartValue(sectorDart(18, 2)), 36)
+    assert.equal(dartLabel(dartValue(sectorDart(18, 2))), 'T12', 'la valeur, elle, se lit bien T12')
+    assert.equal(dartZoneLabel(sectorDart(18, 2)), 'D18', 'mais le jet, lui, est un D18')
+    assert.equal(dartZoneLabel(sectorDart(12, 3)), 'T12')
+    assert.notEqual(dartZoneLabel(sectorDart(18, 2)), dartZoneLabel(sectorDart(12, 3)))
+
+    assert.equal(dartZoneLabel(sectorDart(20)), 'S20')
+    assert.equal(dartZoneLabel(bullDart(25)), '25')
+    assert.equal(dartZoneLabel(bullDart(50)), 'Bull')
+    assert.equal(dartZoneLabel(missDart()), 'Manqué')
+  })
+})
+
+describe('cricket — marques', () => {
+  it('ferme une cible en trois simples, sans marquer de points', () => {
+    const joueur = newPlayer('A')
+    const adversaire = newPlayer('B')
+
+    applyCricketDart(joueur, 20, 1, [adversaire])
+    applyCricketDart(joueur, 20, 1, [adversaire])
+    const resultat = applyCricketDart(joueur, 20, 1, [adversaire])
+
+    assert.equal(joueur.marks[20], 3)
+    assert.equal(resultat.scored, 0)
+    assert.equal(resultat.closed, true)
+  })
+
+  it('reporte les marques excédentaires en points', () => {
+    const joueur = newPlayer('A')
+    const adversaire = newPlayer('B')
+    joueur.marks[20] = 2
+
+    // 1 marque ferme, les 2 restantes valent 2 × 20 points
+    const resultat = applyCricketDart(joueur, 20, 3, [adversaire])
+    assert.equal(joueur.marks[20], 3)
+    assert.equal(resultat.scored, 40)
+  })
+
+  it('ne marque pas de points si aucun adversaire n’est ouvert', () => {
+    const joueur = newPlayer('A')
+    const ferme = newPlayer('B')
+    ferme.marks[20] = 3
+    joueur.marks[20] = 3
+
+    assert.equal(applyCricketDart(joueur, 20, 3, [ferme]).scored, 0)
+  })
+
+  it('marque dès qu’un seul adversaire reste ouvert', () => {
+    const joueur = newPlayer('A')
+    const ferme = newPlayer('B')
+    const ouvert = newPlayer('C')
+    ferme.marks[20] = 3
+    joueur.marks[20] = 3
+
+    assert.equal(applyCricketDart(joueur, 20, 1, [ferme, ouvert]).scored, 20)
+  })
+
+  it('gère le Bull : 25 pose 1 marque, 50 en pose 2', () => {
+    const joueur = newPlayer('A')
+    const adversaire = newPlayer('B')
+
+    applyCricketDart(joueur, 'BULL', 2, [adversaire])
+    assert.equal(joueur.marks.BULL, 2)
+    applyCricketDart(joueur, 'BULL', 1, [adversaire])
+    assert.equal(joueur.marks.BULL, 3)
+
+    // Cible fermée : un bullseye (2 marques) vaut 50 points
+    assert.equal(applyCricketDart(joueur, 'BULL', 2, [adversaire]).scored, 50)
+  })
+
+  it('détecte la fermeture complète', () => {
+    const joueur = newPlayer('A')
+    assert.equal(hasClosedAll(joueur), false)
+    for (const target of CRICKET_TARGETS) joueur.marks[target] = 3
+    assert.equal(hasClosedAll(joueur), true)
+  })
+})
+
+describe('cricket cut-throat', () => {
+  it('attribue les points aux adversaires encore ouverts', () => {
+    const joueur = newPlayer('J')
+    const ouvert = newPlayer('K')
+    const ferme = newPlayer('L')
+    joueur.marks[20] = 3
+    ferme.marks[20] = 3
+
+    const resultat = applyCutThroatDart(joueur, 20, 3, [ouvert, ferme])
+
+    assert.equal(ouvert.score, 60, 'K doit recevoir 3 × 20 points')
+    assert.equal(ferme.score, 0, 'L a fermé : rien pour lui')
+    assert.equal(joueur.score, 0, 'J ne marque jamais en cut-throat')
+    assert.equal(resultat.scored, 60)
+  })
+
+  it('répartit les points entre plusieurs adversaires ouverts', () => {
+    const joueur = newPlayer('J')
+    const k = newPlayer('K')
+    const l = newPlayer('L')
+    joueur.marks[19] = 3
+
+    applyCutThroatDart(joueur, 19, 1, [k, l])
+
+    assert.equal(k.score, 19)
+    assert.equal(l.score, 19)
+  })
+})
+
+describe('conquête des 4 territoires', () => {
+  const newConqueror = (name = 'J') => ({
+    name,
+    territories: Object.fromEntries(TERRITORIES.map((territory) => [territory.id, 0])),
+  })
+
+  const conquer = (player, points = TERRITORY_GOAL) => {
+    for (const territory of TERRITORIES) captureTerritory(player, territory.id, points)
+    return player
+  }
+
+  it('partage les 20 numéros de la cible entre les quatre quartiers', () => {
+    const numbers = TERRITORIES.flatMap((territory) => territory.numbers)
+
+    assert.equal(numbers.length, 20)
+    assert.deepEqual(
+      [...numbers].sort((a, b) => a - b),
+      Array.from({ length: 20 }, (_, index) => index + 1),
+      'chaque numéro appartient à un quartier, et à un seul',
+    )
+  })
+
+  it('range chaque numéro dans le bon quartier', () => {
+    assert.equal(territoryOf(20).id, 'north')
+    assert.equal(territoryOf(15).id, 'east')
+    assert.equal(territoryOf(19).id, 'south')
+    assert.equal(territoryOf(14).id, 'west')
+    assert.equal(territoryOf(21), null)
+  })
+
+  it('cumule les points jusqu’à la validation du quartier', () => {
+    const joueur = newConqueror()
+
+    assert.equal(captureTerritory(joueur, 'north', 45).justValidated, false)
+    const validation = captureTerritory(joueur, 'north', 15)
+
+    assert.equal(validation.total, 60)
+    assert.equal(validation.validated, true)
+    assert.equal(validation.justValidated, true)
+
+    // Les points au-delà de l'objectif sont conservés, sans nouvelle validation.
+    const surplus = captureTerritory(joueur, 'north', 20)
+    assert.equal(surplus.justValidated, false)
+    assert.equal(territoryPoints(joueur, 'north'), 80)
+    assert.equal(territoryRemaining(joueur, 'north'), 0)
+  })
+
+  it('signale le joker comme une validation dès qu’il fait passer l’objectif', () => {
+    const joueur = newConqueror()
+    captureTerritory(joueur, 'east', 30)
+
+    const joker = captureTerritory(joueur, 'east', 25)
+    assert.equal(joker.justValidated, true, '30 + 25 franchit les 50 points')
+    assert.equal(territoriesValidated(joueur), 1)
+  })
+
+  it('respecte un objectif personnalisé', () => {
+    const joueur = newConqueror()
+    captureTerritory(joueur, 'south', 60, 75)
+
+    assert.equal(territoriesValidated(joueur, 75), 0)
+    assert.equal(territoriesValidated(joueur), 1, '60 points suffisent avec l’objectif par défaut')
+  })
+
+  it('ne conquiert la cible qu’avec les quatre quartiers', () => {
+    const joueur = newConqueror()
+
+    for (const territory of TERRITORIES.slice(0, 3)) {
+      captureTerritory(joueur, territory.id, TERRITORY_GOAL)
+    }
+    assert.equal(territoriesValidated(joueur), 3)
+    assert.equal(hasConqueredAll(joueur), false)
+
+    captureTerritory(joueur, TERRITORIES[3].id, TERRITORY_GOAL)
+    assert.equal(hasConqueredAll(joueur), true)
+    assert.equal(hasConqueredAll(conquer(newConqueror(), 100), 75), true, 'l’objectif s’applique aux quatre')
+  })
+})
+
+describe('le juste palier', () => {
+  /** Toutes les valeurs atteignables d'un seul jet : 0, 1-20, 2-40 pairs, 3-60 multiples de 3, 25, 50. */
+  const ONE_DART = [
+    0,
+    25,
+    50,
+    ...Array.from({ length: 20 }, (_, index) => index + 1),
+    ...Array.from({ length: 20 }, (_, index) => (index + 1) * 2),
+    ...Array.from({ length: 20 }, (_, index) => (index + 1) * 3),
+  ]
+
+  /** Totaux réalisables avec les trois fléchettes d'une volée. */
+  const volleySums = () => {
+    const sums = new Set()
+    for (const first of ONE_DART)
+      for (const second of ONE_DART)
+        for (const third of ONE_DART) sums.add(first + second + third)
+    return sums
+  }
+
+  it('enchaîne les cinq paliers sans trou ni recouvrement', () => {
+    assert.equal(PALIERS.length, PALIER_ROUNDS)
+    assert.equal(PALIERS[0].min, 15)
+    assert.equal(PALIERS.at(-1).max, null, 'la dernière manche n’a pas de limite haute')
+
+    PALIERS.forEach((palier, index) => {
+      assert.equal(palier.round, index + 1)
+      if (index === 0) return
+      assert.equal(palier.min, PALIERS[index - 1].max + 1, `le palier ${palier.round} doit suivre le précédent`)
+    })
+  })
+
+  it('atteint les bornes de chaque palier avec trois fléchettes', () => {
+    const sums = volleySums()
+
+    for (const palier of PALIERS) {
+      const bornes = palier.max === null ? [palier.min] : [palier.min, palier.max]
+      for (const borne of bornes) {
+        assert.ok(sums.has(borne), `${borne} n’est pas réalisable en ${PALIER_DARTS} fléchettes`)
+      }
+    }
+  })
+
+  it('accorde les points pleins dans le palier', () => {
+    for (const palier of PALIERS) {
+      const dedans = [palier.min, palier.max === null ? 180 : palier.max].concat(
+        palier.max === null ? [56, 100] : [palier.min + 1, palier.max - 1],
+      )
+
+      for (const total of dedans) {
+        const grade = gradePalier(total, palier)
+        assert.equal(grade.points, PALIER_EXACT_POINTS, `${total} dans le palier ${palier.round}`)
+        assert.equal(grade.exact, true)
+        assert.equal(grade.gap, 0)
+        assert.equal(grade.direction, 'in')
+      }
+    }
+  })
+
+  it('console à un ou deux points du palier', () => {
+    for (const palier of PALIERS) {
+      for (const gap of [1, PALIER_NEAR_TOLERANCE]) {
+        const dessous = gradePalier(palier.min - gap, palier)
+        assert.equal(dessous.points, PALIER_NEAR_POINTS, `${palier.min - gap} vs palier ${palier.round}`)
+        assert.equal(dessous.gap, gap)
+        assert.equal(dessous.direction, 'under')
+
+        if (palier.max !== null) {
+          const dessus = gradePalier(palier.max + gap, palier)
+          assert.equal(dessus.points, PALIER_NEAR_POINTS, `${palier.max + gap} vs palier ${palier.round}`)
+          assert.equal(dessus.gap, gap)
+          assert.equal(dessus.direction, 'over')
+        }
+      }
+    }
+  })
+
+  it('ne marque rien au-delà de deux points d’écart', () => {
+    for (const palier of PALIERS) {
+      const tropBas = gradePalier(palier.min - PALIER_NEAR_TOLERANCE - 1, palier)
+      assert.equal(tropBas.points, 0)
+      assert.equal(tropBas.direction, 'under')
+
+      if (palier.max !== null) {
+        const tropHaut = gradePalier(palier.max + PALIER_NEAR_TOLERANCE + 1, palier)
+        assert.equal(tropHaut.points, 0)
+        assert.equal(tropHaut.direction, 'over')
+      }
+    }
+  })
+
+  it('traite la dernière manche comme sans limite haute', () => {
+    const derniere = palierOf(PALIER_ROUNDS)
+
+    assert.equal(gradePalier(56, derniere).points, PALIER_EXACT_POINTS)
+    assert.equal(gradePalier(180, derniere).points, PALIER_EXACT_POINTS)
+    assert.equal(gradePalier(55, derniere).points, PALIER_NEAR_POINTS, 'à un point de la barre')
+    assert.equal(gradePalier(53, derniere).points, 0)
+  })
+
+  it('résume chaque palier en trois mots', () => {
+    assert.equal(palierLabel(palierOf(1)), '15 → 25')
+    assert.equal(palierLabel(palierOf(3)), '36 → 45')
+    assert.equal(palierLabel(palierOf(5)), 'plus de 55')
+  })
+
+  it('ramène une manche hors bornes sur un palier existant', () => {
+    assert.equal(palierOf(0), PALIERS[0])
+    assert.equal(palierOf(9), PALIERS.at(-1))
+  })
+
+  it('reconnaît l’appartenance au palier', () => {
+    assert.equal(inPalier(25, palierOf(1)), true)
+    assert.equal(inPalier(26, palierOf(1)), false)
+    assert.equal(inPalier(180, palierOf(5)), true)
+    assert.equal(inPalier(0, palierOf(1)), false)
+  })
+})
+
+describe('le caméléon', () => {
+  /** Le pourtour de la cible, dans l’ordre, en partant du 20. */
+  const RING_ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
+
+  it('alterne les deux couleurs de fond tout autour de la cible', () => {
+    assert.equal(RING_ORDER.length, 20)
+    assert.equal(new Set(RING_ORDER).size, 20, 'les vingt numéros, chacun une fois')
+    assert.equal(segmentColor(RING_ORDER[0]), BLACK, 'le 20 est posé sur du noir')
+
+    RING_ORDER.forEach((number, index) => {
+      assert.equal(segmentColor(number), index % 2 === 0 ? BLACK : CREAM, `couleur du ${number}`)
+    })
+  })
+
+  it('partage la cible en dix portions de chaque couleur', () => {
+    const tous = Array.from({ length: 20 }, (_, index) => index + 1)
+    const noires = tous.filter((number) => segmentColor(number) === BLACK)
+
+    assert.equal(BLACK_SEGMENTS.length, 10)
+    assert.deepEqual(noires, [...BLACK_SEGMENTS].sort((a, b) => a - b))
+    assert.equal(tous.filter((number) => segmentColor(number) === CREAM).length, 10)
+    assert.equal(segmentColor(21), CREAM, 'hors cible, aucun secteur noir')
+  })
+
+  it('déduit la séquence de la couleur de départ', () => {
+    assert.deepEqual(cameleonSequence(BLACK), [BLACK, CREAM, BLACK])
+    assert.deepEqual(cameleonSequence(CREAM), [CREAM, BLACK, CREAM])
+
+    assert.equal(expectedColor(cameleonSequence(CREAM), 0), CREAM)
+    assert.equal(expectedColor(cameleonSequence(CREAM), 1), BLACK)
+    assert.equal(expectedColor(cameleonSequence(CREAM), 2), CREAM)
+    assert.equal(expectedColor(cameleonSequence(CREAM), 3), null, 'trois fléchettes, pas quatre')
+  })
+
+  it('marque un point par portion dans la couleur attendue', () => {
+    // Départ noir : 20 (noir), 1 (blanc), 18 (noir).
+    const volee = gradeCameleonVolley([sectorDart(20), sectorDart(1), sectorDart(18)], BLACK)
+
+    assert.equal(volee.points, 4, 'trois positions + le bonus d’alternance')
+    assert.equal(volee.complete, true)
+    assert.equal(volee.broken, false)
+    assert.equal(volee.bonus, CAMELEON_SEQUENCE_BONUS)
+    assert.equal(volee.jokers, 0)
+    assert.deepEqual(
+      volee.graded.map((dart) => dart.points),
+      [CAMELEON_POSITION_POINTS, CAMELEON_POSITION_POINTS, CAMELEON_POSITION_POINTS],
+    )
+  })
+
+  it('rompt la séquence sur une portion de la mauvaise couleur', () => {
+    // Départ noir, mais le 1 est blanc : la position est manquée, le bonus perdu.
+    const volee = gradeCameleonVolley([sectorDart(1), sectorDart(1), sectorDart(1)], BLACK)
+
+    assert.equal(volee.points, CAMELEON_POSITION_POINTS, 'seule la deuxième position est tenue')
+    assert.equal(volee.complete, false)
+    assert.equal(volee.broken, true)
+    assert.equal(volee.bonus, 0)
+  })
+
+  it('tient la position avec un joker bicolore, même à contretemps', () => {
+    const sequence = cameleonSequence(BLACK)
+
+    // Un triple sur un secteur blanc tient pourtant la première position, noire.
+    const joker = gradeCameleonDart(sectorDart(1, 3), sequence, 0)
+    assert.equal(joker.joker, true)
+    assert.equal(joker.inColor, true)
+    assert.equal(joker.points, CAMELEON_POSITION_POINTS + CAMELEON_JOKER_POINTS)
+
+    for (const dart of [sectorDart(20, 2), sectorDart(19, 3), bullDart(25), bullDart(50)]) {
+      assert.equal(gradeCameleonDart(dart, sequence, 1).joker, true, dartZoneLabel(dart))
+    }
+
+    const volee = gradeCameleonVolley([sectorDart(20, 2), bullDart(25), sectorDart(1, 3)], BLACK)
+    assert.equal(volee.jokers, 3)
+    assert.equal(volee.complete, true)
+    assert.equal(volee.points, 3 * 3 + CAMELEON_SEQUENCE_BONUS, 'trois jokers et l’alternance')
+  })
+
+  it('ne marque rien sur une fléchette manquée', () => {
+    // Départ noir : le 1 est blanc et le 18 est noir, les deux positions suivantes tiennent.
+    const volee = gradeCameleonVolley([missDart(), sectorDart(1), sectorDart(18)], BLACK)
+
+    assert.equal(volee.graded[0].points, 0)
+    assert.equal(volee.graded[0].inColor, false)
+    assert.equal(volee.points, 2, 'les deux positions suivantes tiennent toujours')
+    assert.equal(volee.complete, false)
+  })
+
+  it('n’accorde le bonus qu’à une volée de trois fléchettes tenues', () => {
+    const deux = gradeCameleonVolley([sectorDart(20), sectorDart(1)], BLACK)
+    assert.equal(deux.points, 2)
+    assert.equal(deux.complete, false)
+    assert.equal(deux.bonus, 0)
+
+    const vide = gradeCameleonVolley([], BLACK)
+    assert.equal(vide.points, 0)
+    assert.equal(vide.complete, false)
+    assert.equal(vide.broken, false)
+  })
+
+  it('compte la volée en cours sans avancer le bonus', () => {
+    const volee = gradeCameleonVolley([sectorDart(20)], BLACK)
+
+    assert.equal(volee.points, CAMELEON_POSITION_POINTS)
+    assert.equal(volee.complete, false, 'il reste deux fléchettes')
+    assert.equal(volee.graded.length, CAMELEON_DARTS - 2)
+  })
+
+  it('nomme les fléchettes du pavé', () => {
+    assert.equal(dartZoneLabel(sectorDart(20)), 'S20')
+    assert.equal(dartZoneLabel(sectorDart(16, 2)), 'D16')
+    assert.equal(dartZoneLabel(sectorDart(19, 3)), 'T19')
+    assert.equal(dartZoneLabel(bullDart(25)), '25')
+    assert.equal(dartZoneLabel(bullDart(50)), 'Bull')
+    assert.equal(dartZoneLabel(missDart()), 'Manqué')
+
+    // La valeur ne suffit pas à nommer un jet : D1 vaut 2, comme un simple 2.
+    assert.equal(dartZoneLabel(sectorDart(1, 2)), 'D1')
+    assert.equal(dartZoneLabel(sectorDart(3, 3)), 'T3')
+    assert.equal(dartZoneLabel(sectorDart(6, 2)), 'D6')
+  })
+})
+
+describe('la roulette-couleur', () => {
+  /** Toutes les zones de la cible : chaque secteur en simple, double et triple, puis les centres. */
+  const everyZone = () => [
+    ...Array.from({ length: 20 }, (_, index) => sectorDart(index + 1)),
+    ...Array.from({ length: 20 }, (_, index) => sectorDart(index + 1, 2)),
+    ...Array.from({ length: 20 }, (_, index) => sectorDart(index + 1, 3)),
+    bullDart(25),
+    bullDart(50),
+  ]
+
+  /** Les portions de la cible : les vingt secteurs, en simple. */
+  const everyPortion = () => Array.from({ length: 20 }, (_, index) => sectorDart(index + 1))
+
+  it('se joue en cinq tours de trois fléchettes', () => {
+    assert.equal(ROULETTE_ROUNDS, 5)
+    assert.equal(ROULETTE_DARTS, 3)
+  })
+
+  it('donne une couleur du plateau à chaque zone de la cible', () => {
+    for (const dart of everyZone()) {
+      const color = dartColor(dart)
+      assert.ok(ROULETTE_COLORS.includes(color), `${dartZoneLabel(dart)} n’a pas de couleur`)
+    }
+    assert.equal(ROULETTE_COLORS.length, new Set(ROULETTE_COLORS).size, 'quatre couleurs distinctes')
+  })
+
+  it('superpose les anneaux aux portions en couleur opposée', () => {
+    for (const dart of everyPortion()) {
+      assert.notEqual(
+        ringColor(dart.number),
+        segmentColor(dart.number),
+        `l’anneau du ${dart.number} reprend la couleur de sa portion`,
+      )
+    }
+
+    // Comme sur une cible réelle : le triple 20 est rouge, le triple 19 vert.
+    assert.equal(dartColor(sectorDart(20, 3)), RED)
+    assert.equal(dartColor(sectorDart(20, 2)), RED)
+    assert.equal(dartColor(sectorDart(19, 3)), GREEN)
+    assert.equal(dartColor(sectorDart(16, 2)), GREEN)
+  })
+
+  it('colore le centre comme la cible : bullseye rouge, bull extérieur vert', () => {
+    assert.equal(dartColor(bullDart(50)), RED)
+    assert.equal(dartColor(bullDart(25)), GREEN)
+  })
+
+  it('laisse une fléchette hors cible sans couleur, et sans pénalité', () => {
+    assert.equal(dartColor(missDart()), null)
+    assert.equal(dartValue(missDart()), 0)
+
+    for (const color of ROULETTE_COLORS) {
+      const grade = gradeRouletteDart(missDart(), color)
+      assert.equal(grade.penalty, false, `un manqué ne peut pas être dans le ${color}`)
+      assert.equal(grade.points, 0)
+    }
+  })
+
+  it('donne la valeur faciale de chaque fléchette', () => {
+    assert.equal(dartValue(sectorDart(20)), 20)
+    assert.equal(dartValue(sectorDart(16, 2)), 32)
+    assert.equal(dartValue(sectorDart(19, 3)), 57)
+    assert.equal(dartValue(bullDart(25)), 25)
+    assert.equal(dartValue(bullDart(50)), 50)
+  })
+
+  it('paie la valeur dans les couleurs autorisées, et la retire dans la couleur interdite', () => {
+    // Le 5 est une portion crème : son anneau est donc vert.
+    assert.equal(gradeRouletteDart(sectorDart(5), GREEN).points, 5)
+    assert.equal(gradeRouletteDart(sectorDart(5, 3), GREEN).points, -15)
+    assert.equal(gradeRouletteDart(sectorDart(5, 3), GREEN).penalty, true)
+
+    assert.equal(gradeRouletteDart(sectorDart(20, 3), RED).points, -60)
+    assert.equal(gradeRouletteDart(sectorDart(20, 3), GREEN).points, 60)
+  })
+
+  it('additionne une volée, pénalités comprises', () => {
+    // Rouge interdit : le T20 (rouge) coûte 60, le S5 (crème) rapporte 5, le bullseye (rouge) coûte 50.
+    const volley = gradeRouletteVolley([sectorDart(20, 3), sectorDart(5), bullDart(50)], RED)
+
+    assert.equal(volley.points, -105)
+    assert.equal(volley.penalties, 2)
+    assert.equal(volley.penaltyPoints, 110)
+    assert.equal(volley.clean, false)
+    assert.deepEqual(
+      volley.graded.map((dart) => dart.points),
+      [-60, 5, -50],
+    )
+  })
+
+  it('tient une volée propre pour un total positif', () => {
+    // Rouge interdit : le S20 (noir) rapporte 20, le T19 (anneau vert) 57, le S5 (crème) 5.
+    const volley = gradeRouletteVolley([sectorDart(20), sectorDart(19, 3), sectorDart(5)], RED)
+
+    assert.equal(volley.points, 82)
+    assert.equal(volley.penalties, 0)
+    assert.equal(volley.penaltyPoints, 0)
+    assert.equal(volley.clean, true)
+  })
+
+  it('laisse toutes les portions ouvertes quand le rouge ou le vert est interdit', () => {
+    for (const color of [RED, GREEN]) {
+      for (const dart of everyPortion()) {
+        assert.equal(
+          gradeRouletteDart(dart, color).penalty,
+          false,
+          `${dartZoneLabel(dart)} face au ${color}`,
+        )
+      }
+    }
+  })
+
+  it('ferme la moitié des portions quand le noir ou le blanc est interdit', () => {
+    const open = (color) =>
+      everyPortion().filter((dart) => !gradeRouletteDart(dart, color).penalty)
+
+    assert.equal(open(BLACK).length, 10)
+    assert.equal(open(CREAM).length, 10)
+    assert.deepEqual(
+      open(BLACK).map((dart) => dart.number),
+      segmentsIn(CREAM),
+      'interdire le noir laisse exactement les portions crème',
+    )
+  })
+
+  it('nomme les numéros de chaque portion', () => {
+    assert.deepEqual(segmentsIn(BLACK), [...BLACK_SEGMENTS].sort((a, b) => a - b))
+    assert.deepEqual(
+      [...segmentsIn(BLACK), ...segmentsIn(CREAM)].sort((a, b) => a - b),
+      Array.from({ length: 20 }, (_, index) => index + 1),
+      'les deux portions se partagent les vingt numéros',
+    )
+  })
+})
+
+describe('le coffre-fort', () => {
+  /** Toutes les zones de la cible : chaque secteur en simple, double et triple, puis les centres. */
+  const everyZone = () => [
+    ...Array.from({ length: 20 }, (_, index) => sectorDart(index + 1)),
+    ...Array.from({ length: 20 }, (_, index) => sectorDart(index + 1, 2)),
+    ...Array.from({ length: 20 }, (_, index) => sectorDart(index + 1, 3)),
+    bullDart(25),
+    bullDart(50),
+  ]
+
+  /** Générateur déterministe : les mêmes combinaisons à chaque exécution. */
+  const lcg = (seed) => () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return seed / 2147483648
+  }
+
+  it('compte de trois à dix serrures, et trois fléchettes par volée', () => {
+    assert.equal(COFFRE_LOCKS_MIN, 3)
+    assert.equal(COFFRE_LOCKS_MAX, 10)
+    assert.equal(COFFRE_DARTS, 3)
+  })
+
+  it('nomme les serrures', () => {
+    assert.equal(lockLabel(colorLock(BLACK)), 'Noir')
+    assert.equal(lockLabel(colorLock(CREAM)), 'Blanc')
+    assert.equal(lockLabel(colorLock(RED)), 'Rouge')
+    assert.equal(lockLabel(colorLock(GREEN)), 'Vert')
+    assert.equal(lockLabel(zoneLock(sectorDart(20))), 'S20')
+    assert.equal(lockLabel(zoneLock(sectorDart(16, 2))), 'D16')
+    assert.equal(lockLabel(zoneLock(sectorDart(20, 3))), 'T20')
+    assert.equal(lockLabel(zoneLock(bullDart(50))), 'Bull')
+    assert.equal(colorLabel(RED), 'Rouge')
+  })
+
+  it('ouvre une serrure de couleur avec n’importe quelle zone de cette couleur', () => {
+    // Le 5 est une portion crème : son anneau est donc vert, comme le bull extérieur.
+    assert.equal(lockMatches(colorLock(GREEN), sectorDart(5, 3)), true)
+    assert.equal(lockMatches(colorLock(GREEN), bullDart(25)), true)
+    assert.equal(lockMatches(colorLock(GREEN), sectorDart(5)), false)
+    assert.equal(lockMatches(colorLock(RED), sectorDart(20, 3)), true, 'le triple 20 est rouge')
+    assert.equal(lockMatches(colorLock(BLACK), sectorDart(20)), true, 'la portion du 20 est noire')
+  })
+
+  it('exige le jet exact sur une serrure de zone', () => {
+    const lock = zoneLock(sectorDart(16, 2))
+
+    assert.equal(lockMatches(lock, sectorDart(16, 2)), true)
+    assert.equal(lockMatches(lock, sectorDart(16)), false, 'la portion ne suffit pas')
+    assert.equal(lockMatches(lock, sectorDart(16, 3)), false)
+    assert.equal(lockMatches(lock, sectorDart(8, 2)), false)
+
+    // D1 et S2 ont la même valeur : la zone, elle, les distingue.
+    assert.equal(sameDart(sectorDart(1, 2), sectorDart(2)), false)
+    assert.equal(lockMatches(zoneLock(sectorDart(1, 2)), sectorDart(1, 2)), true)
+    assert.equal(lockMatches(zoneLock(sectorDart(2)), sectorDart(1, 2)), false)
+  })
+
+  it('n’ouvre rien avec une fléchette manquée', () => {
+    for (const lock of [colorLock(BLACK), zoneLock(sectorDart(20))]) {
+      assert.equal(lockMatches(lock, missDart()), false, lockLabel(lock))
+      assert.equal(openLock([lock], [false], missDart()), null)
+    }
+  })
+
+  it('respecte l’ordre de la combinaison', () => {
+    const combination = [colorLock(BLACK), zoneLock(sectorDart(20, 3)), colorLock(RED)]
+    const open = [false, false, false]
+
+    // Le T20 est rouge, mais il ne peut pas ouvrir la troisième serrure tant
+    // que les deux premières sont fermées.
+    assert.equal(openLock(combination, open, sectorDart(20, 3)), null)
+    assert.deepEqual(openLock(combination, open, sectorDart(20)), { index: 0, lock: combination[0] })
+
+    open[0] = true
+    assert.deepEqual(openLock(combination, open, sectorDart(20, 3)), { index: 1, lock: combination[1] })
+  })
+
+  it('laisse le choix des serrures en désordre', () => {
+    const combination = [colorLock(BLACK), zoneLock(sectorDart(20, 3)), colorLock(RED)]
+    const open = [false, false, false]
+
+    assert.equal(openLock(combination, open, sectorDart(20, 3), false).index, 1)
+    assert.equal(
+      openLock(combination, open, sectorDart(18, 2), false).index,
+      2,
+      'le double 18 est un anneau rouge : il ouvre la troisième serrure, plus loin dans la combinaison',
+    )
+    assert.equal(openLock(combination, open, sectorDart(3), false).index, 0, 'le 3 est une portion noire')
+  })
+
+  it('donne la priorité à la serrure de zone visée', () => {
+    // En désordre, viser T20 ouvre le T20 — pas la serrure rouge où il est tombé.
+    const combination = [colorLock(RED), zoneLock(sectorDart(20, 3))]
+
+    assert.equal(openLock(combination, [false, false], sectorDart(20, 3), false).index, 1)
+    assert.equal(openLock(combination, [false, true], sectorDart(20, 3), false).index, 0)
+  })
+
+  it('n’ouvre qu’une serrure par fléchette', () => {
+    const combination = [colorLock(BLACK), colorLock(BLACK)]
+    const open = [false, false]
+
+    const opened = openLock(combination, open, sectorDart(20))
+    open[opened.index] = true
+
+    assert.equal(opened.index, 0)
+    assert.equal(openedCount(open), 1, 'la seconde serrure noire reste fermée')
+  })
+
+  it('compte les serrures ouvertes et signale le coffre ouvert', () => {
+    assert.equal(openedCount([true, false, true]), 2)
+    assert.equal(safeOpened([true, false]), false)
+    assert.equal(safeOpened([true, true]), true)
+    assert.equal(safeOpened([]), false, 'une combinaison vide n’est pas un coffre ouvert')
+  })
+
+  it('liste les serrures à ouvrir', () => {
+    const combination = [colorLock(BLACK), zoneLock(sectorDart(20)), colorLock(RED)]
+
+    assert.deepEqual(targetLocks(combination, [true, false, false]), [combination[1]])
+    assert.deepEqual(targetLocks(combination, [true, false, false], false), [
+      combination[1],
+      combination[2],
+    ])
+    assert.deepEqual(targetLocks(combination, [true, true, true]), [])
+  })
+
+  it('ne tient une combinaison pour prête que si chaque serrure est définie', () => {
+    assert.equal(combinationComplete([colorLock(RED), zoneLock(sectorDart(20))]), true)
+    assert.equal(combinationComplete([colorLock(RED), null]), false)
+    assert.equal(combinationComplete([]), false)
+  })
+
+  it('tire des combinaisons jouables', () => {
+    const random = lcg(20260929)
+    const zones = everyZone()
+
+    for (const count of [COFFRE_LOCKS_MIN, 5, COFFRE_LOCKS_MAX]) {
+      const combination = drawCombination(count, random)
+
+      assert.equal(combination.length, count)
+
+      combination.forEach((lock, index) => {
+        assert.ok(['color', 'zone'].includes(lock.kind), `nature de la serrure ${index + 1}`)
+        assert.ok(
+          zones.some((dart) => lockMatches(lock, dart)),
+          `la serrure ${index + 1} (${lockLabel(lock)}) n’est ouvrable par aucun jet`,
+        )
+        if (index > 0) {
+          assert.notEqual(lockLabel(lock), lockLabel(combination[index - 1]), 'deux serrures identiques d’affilée')
+        }
+      })
+    }
+  })
+
+  it('ne tire que des serrures de la cible', () => {
+    const random = lcg(7)
+
+    for (let draw = 0; draw < 300; draw += 1) {
+      const lock = drawLock(random)
+
+      if (lock.kind === 'color') {
+        assert.ok(ROULETTE_COLORS.includes(lock.color), `couleur inconnue : ${lock.color}`)
+      } else {
+        assert.equal(lockMatches(lock, lock.dart), true, 'une serrure de zone ne s’ouvre pas elle-même')
+      }
+    }
+  })
+
+  it('n’a que deux ordres de jeu', () => {
+    assert.notEqual(IN_ORDER, ANY_ORDER)
+  })
+})
+
+describe('le filtre du catalogue', () => {
+  const catalogue = [
+    {
+      id: 'cameleon',
+      name: 'Le Caméléon',
+      tagline: 'Alternez les couleurs de la cible',
+      description: 'La cible alterne deux couleurs de fond, noir et crème.',
+      features: ['Anneaux jokers'],
+    },
+    {
+      id: 'cricket',
+      name: 'Cricket',
+      tagline: 'Fermez, puis marquez',
+      description: 'Trois marques par cible, du 20 au Bull.',
+      features: ['Cut-throat'],
+    },
+  ]
+
+  const names = (games) => games.map((game) => game.name)
+
+  it('rend tout le catalogue sans filtre', () => {
+    assert.deepEqual(names(searchGames(catalogue, '')), names(catalogue))
+    assert.deepEqual(names(searchGames(catalogue, '   ')), names(catalogue), 'des espaces ne filtrent rien')
+  })
+
+  it('ignore la casse et les accents', () => {
+    assert.deepEqual(names(searchGames(catalogue, 'cameleon')), ['Le Caméléon'])
+    assert.deepEqual(names(searchGames(catalogue, 'CAMÉLÉON')), ['Le Caméléon'])
+    assert.deepEqual(names(searchGames(catalogue, 'crème')), ['Le Caméléon'], 'un mot accentué de la description')
+  })
+
+  it('cherche dans le nom, l’accroche, la description et les atouts', () => {
+    assert.deepEqual(names(searchGames(catalogue, 'marquez')), ['Cricket'], 'accroche')
+    assert.deepEqual(names(searchGames(catalogue, 'marques')), ['Cricket'], 'description')
+    assert.deepEqual(names(searchGames(catalogue, 'jokers')), ['Le Caméléon'], 'atout')
+    assert.deepEqual(names(searchGames(catalogue, 'cameleon jokers')), ['Le Caméléon'], 'nom et atout')
+  })
+
+  it('exige tous les mots cherchés', () => {
+    assert.deepEqual(names(searchGames(catalogue, 'cricket cible')), ['Cricket'])
+    assert.deepEqual(names(searchGames(catalogue, 'cricket cameleon')), [])
+  })
+
+  it('ne cherche pas dans les champs absents', () => {
+    assert.deepEqual(searchGames([{ name: 'X' }], 'undefined'), [], 'un champ manquant ne se lit pas « undefined »')
+    assert.deepEqual(names(searchGames([{ name: 'X' }], 'x')), ['X'])
+  })
+
+  it('retrouve les jeux du catalogue réel', () => {
+    const hrefs = (query) => searchGames(GAMES, query).map((game) => game.href)
+
+    assert.deepEqual(hrefs('coffre'), ['/coffrefort.html'])
+    assert.deepEqual(hrefs('arc-en-ciel'), ['/arcenciel.html'])
+    assert.deepEqual(hrefs('cameleon'), ['/cameleon.html'], 'sans accent')
+    assert.ok(hrefs('couleur').includes('/roulettecouleur.html'))
+    assert.ok(hrefs('bullseye').includes('/conquete.html'), 'un mot de la description')
+    assert.deepEqual(hrefs('zzz'), [])
+  })
+
+  it('retrouve un mot élidé sans que l’apostrophe soit tapée', () => {
+    const hrefs = (query) => searchGames(GAMES, query).map((game) => game.href)
+
+    // L'apostrophe typographique, l'apostrophe droite et l'absence d'apostrophe
+    // mènent aux mêmes jeux — deux, maintenant, parlent de l'adversaire.
+    for (const query of ['l’adversaire', "l'adversaire", 'ladversaire']) {
+      assert.ok(hrefs(query).includes('/roulettecouleur.html'), `« ${query} » trouve la Roulette-Couleur`)
+      assert.ok(hrefs(query).includes('/sablier.html'), `« ${query} » trouve le Sablier`)
+    }
+  })
+})
+
+describe('arc-en-ciel', () => {
+  const newPlayer = () => ({ name: 'J', sheet: { [CREAM]: [], [BLACK]: [] } })
+
+  /** Coche une liste de chiffres, en vérifiant au passage que chacun passe. */
+  const collect = (player, color, numbers, goal = ARC_GOAL) => {
+    for (const number of numbers) {
+      assert.equal(arcCollect(player, color, number, goal).ok, true, `${number} devait être cochable`)
+    }
+  }
+
+  it('partage les vingt numéros de la cible entre les deux couleurs', () => {
+    assert.equal(ARC_DARTS, 3)
+    assert.equal(ARC_GOAL, 5)
+    assert.deepEqual(ARC_GOALS, [3, 5, 7])
+    assert.deepEqual(ARC_COLORS, [CREAM, BLACK], 'le blanc d’abord')
+
+    const whites = arcNumbers(CREAM)
+    const blacks = arcNumbers(BLACK)
+    assert.equal(whites.length, 10)
+    assert.equal(blacks.length, 10)
+    assert.deepEqual(blacks, [2, 3, 7, 8, 10, 12, 13, 14, 18, 20], 'les noirs de la cible réelle')
+    assert.deepEqual(whites, [1, 4, 5, 6, 9, 11, 15, 16, 17, 19])
+    assert.deepEqual(
+      [...whites, ...blacks].sort((a, b) => a - b),
+      Array.from({ length: 20 }, (_, index) => index + 1),
+      'les deux couleurs se partagent les vingt numéros',
+    )
+  })
+
+  it('lit une fléchette : le numéro et sa couleur, l’anneau ne change rien', () => {
+    const player = newPlayer()
+
+    assert.deepEqual(gradeArcDart(sectorDart(20), player), {
+      kind: 'number',
+      color: BLACK,
+      number: 20,
+      status: 'new',
+    })
+    assert.deepEqual(gradeArcDart(sectorDart(4), player), {
+      kind: 'number',
+      color: CREAM,
+      number: 4,
+      status: 'new',
+    })
+    assert.equal(gradeArcDart(sectorDart(20, 3), player).status, 'new', 'un triple coche le même numéro')
+    assert.equal(
+      gradeArcDart(sectorDart(4, 2), player).color,
+      CREAM,
+      'un double garde la couleur de sa portion',
+    )
+
+    assert.deepEqual(gradeArcDart(bullDart(25), player), { kind: 'joker', slots: 1 })
+    assert.deepEqual(gradeArcDart(bullDart(50), player), { kind: 'joker', slots: 2 })
+    assert.deepEqual(gradeArcDart(missDart(), player), { kind: 'none' })
+  })
+
+  it('ne coche un chiffre qu’une fois, et jamais au-delà de l’objectif', () => {
+    const player = newPlayer()
+
+    assert.deepEqual(arcCollect(player, BLACK, 20), { ok: true, reason: 'ok' })
+    assert.deepEqual(arcCollect(player, BLACK, 20), { ok: false, reason: 'taken' })
+    assert.equal(arcCount(player, BLACK), 1)
+    assert.equal(gradeArcDart(sectorDart(20), player).status, 'taken')
+
+    collect(player, CREAM, [1, 4, 5, 6, 9])
+    assert.equal(arcFull(player, CREAM), true)
+    assert.equal(arcCount(player, CREAM), 5)
+    assert.deepEqual(arcCollect(player, CREAM, 11), { ok: false, reason: 'full' })
+    assert.equal(gradeArcDart(sectorDart(11), player).status, 'full', 'une couleur pleine ne prend plus rien')
+    assert.equal(arcHas(player, CREAM, 11), false)
+  })
+
+  it('gagne avec cinq blancs et cinq noirs', () => {
+    const player = newPlayer()
+
+    collect(player, CREAM, [1, 4, 5, 6, 9])
+    assert.equal(arcWon(player), false, 'une seule couleur ne suffit pas')
+
+    collect(player, BLACK, [2, 3, 7, 8, 10])
+    assert.equal(arcWon(player), true)
+    assert.equal(arcTotal(player), 10)
+  })
+
+  it('tient compte de l’objectif choisi au lancement', () => {
+    const player = newPlayer()
+
+    collect(player, CREAM, [1, 4, 5], 3)
+    collect(player, BLACK, [2, 3, 7], 3)
+    assert.equal(arcWon(player, 3), true, 'trois chiffres par couleur suffisent à objectif 3')
+    assert.equal(arcFull(player, CREAM, 3), true)
+    assert.equal(arcFull(player, CREAM, ARC_GOAL), false, 'sans remplir la couleur pour autant')
+    assert.equal(arcWon(player), false)
+  })
+
+  it('n’offre au joker que les chiffres encore libres', () => {
+    const player = newPlayer()
+
+    collect(player, CREAM, [1, 4, 5, 6, 9])
+    collect(player, BLACK, [2, 3])
+
+    const choices = arcJokers(player)
+    assert.equal(choices.length, 1, 'la couleur complète sort du choix')
+    assert.equal(choices[0].color, BLACK)
+    assert.equal(choices[0].numbers.includes(2), false, 'un chiffre déjà coché ne se reprend pas')
+    assert.equal(choices[0].numbers.includes(7), true)
+    assert.equal(choices[0].numbers.length, 8)
+
+    collect(player, BLACK, [7, 8, 10])
+    assert.equal(arcWon(player), true)
+    assert.deepEqual(arcJokers(player), [], 'plus rien à cocher une fois les deux couleurs réunies')
+  })
+})
+
+describe('halve-it', () => {
+  /** Générateur déterministe : les mêmes tirages à chaque exécution. */
+  const lcg = (seed) => () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return seed / 2147483648
+  }
+
+  const S = sectorDart
+  const B = bullDart
+
+  const manche = (target, exact = null) => ({ target, exact })
+  const cible = (id) => challengeTarget(id)
+
+  /** Les points d'une manche pour une volée donnée. */
+  const points = (target, darts, exact = null) =>
+    scoreHalveRound(manche(target, exact), { darts }).points
+
+  /** Le verdict d'une manche pour une volée donnée. */
+  const verdict = (target, darts, exact = null) => halveVerdict(manche(target, exact), darts)
+
+  /** Une volée qui réussit chaque défi, et une qui le rate. */
+  const REUSSITE = {
+    threeColors: [S(20), S(19, 2), B(50)],
+    sameColor: [S(20), S(18), S(2)],
+    adjacent: [S(1), S(20), S(5)],
+    line: [S(20), B(50), S(3)],
+    hurdles: [S(19), S(16), S(11)],
+    straight: [S(20), S(1), S(18)],
+  }
+  const ECHEC = {
+    threeColors: [S(20), S(18), S(2)],
+    sameColor: [S(20), S(18), S(5)],
+    adjacent: [S(1), S(20), S(19)],
+    line: [S(20), B(50), S(4)],
+    hurdles: [S(16), S(19), S(11)],
+    straight: [S(20), S(18), S(1)],
+  }
+
+  it('joue trois fléchettes par manche, de une à vingt manches', () => {
+    assert.equal(HALVE_DARTS, 3)
+    assert.equal(HALVE_ROUNDS_MIN, 1)
+    assert.equal(HALVE_ROUNDS_MAX, 20)
+  })
+
+  it('reconstitue le pourtour de la cible depuis les quartiers de la Conquête', () => {
+    assert.equal(RING_ORDER.length, 20)
+    assert.equal(new Set(RING_ORDER).size, 20, 'chaque numéro une seule fois')
+    assert.equal(RING_ORDER[0], 20, 'le pourtour part du 20')
+
+    const quarters = TERRITORIES.flatMap((territory) => territory.numbers)
+    const start = quarters.indexOf(20)
+    assert.deepEqual(RING_ORDER, [...quarters.slice(start), ...quarters.slice(0, start)])
+  })
+
+  it('avance sur le pourtour, et trouve l’opposé dix secteurs plus loin', () => {
+    assert.equal(ringStep(20, 1), 1)
+    assert.equal(ringStep(5, 1), 20, 'le pourtour boucle')
+    assert.equal(ringStep(19, 2), 16, 'les haies sautent un numéro')
+    assert.equal(oppositeNumber(20), 3)
+    assert.equal(oppositeNumber(1), 19)
+    assert.equal(ringIndexOf(99), -1, 'un numéro qui n’est pas sur la cible')
+
+    for (const number of RING_ORDER) {
+      assert.notEqual(oppositeNumber(number), number)
+      assert.equal(oppositeNumber(oppositeNumber(number)), number, 'l’opposé de l’opposé')
+    }
+  })
+
+  it('range les 98 cibles en sections, sans doublon de libellé ni d’identifiant', () => {
+    assert.equal(HALVE_TARGETS.length, 98)
+    assert.deepEqual(
+      HALVE_SECTIONS.map((section) => section.targets.length),
+      [21, 21, 21, 20, 2, 4, 6, 3],
+      'Numéros, Simples, Doubles, Triples, Anneaux libres, Couleurs, Défis, Libres',
+    )
+
+    const ids = HALVE_TARGETS.map(halveTargetId)
+    const labels = HALVE_TARGETS.map(halveTargetLabel)
+    assert.equal(new Set(ids).size, ids.length, 'chaque cible a son identifiant')
+    assert.equal(new Set(labels).size, labels.length, 'chaque cible a son libellé')
+    assert.equal(HALVE_CHALLENGES.length, 6)
+  })
+
+  it('joue la manche officielle en douze manches', () => {
+    assert.equal(HALVE_OFFICIAL.length, 12)
+    assert.deepEqual(HALVE_OFFICIAL.map(halveTargetLabel), [
+      '20',
+      'N’importe quel double',
+      '19',
+      'N’importe quel triple',
+      '18',
+      'Trois couleurs',
+      '17',
+      'Score exact',
+      '16',
+      'Même couleur',
+      '15',
+      'Bull',
+    ])
+  })
+
+  it('compte la valeur faciale sur un numéro, et un seul anneau sur une cible d’anneau', () => {
+    assert.equal(points(segmentTarget(20), [S(20), S(20, 2), S(20, 3)]), 120, 'simple, double et triple')
+    assert.equal(points(segmentTarget(20), [S(20), S(19, 3), S(1)]), 20, 'un seul jet dans le 20')
+    assert.equal(points(segmentTarget(20), [S(19), S(18), S(5)]), 0)
+
+    assert.equal(points(ringTarget(20, 3), [S(20, 3), S(20, 2), S(20)]), 60, 'seul le triple')
+    assert.equal(points(ringTarget(20, 2), [S(20, 3), S(20, 2), S(20)]), 40, 'seul le double')
+    assert.equal(points(ringTarget(20, 1), [S(20, 3), S(20, 2), S(20)]), 20, 'seule la portion')
+
+    assert.equal(points(bullTarget(), [B(25), S(20), B(50)]), 75, 'les deux centres comptent')
+    assert.equal(points(bullRingTarget(50), [B(25), B(50), S(20)]), 50, 'le Bullseye seul')
+    assert.equal(points(bullRingTarget(25), [B(25), B(50), S(20)]), 25, 'le Bull extérieur seul')
+  })
+
+  it('tient le Bullseye pour un double, et pour rien d’autre', () => {
+    assert.equal(points(anyRingTarget(2), [S(10), S(10, 2), S(15, 2)]), 50, 'l’exemple des règles')
+    assert.equal(points(anyRingTarget(2), [S(10), B(50), S(15)]), 50, 'le Bullseye est un double')
+    assert.equal(points(anyRingTarget(2), [S(10), B(25), S(15)]), 0, 'le Bull extérieur n’en est pas un')
+    assert.equal(points(anyRingTarget(3), [S(20, 3), S(7, 2), S(5, 3)]), 75)
+    assert.equal(points(anyRingTarget(3), [S(20, 3), B(50), S(5)]), 60, 'le Bullseye n’est pas un triple')
+  })
+
+  it('ne retient d’une couleur que ses zones', () => {
+    // Le triple 20 est rouge, le double 19 vert, la portion du 18 noire.
+    assert.equal(points(colorTarget(RED), [S(20, 3), S(19, 2), S(18)]), 60)
+    assert.equal(points(colorTarget(GREEN), [S(20, 3), S(19, 2), S(18)]), 38)
+    assert.equal(points(colorTarget(BLACK), [S(20), S(19), S(18)]), 38, 'le 19 est une portion blanche')
+    assert.equal(points(colorTarget(CREAM), [S(19), S(17), S(20)]), 36)
+
+    assert.equal(points(colorTarget(RED), [S(20), B(50), S(18, 3)]), 104, 'le Bullseye est rouge')
+    assert.equal(points(colorTarget(BLACK), [B(25), S(20), S(18)]), 38, 'le Bull extérieur est vert')
+  })
+
+  it('réussit ou perd chacun des six défis', () => {
+    const reussis = { threeColors: 108, sameColor: 40, adjacent: 26, line: 73, hurdles: 46, straight: 39 }
+
+    for (const id of HALVE_CHALLENGES) {
+      assert.equal(points(cible(id), REUSSITE[id]), reussis[id], `${id} devait rapporter ses trois fléchettes`)
+      assert.equal(verdict(cible(id), REUSSITE[id]), 'met', `${id} devait être réussi`)
+      assert.equal(points(cible(id), ECHEC[id]), 0, `${id} devait être perdu`)
+      assert.equal(verdict(cible(id), ECHEC[id]), 'failed', `${id} devait être perdu`)
+    }
+  })
+
+  it('perd un défi dès qu’une fléchette sort de la cible', () => {
+    for (const id of HALVE_CHALLENGES) {
+      const ratee = [...REUSSITE[id].slice(0, 2), missDart()]
+      assert.equal(points(cible(id), ratee), 0, `${id} ne survit pas à une fléchette hors cible`)
+    }
+
+    // Trois manqués n'ont aucune couleur — et tombent pourtant d'accord sur
+    // « aucune ». C'est le garde explicite, pas le compte des couleurs, qui
+    // les arrête.
+    for (const id of ['threeColors', 'sameColor']) {
+      assert.equal(verdict(cible(id), [missDart(), missDart(), missDart()]), 'failed')
+    }
+
+    // Le Bull n'a pas de numéro : il ne peut servir aucun défi de numéros.
+    for (const id of ['adjacent', 'hurdles', 'straight']) {
+      assert.equal(points(cible(id), [B(50), S(20), S(5)]), 0, `${id} refuse le centre`)
+    }
+    assert.equal(points(cible('adjacent'), [B(50), B(25), B(50)]), 0, 'trois centres ne font pas une suite')
+
+    // Il est en revanche un rouge ou un vert comme un autre.
+    assert.equal(points(cible('threeColors'), [S(20), S(19, 2), B(50)]), 108)
+    assert.equal(points(cible('sameColor'), [B(25), B(25), B(25)]), 75, 'trois Bull extérieurs, tous verts')
+  })
+
+  it('fait courir les défis sur le pourtour, en bouclant', () => {
+    assert.equal(points(cible('adjacent'), [S(12), S(5), S(20)]), 37, 'la suite enjambe le 20')
+    assert.equal(points(cible('hurdles'), [S(12), S(20), S(18)]), 50, '12 → 20 → 18')
+    assert.equal(points(cible('straight'), [S(12), S(5), S(20)]), 37, '12 → 5 → 20')
+
+    // Les six ordres d'une même suite de trois.
+    for (const darts of [
+      [S(1), S(20), S(5)],
+      [S(1), S(5), S(20)],
+      [S(20), S(1), S(5)],
+      [S(20), S(5), S(1)],
+      [S(5), S(1), S(20)],
+      [S(5), S(20), S(1)],
+    ]) {
+      assert.equal(points(cible('adjacent'), darts), 26, 'les trois mêmes numéros, dans n’importe quel ordre')
+    }
+
+    assert.equal(points(cible('adjacent'), [S(20), S(20), S(1)]), 0, 'un doublon n’est pas une suite')
+    assert.equal(points(cible('line'), [B(50), B(50), S(3)]), 0, 'un premier jet au centre n’a pas d’opposé')
+  })
+
+  it('juge un défi en cours de volée, pas seulement à la troisième fléchette', () => {
+    assert.equal(verdict(cible('threeColors'), [S(20)]), 'pending', 'rien n’est joué au premier jet')
+    assert.equal(verdict(cible('threeColors'), [S(20), S(19, 2)]), 'pending', 'deux couleurs différentes')
+    assert.equal(verdict(cible('threeColors'), [S(20), S(18)]), 'failed', 'deux fois la même couleur')
+    assert.equal(verdict(cible('sameColor'), [S(20), S(18)]), 'pending')
+    assert.equal(verdict(cible('sameColor'), [S(20), S(5)]), 'failed', 'noir puis blanc')
+    assert.equal(verdict(cible('line'), [S(20)]), 'pending')
+    assert.equal(verdict(cible('line'), [S(20), S(5)]), 'failed', 'la deuxième fléchette doit être le Bull')
+    assert.equal(verdict(cible('straight'), [S(20)]), 'pending')
+  })
+
+  it('divise par deux, arrondi au supérieur', () => {
+    assert.equal(halvedTotal(0), 0, 'un joueur tombé à zéro y reste')
+    assert.equal(halvedTotal(1), 1)
+    assert.equal(halvedTotal(2), 1)
+    assert.equal(halvedTotal(25), 13)
+    assert.equal(halvedTotal(100), 50)
+    assert.equal(halvedTotal(101), 51, 'l’arrondi est au supérieur, pas à l’inférieur')
+    assert.equal(halvedTotal(179), 90)
+
+    assert.deepEqual(applyHalveRound(84, 20), { total: 104, halved: false })
+    assert.deepEqual(applyHalveRound(84, 0), { total: 42, halved: true })
+    assert.deepEqual(applyHalveRound(1, 0), { total: 1, halved: true })
+  })
+
+  it('atteint un total exact en trois fléchettes, et jamais autrement', () => {
+    assert.equal(points(exactTarget(), [S(20, 3), S(20, 3), S(1)], 121), 121)
+    assert.equal(points(exactTarget(), [S(20, 3), S(20, 3), S(2)], 121), 0, 'un point de trop')
+    assert.equal(points(exactTarget(), [S(20, 3), S(20, 3), B(50)], 170), 170)
+
+    assert.equal(verdict(exactTarget(), [S(20, 3), S(20, 3)], 121), 'pending', 'il reste une fléchette')
+    assert.equal(verdict(exactTarget(), [S(20, 3), S(20, 3), S(20, 3)], 121), 'failed', 'le total est dépassé')
+    assert.equal(verdict(exactTarget(), [S(20, 3), S(20, 3)], 100), 'failed', 'dépassé avant la troisième')
+  })
+
+  it('ne tire au sort que des totaux réalisables en trois fléchettes', () => {
+    assert.equal(HALVE_EXACT_POOL.length, 127)
+    assert.equal(HALVE_EXACT_POOL[0], 41)
+    assert.equal(HALVE_EXACT_POOL.at(-1), 170)
+    assert.ok(HALVE_EXACT_POOL.includes(121), 'les grosses cibles sont du tirage')
+
+    for (const impossible of [163, 166, 169]) {
+      assert.equal(HALVE_EXACT_POOL.includes(impossible), false, `${impossible} est hors d’atteinte`)
+    }
+    for (const score of HALVE_EXACT_POOL) {
+      assert.notEqual(checkout(score, { doubleOut: false }), null, `${score} doit être atteignable`)
+    }
+
+    const random = lcg(7)
+    for (let draw = 0; draw < 20; draw += 1) {
+      const score = drawExactTotal(random)
+      assert.ok(HALVE_EXACT_POOL.includes(score), `${score} sort du pool`)
+    }
+
+    const rounds = scheduleHalveRounds(HALVE_OFFICIAL, lcg(3))
+    assert.equal(rounds.length, 12)
+    assert.equal(rounds[7].target.kind, 'exact')
+    assert.ok(HALVE_EXACT_POOL.includes(rounds[7].exact), 'la manche 8 reçoit son total au lancement')
+    assert.equal(rounds[0].exact, null, 'les autres manches n’en portent pas')
+    assert.deepEqual(
+      scheduleHalveRounds(HALVE_OFFICIAL, lcg(3)).map((round) => round.exact),
+      rounds.map((round) => round.exact),
+      'le même tirage rend les mêmes manches',
+    )
+  })
+
+  it('laisse une manche libre tout compter, et une manche saisie se taper', () => {
+    assert.equal(points(openTarget(), [S(20), S(1), missDart()]), 21)
+    assert.equal(verdict(openTarget(), [S(20)]), 'met')
+    assert.equal(points(openTarget(), [missDart(), missDart(), missDart()]), 0, 'trois manqués ne rapportent rien')
+    assert.equal(verdict(openTarget(), [missDart(), missDart(), missDart()]), 'failed')
+
+    const saisi = (value) => scoreHalveRound(manche(typedTarget()), { points: value })
+    assert.deepEqual(saisi(40), { points: 40, status: 'met', graded: [] })
+    assert.deepEqual(saisi(0), { points: 0, status: 'failed', graded: [] }, 'zéro est une manche perdue')
+    assert.equal(saisi(999).points, HALVE_TYPED_MAX, 'on ne dépasse pas trois fléchettes')
+    assert.equal(saisi(-5).points, 0)
+    assert.equal(saisi(null).points, 0)
+  })
+
+  it('décrit chaque cible du catalogue, et aucune ne plante', () => {
+    const manques = [missDart(), missDart(), missDart()]
+
+    for (const target of HALVE_TARGETS) {
+      assert.equal(isHalveTarget(target), true, `${halveTargetId(target)} doit être jouable`)
+      assert.deepEqual(cleanTarget(target), target, 'nettoyer une cible la laisse telle quelle')
+      assert.deepEqual(JSON.parse(JSON.stringify(target)), target, 'une cible survit à l’annulation')
+      assert.ok(halveTargetLabel(target).length > 0)
+      assert.ok(halveTargetHint(target).length > 0)
+      assert.ok(halveTargetShort(target).length > 0)
+
+      assert.equal(points(target, manques), 0, `${halveTargetLabel(target)} ne marque rien sur trois manqués`)
+    }
+  })
+
+  it('relit une variante du stockage en la nettoyant', () => {
+    assert.equal(normalizeVariant(null), null)
+    assert.equal(normalizeVariant({ targets: [] }), null)
+    assert.equal(normalizeVariant({ targets: [{ kind: 'bogus' }, { kind: 'color', color: 'purple' }] }), null)
+
+    const variante = normalizeVariant({
+      name: '  La courte  ',
+      targets: [
+        segmentTarget(20),
+        { kind: 'ring', number: 5, factor: 9 },
+        cible('line'),
+        { kind: 'segment', number: 20, exact: 160 },
+      ],
+    })
+    assert.equal(variante.name, 'La courte')
+    assert.equal(variante.v, 1)
+    assert.deepEqual(variante.targets, [segmentTarget(20), cible('line'), segmentTarget(20)])
+    assert.deepEqual(Object.keys(variante.targets[2]), ['kind', 'number'], 'aucune valeur tirée ne survit')
+
+    const longue = { name: 'X', targets: Array.from({ length: 30 }, () => segmentTarget(20)) }
+    assert.equal(normalizeVariant(longue).targets.length, HALVE_ROUNDS_MAX)
+  })
+})
+
+describe('l’onde de choc', () => {
+  const T20 = () => sectorDart(20, 3)
+  const S1 = () => sectorDart(1)
+  const bull = (value = 50) => bullDart(value)
+
+  it('n’ouvre l’onde que sur le Bull, lancé en tête de volée', () => {
+    assert.equal(ondeTrigger(bull(25)), true, 'le Bull extérieur est un Bull')
+    assert.equal(ondeTrigger(bull(50)), true, 'le Bullseye aussi')
+    assert.equal(ondeTrigger(T20()), false, 'un triple 20 n’est pas le centre')
+    assert.equal(ondeTrigger(missDart()), false)
+    assert.equal(ondeTrigger(undefined), false, 'aucun jet ne déclenche rien')
+
+    assert.equal(ondeActive([bull(50)], 1), true)
+    assert.equal(ondeActive([bull(25)], 2), true)
+    assert.equal(ondeActive([bull(50)], 0), false, 'la première fléchette ne profite pas de sa propre onde')
+    assert.equal(ondeActive([missDart()], 1), false, 'un Bull raté n’ouvre rien')
+    assert.equal(ondeActive([T20()], 1), false, 'un 180 ne remplace pas le Bull')
+    assert.equal(ondeActive([S1(), bull(50)], 2), false, 'un Bull en deuxième position ne relance rien')
+    assert.equal(ondeActive([bull(50)], 3), false, 'hors volée')
+  })
+
+  it('paie la première fléchette au tarif facial, les deux suivantes au double', () => {
+    assert.equal(ondePoints([bull(50), T20(), T20()], 0), 50, 'le Bullseye ouvre l’onde sans en profiter')
+    assert.equal(ondePoints([bull(50), T20(), T20()], 1), 120)
+    assert.equal(ondePoints([bull(50), T20(), T20()], 2), 120)
+    assert.equal(ondePoints([bull(25), S1(), S1()], 1), 2, 'un simple 1 doublé vaut 2')
+    assert.equal(ondePoints([T20(), bull(50), T20()], 1), 50, 'sans onde, tout compte normalement')
+    assert.equal(ondePoints([bull(50), missDart(), T20()], 1), 0, 'un manqué reste un manqué, même doublé')
+  })
+
+  it('évalue une volée complète, onde comprise', () => {
+    const onde = gradeOndeVolley([bull(50), T20(), T20()], 20)
+
+    assert.equal(onde.points, 290, '50 + 120 + 120 : la volée parfaite')
+    assert.equal(onde.volley, 290)
+    assert.equal(onde.total, 310, 'les points du joueur une fois la volée acquise')
+    assert.equal(onde.onde, true)
+    assert.equal(onde.thrown, 3)
+    assert.equal(onde.complete, true)
+    assert.deepEqual(
+      onde.graded.map((entry) => entry.onde),
+      [false, true, true],
+      'la première fléchette ouvre l’onde, les deux autres la subissent',
+    )
+    assert.deepEqual(
+      onde.graded.map((entry) => entry.points),
+      [50, 120, 120],
+    )
+  })
+
+  it('laisse la volée au tarif normal quand le Bull est raté', () => {
+    const ratee = gradeOndeVolley([T20(), T20(), T20()])
+
+    assert.equal(ratee.onde, false)
+    assert.equal(ratee.points, 180, 'un 180 reste un 180')
+    assert.deepEqual(
+      ratee.graded.map((entry) => entry.onde),
+      [false, false, false],
+    )
+  })
+
+  it('suit la volée en cours, sans jamais la dépasser', () => {
+    const partielle = gradeOndeVolley([bull(25)], 100)
+
+    assert.equal(partielle.points, 25, 'le Bull extérieur vaut ses 25 points, sans bonus')
+    assert.equal(partielle.total, 125)
+    assert.equal(partielle.complete, false)
+    assert.equal(partielle.thrown, 1)
+
+    const vide = gradeOndeVolley()
+    assert.equal(vide.points, 0)
+    assert.equal(vide.onde, false, 'une volée vide n’a pas d’onde')
+    assert.equal(vide.complete, false)
+
+    // Les objets de fléchette survivent à l'annulation, onde comprise.
+    assert.deepEqual(JSON.parse(JSON.stringify(partielle.darts)), [bull(25)])
+  })
+
+  it('projette ce qu’un jet rapporterait à la position courante', () => {
+    const premier = ondeProjection([], T20())
+    assert.equal(premier.base, 60)
+    assert.equal(premier.points, 60, 'en tête de volée, le triple 20 compte simple')
+    assert.equal(premier.onde, false)
+    assert.equal(premier.trigger, false)
+    assert.equal(premier.critical, true, 'c’est la fléchette qui doit viser le Bull')
+
+    const bullseye = ondeProjection([], bull(50))
+    assert.equal(bullseye.trigger, true)
+    assert.equal(bullseye.points, 50, 'le Bullseye ouvre l’onde et vaut 50')
+
+    const sousOnde = ondeProjection([bull(50)], sectorDart(20, 2))
+    assert.equal(sousOnde.base, 40)
+    assert.equal(sousOnde.points, 80, 'un D20 doublé vaut 80')
+    assert.equal(sousOnde.onde, true)
+    assert.equal(sousOnde.multiplier, ONDE_MULTIPLIER)
+    assert.equal(sousOnde.critical, false)
+
+    const sansOnde = ondeProjection([missDart()], T20())
+    assert.equal(sansOnde.points, 60, 'sans onde, le tarif facial')
+    assert.deepEqual(sansOnde, {
+      points: 60,
+      base: 60,
+      onde: false,
+      multiplier: 1,
+      trigger: false,
+      critical: false,
+    })
+
+    const horsCible = ondeProjection([], missDart())
+    assert.equal(horsCible.points, 0)
+    assert.equal(horsCible.trigger, false, 'un manqué n’ouvre jamais l’onde')
+  })
+
+  it('propose un objectif de 150 points par défaut', () => {
+    assert.equal(ONDE_TARGET, 150)
+    assert.ok(ONDE_TARGETS.includes(ONDE_TARGET), 'l’objectif par défaut est proposé au lancement')
+    assert.equal(ONDE_DARTS, 3)
+    assert.equal(ONDE_MULTIPLIER, 2)
+  })
+})
+
+describe('le sablier rouge & vert', () => {
+  /** Les deux camps d'un duel, à leur réservoir de départ. */
+  const duel = () => [
+    { name: 'A', reservoir: SABLIER_START },
+    { name: 'B', reservoir: SABLIER_START },
+  ]
+
+  /** Le triple 20 : numéro noir, donc anneau rouge. */
+  const T20 = () => sectorDart(20, 3)
+
+  /** Le double 16 : numéro crème, donc anneau vert. */
+  const D16 = () => sectorDart(16, 2)
+
+  it('part d’un réservoir de dix points et vise vingt, en trois fléchettes', () => {
+    assert.equal(SABLIER_START, 10)
+    assert.equal(SABLIER_GOAL, 20)
+    assert.equal(SABLIER_START * 2, SABLIER_GOAL, 'le but est deux fois le réservoir de départ')
+    assert.equal(SABLIER_DARTS, 3)
+  })
+
+  it('n’a aucun effet sur les portions, noires ou blanches, ni hors cible', () => {
+    const none = { kind: 'none', gain: 0, take: 0 }
+
+    for (const number of [20, 1, 16, 19]) {
+      assert.deepEqual(sablierEffect(sectorDart(number)), none, `portion du ${number}`)
+    }
+    assert.deepEqual(sablierEffect(missDart()), none)
+    assert.deepEqual(sablierEffect(undefined), none, 'aucun jet ne fait rien')
+
+    // Et sur les deux réservoirs, une portion ne bouge rien du tout.
+    const [you, other] = duel()
+    applySablierDart(you, other, sectorDart(20))
+    assert.equal(you.reservoir, SABLIER_START)
+    assert.equal(other.reservoir, SABLIER_START)
+  })
+
+  it('rend un point à l’anneau rouge et en prend un à l’adversaire', () => {
+    // Les anneaux rouges sont ceux des numéros noirs de la cible.
+    for (const number of segmentsIn(BLACK)) {
+      assert.equal(sablierEffect(sectorDart(number, 2)).kind, 'red', `double ${number}`)
+      assert.equal(sablierEffect(sectorDart(number, 3)).kind, 'red', `triple ${number}`)
+    }
+
+    const [you, other] = duel()
+    applySablierDart(you, other, T20())
+    assert.equal(you.reservoir, 11, '+1 au tireur')
+    assert.equal(other.reservoir, 9, '−1 à l’adversaire')
+  })
+
+  it('rend deux points à l’anneau vert sans rien retirer', () => {
+    // Les anneaux verts sont ceux des numéros crème de la cible.
+    for (const number of segmentsIn(CREAM)) {
+      assert.equal(sablierEffect(sectorDart(number, 2)).kind, 'green', `double ${number}`)
+      assert.equal(sablierEffect(sectorDart(number, 3)).kind, 'green', `triple ${number}`)
+    }
+
+    const [you, other] = duel()
+    applySablierDart(you, other, D16())
+    assert.equal(you.reservoir, 12, '+2 au tireur')
+    assert.equal(other.reservoir, SABLIER_START, 'le vert ne prend rien')
+  })
+
+  it('vole trois points au Bull, des deux côtés du centre', () => {
+    for (const value of [25, 50]) {
+      assert.deepEqual(sablierEffect(bullDart(value)), { kind: 'bull', gain: 0, take: 3 })
+    }
+
+    const [you, other] = duel()
+    applySablierDart(you, other, bullDart(50))
+    assert.equal(you.reservoir, SABLIER_START, 'le Bull ne remplit pas le tireur')
+    assert.equal(other.reservoir, 7, 'il ne prend qu’à l’adversaire')
+  })
+
+  it('peut vider un réservoir quand aucun anneau ne le pourrait', () => {
+    const [you, other] = duel()
+    let finish = null
+
+    // Quatre Bulls depuis dix points : le tireur n'a pas bougé d'un point,
+    // et le réservoir d'en face est à sec.
+    for (let index = 0; index < 4; index += 1) {
+      finish = applySablierDart(you, other, bullDart(25)).finish
+    }
+
+    assert.equal(finish, 'empty', 'le quatrième Bull vide le réservoir de dix points')
+    assert.equal(other.reservoir, 0)
+    assert.equal(you.reservoir, SABLIER_START, 'la victoire par le zéro ne remplit pas le sablier du vainqueur')
+  })
+
+  it('conclut à vingt points ou réservoir vidé', () => {
+    const [you, other] = duel()
+    you.reservoir = SABLIER_GOAL - 1
+    assert.equal(applySablierDart(you, other, T20()).finish, 'goal')
+    assert.equal(you.reservoir, SABLIER_GOAL)
+
+    const [a, b] = duel()
+    b.reservoir = 3
+    assert.equal(applySablierDart(a, b, bullDart(25)).finish, 'empty', 'un Bull vide un réservoir de trois')
+    assert.equal(b.reservoir, 0)
+
+    const [c, d] = duel()
+    d.reservoir = 1
+    assert.equal(applySablierDart(c, d, D16()).finish, null, 'le vert laisse le réservoir d’en face tranquille')
+    assert.equal(applySablierDart(c, d, T20()).finish, 'empty')
+    assert.equal(d.reservoir, 0, 'jamais sous zéro')
+  })
+
+  it('donne la priorité au but quand le même jet remplit et vide', () => {
+    const [you, other] = duel()
+    you.reservoir = 19
+    other.reservoir = 1
+
+    const { finish } = applySablierDart(you, other, T20())
+    assert.equal(finish, 'goal', 'le but garde la priorité pour le récit de fin')
+    assert.equal(you.reservoir, SABLIER_GOAL)
+    assert.equal(other.reservoir, 0)
+  })
+
+  it('borne les réservoirs à leurs deux bords', () => {
+    assert.equal(sablierLevel(-2), 0)
+    assert.equal(sablierLevel(25), SABLIER_GOAL)
+    assert.equal(sablierLevel(13), 13)
+
+    // Un jet qui dépasse le but s’arrête dessus, même s’il ne conclut qu’au tour suivant.
+    const [you, other] = duel()
+    you.reservoir = 19
+    applySablierDart(you, other, D16())
+    assert.equal(you.reservoir, SABLIER_GOAL, '19 + 2 ne fait pas 21')
+  })
+
+  it('projette la fléchette qui conclurait le duel', () => {
+    const [you, other] = duel()
+    assert.deepEqual(sablierProjection(you, other, T20()), {
+      effect: { kind: 'red', gain: 1, take: 1 },
+      gain: 1,
+      take: 1,
+      you: 11,
+      other: 9,
+      win: false,
+    })
+
+    you.reservoir = 19
+    assert.equal(sablierProjection(you, other, T20()).win, true, 'à 19, un anneau rouge conclut')
+    assert.equal(sablierProjection(you, other, D16()).win, true, 'un anneau vert aussi')
+    assert.equal(sablierProjection(you, other, sectorDart(15)).win, false, 'une portion ne conclut jamais')
+
+    you.reservoir = 18
+    assert.equal(sablierProjection(you, other, T20()).win, false, '19 + 1 ne suffit plus')
+    assert.equal(sablierProjection(you, other, D16()).win, true, '+2 remplit à 20')
+
+    you.reservoir = 17
+    assert.equal(sablierProjection(you, other, D16()).win, false, '18, pas encore')
+    assert.equal(
+      sablierProjection(you, other, bullDart(25)).win,
+      false,
+      'le Bull ne remplit pas le tireur : à 17, il ne conclut pas',
+    )
+
+    other.reservoir = 3
+    assert.equal(sablierProjection(you, other, bullDart(50)).win, true, 'le Bull vide un réservoir de trois')
+    assert.equal(sablierProjection(you, other, T20()).win, false, 'un anneau rouge n’en prend qu’un')
+
+    other.reservoir = 1
+    assert.equal(sablierProjection(you, other, T20()).win, true, 'à 1, un anneau rouge vide')
+  })
+})
+
+describe('le domino des couleurs', () => {
+  /** La portion du 20 : noire. */
+  const S20 = () => sectorDart(20)
+  /** La portion du 15 : blanche. */
+  const S15 = () => sectorDart(15)
+  /** Le triple 20 : anneau rouge, comme sur la cible. */
+  const T20 = () => sectorDart(20, 3)
+  /** Le double 16 : anneau vert. */
+  const D16 = () => sectorDart(16, 2)
+
+  it('se joue en cinq volées de trois fléchettes', () => {
+    assert.equal(DOMINO_ROUNDS, 5)
+    assert.equal(DOMINO_DARTS, 3)
+    assert.equal(DOMINO_TRANSITION_POINTS, 5)
+    assert.equal(DOMINO_TOUR_POINTS, 20)
+  })
+
+  it('lit la couleur d’une fléchette, anneaux et centre compris', () => {
+    assert.equal(dominoVerdict(S20(), null).color, BLACK)
+    assert.equal(dominoVerdict(S15(), null).color, CREAM)
+    assert.equal(dominoVerdict(T20(), null).color, RED, 'un numéro noir porte un anneau rouge')
+    assert.equal(dominoVerdict(D16(), null).color, GREEN, 'un numéro blanc porte un anneau vert')
+    assert.equal(dominoVerdict(bullDart(50), null).color, RED)
+    assert.equal(dominoVerdict(bullDart(25), null).color, GREEN)
+    assert.equal(dominoVerdict(missDart(), null).color, null, 'hors cible, aucune couleur')
+  })
+
+  it('ouvre la chaîne sans marquer, puis paie chaque transition', () => {
+    const ouverture = dominoVerdict(T20(), null)
+    assert.equal(ouverture.kind, 'opening')
+    assert.equal(ouverture.points, 0, 'le jet de départ n’est pas une transition')
+
+    const transition = dominoVerdict(S20(), RED)
+    assert.equal(transition.kind, 'transition')
+    assert.equal(transition.points, DOMINO_TRANSITION_POINTS)
+
+    const redoublee = dominoVerdict(S20(), BLACK)
+    assert.equal(redoublee.kind, 'same')
+    assert.equal(redoublee.points, 0, 'même couleur, rien à marquer')
+
+    const manquee = dominoVerdict(missDart(), BLACK)
+    assert.equal(manquee.kind, 'miss')
+    assert.equal(manquee.points, 0)
+
+    // Un manqué n'a pas de couleur : la chaîne reste sur la précédente, et le
+    // jet suivant doit toujours l'éviter.
+    assert.equal(dominoVerdict(S20(), CREAM).kind, 'transition', 'le manqué n’a pas changé la couleur précédente')
+  })
+
+  it('réunit les quatre couleurs et remet le tour à zéro', () => {
+    let lap = dominoLap([], BLACK)
+    assert.deepEqual(lap, { seen: [BLACK], bonus: 0 })
+
+    lap = dominoLap(lap.seen, CREAM)
+    assert.deepEqual(lap, { seen: [BLACK, CREAM], bonus: 0 })
+
+    lap = dominoLap(lap.seen, CREAM)
+    assert.deepEqual(lap.seen, [BLACK, CREAM], 'une couleur déjà vue n’avance à rien')
+
+    lap = dominoLap(lap.seen, RED)
+    assert.equal(lap.bonus, 0, 'trois couleurs ne suffisent pas')
+
+    lap = dominoLap(lap.seen, GREEN)
+    assert.equal(lap.bonus, DOMINO_TOUR_POINTS, 'la quatrième complète le tour')
+    assert.deepEqual(lap.seen, [], 'et le compte des couleurs repart de zéro')
+  })
+
+  it('recompte un tour complet chaque fois que la chaîne refait le tour', () => {
+    // Une chaîne qui tourne : noir, blanc, rouge, vert, et on recommence.
+    let seen = []
+    let previous = null
+    let points = 0
+    let bonus = 0
+
+    for (const dart of [S20(), S15(), T20(), D16(), S20(), S15(), T20(), D16()]) {
+      const verdict = dominoVerdict(dart, previous)
+      previous = verdict.color
+      points += verdict.points
+
+      const lap = dominoLap(seen, verdict.color)
+      seen = lap.seen
+      bonus += lap.bonus
+    }
+
+    assert.equal(points, 7 * DOMINO_TRANSITION_POINTS, 'sept transitions sur huit fléchettes')
+    assert.equal(bonus, 2 * DOMINO_TOUR_POINTS, 'deux tours complets, un toutes les quatre couleurs')
+  })
+})

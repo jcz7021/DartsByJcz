@@ -1,0 +1,1603 @@
+/**
+ * Règles et calculs communs aux jeux de fléchettes.
+ * Aucun état ici : uniquement des fonctions pures, testables facilement.
+ */
+
+/** Segments d'une cible, du 20 vers le 1 (ordre d'affichage naturel). */
+export const SEGMENTS = Array.from({ length: 20 }, (_, i) => 20 - i)
+
+/** Cibles du Cricket : 20 → 15 puis le Bull. */
+export const CRICKET_TARGETS = [20, 19, 18, 17, 16, 15, 'BULL']
+
+export const CRICKET_MARKS_TO_CLOSE = 3
+
+/** Valeur faciale d'une cible de Cricket (le Bull vaut 25). */
+export const targetValue = (target) => (target === 'BULL' ? 25 : Number(target))
+
+/** Libellé d'une cible de Cricket. */
+export const targetLabel = (target) => (target === 'BULL' ? 'Bull' : String(target))
+
+/** Une fléchette est-elle un double valide (fermeture possible) ? */
+export const isDouble = (value) => value === 50 || (value >= 2 && value <= 40 && value % 2 === 0)
+
+/** Une fléchette est-elle un triple valide ? */
+export const isTriple = (value) => value >= 3 && value <= 60 && value % 3 === 0
+
+/** Libellé court d'une fléchette : S20, D16, T19, 25, Bull, Manqué. */
+export function dartLabel(value) {
+  if (value === 0) return 'Manqué'
+  if (value === 50) return 'Bull'
+  if (value === 25) return '25'
+  if (value >= 1 && value <= 20) return `S${value}`
+  if (isTriple(value)) return `T${value / 3}`
+  if (value % 2 === 0 && value / 2 <= 20) return `D${value / 2}`
+  return String(value)
+}
+
+/** Décrit une fléchette (valeur + libellé) si la valeur est atteignable d'un seul jet. */
+function asDart(value) {
+  if (value === 0) return { value: 0, label: 'Manqué' }
+  if (value === 25) return { value: 25, label: '25' }
+  if (value === 50) return { value: 50, label: 'Bull' }
+  if (value >= 1 && value <= 20) return { value, label: `S${value}` }
+  if (isTriple(value) && value / 3 <= 20) return { value, label: `T${value / 3}` }
+  if (value % 2 === 0 && value / 2 <= 20) return { value, label: `D${value / 2}` }
+  return null
+}
+
+const doubleDart = (value) =>
+  value === 50 ? { value: 50, label: 'Bull' } : { value, label: `D${value / 2}` }
+
+/**
+ * Doubles par ordre de préférence tactique : on cherche d'abord à laisser
+ * D20 (ou le Bull) pour rester sur la ligne haute de la cible.
+ */
+const PREFERRED_DOUBLES = [40, 32, 36, 24, 20, 16, 8, 4, 2, 38, 34, 30, 28, 26, 22, 18, 14, 12, 10, 6, 50]
+
+/** Premiers jets examinés, triples d'abord (T20 → T7), puis simples, doubles, Bull. */
+const FIRST_DARTS = [
+  ...Array.from({ length: 14 }, (_, i) => 60 - 3 * i),
+  ...Array.from({ length: 20 }, (_, i) => 20 - i),
+  ...Array.from({ length: 20 }, (_, i) => 40 - 2 * i),
+  25,
+  50,
+]
+
+/** Combinaison de 1 ou 2 fléchettes terminant sur un double. */
+function finishWithDouble(rest) {
+  if (isDouble(rest)) return [doubleDart(rest)]
+
+  for (const double of PREFERRED_DOUBLES) {
+    if (double >= rest) continue
+    const first = asDart(rest - double)
+    if (first) return [first, doubleDart(double)]
+  }
+  return null
+}
+
+/**
+ * Toutes les valeurs atteignables d'un seul jet, du plus payant au moins payant :
+ * triples (T20 → T1), Bull, doubles (D20 → D1), puis simples (S20 → S1).
+ */
+const ALL_DART_VALUES = [
+  ...new Set([
+    ...Array.from({ length: 20 }, (_, i) => 60 - 3 * i), // 60, 57, … 3
+    50,
+    ...Array.from({ length: 10 }, (_, i) => 40 - 2 * i), // 40, 38, … 22
+    25,
+    ...Array.from({ length: 20 }, (_, i) => 20 - i), // 20, 19, … 1
+  ]),
+].sort((a, b) => b - a)
+
+/**
+ * Sortie sans obligation de finir sur un double.
+ * Recherche exhaustive sur 3 fléchettes : le nombre de combinaisons reste
+ * minuscule (~60² au pire) et évite les impasses d'une heuristique gloutonne.
+ * Certains scores restent impossibles : 163, 166 et 169.
+ */
+function finishStraight(score) {
+  const one = asDart(score)
+  if (one) return [one]
+
+  for (const first of ALL_DART_VALUES) {
+    if (first >= score) continue
+    const rest = asDart(score - first)
+    if (rest) return [asDart(first), rest]
+  }
+
+  for (const first of ALL_DART_VALUES) {
+    for (const second of ALL_DART_VALUES) {
+      const rest = score - first - second
+      if (rest <= 0) continue
+      const last = asDart(rest)
+      if (last) return [asDart(first), asDart(second), last]
+    }
+  }
+  return null
+}
+
+/**
+ * Meilleure sortie connue pour un score donné.
+ * @returns {Array<{value:number,label:string}>|null} jusqu'à 3 fléchettes, ou null si impossible.
+ */
+export function checkout(score, { doubleOut = true } = {}) {
+  if (!Number.isFinite(score) || score < 2 || score > 170) return null
+
+  if (!doubleOut) return finishStraight(score)
+
+  const two = finishWithDouble(score)
+  if (two) return two
+
+  for (const first of FIRST_DARTS) {
+    const rest = score - first
+    if (rest < 2) continue
+    const finish = finishWithDouble(rest)
+    if (finish) return [asDart(first), ...finish]
+  }
+  return null
+}
+
+/** "T20 · T20 · Bull" ou null. */
+export function formatCheckout(score, options) {
+  const path = checkout(score, options)
+  return path ? path.map((d) => d.label).join(' · ') : null
+}
+
+/** Scores sans sortie possible en 3 fléchettes (les « bogey numbers »). */
+export const BOGEY_NUMBERS = [169, 168, 166, 165, 163, 162, 159]
+
+/**
+ * Met à jour les marques d'un joueur au Cricket et calcule les points marqués.
+ * Règle standard : les points ne comptent que si un adversaire n'a pas fermé la cible.
+ */
+export function applyCricketDart(player, target, marks, opponents) {
+  const value = targetValue(target)
+  const current = player.marks[target] ?? 0
+  const openOpponents = opponents.filter((o) => (o.marks[target] ?? 0) < CRICKET_MARKS_TO_CLOSE)
+
+  let scored = 0
+  let overflow = 0
+
+  if (current >= CRICKET_MARKS_TO_CLOSE) {
+    // Déjà fermé : chaque marque supplémentaire vaut des points.
+    if (openOpponents.length > 0) scored = value * marks
+  } else {
+    const total = current + marks
+    player.marks[target] = Math.min(CRICKET_MARKS_TO_CLOSE, total)
+    overflow = Math.max(0, total - CRICKET_MARKS_TO_CLOSE)
+    if (overflow > 0 && openOpponents.length > 0) scored = value * overflow
+  }
+
+  player.score += scored
+  return { scored, overflow, marks, closed: player.marks[target] >= CRICKET_MARKS_TO_CLOSE }
+}
+
+/**
+ * Met à jour les marques au Cricket « Cut-throat » : les points vont aux
+ * adversaires qui n'ont pas encore fermé la cible.
+ */
+export function applyCutThroatDart(player, target, marks, opponents) {
+  const value = targetValue(target)
+  const current = player.marks[target] ?? 0
+  const openOpponents = opponents.filter((o) => (o.marks[target] ?? 0) < CRICKET_MARKS_TO_CLOSE)
+
+  let scored = 0
+  let overflow = 0
+
+  if (current < CRICKET_MARKS_TO_CLOSE) {
+    const total = current + marks
+    player.marks[target] = Math.min(CRICKET_MARKS_TO_CLOSE, total)
+    overflow = Math.max(0, total - CRICKET_MARKS_TO_CLOSE)
+  } else {
+    overflow = marks
+  }
+
+  if (overflow > 0 && openOpponents.length > 0) {
+    const perOpponent = value * overflow
+    for (const opponent of openOpponents) opponent.score += perOpponent
+    scored = perOpponent * openOpponents.length
+  }
+
+  return { scored, overflow, marks, closed: player.marks[target] >= CRICKET_MARKS_TO_CLOSE }
+}
+
+/** Un joueur a-t-il fermé toutes les cibles ? */
+export const hasClosedAll = (player) =>
+  CRICKET_TARGETS.every((t) => (player.marks[t] ?? 0) >= CRICKET_MARKS_TO_CLOSE)
+
+/** Nombre de cibles fermées (pour l'affichage « 4/7 »). */
+export const closedCount = (player) =>
+  CRICKET_TARGETS.filter((t) => (player.marks[t] ?? 0) >= CRICKET_MARKS_TO_CLOSE).length
+
+/* ------------------------------------------------------------------ */
+/* Conquête des 4 territoires                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Les quatre quartiers cardinaux de la cible. Les numéros sont listés dans
+ * l'ordre du pourtour de la cible : ceux d'un même quartier se suivent.
+ * Les quatre quartiers couvrent les 20 numéros, chacun une seule fois.
+ */
+export const TERRITORIES = [
+  { id: 'north', name: 'Nord', numbers: [5, 20, 1, 18, 4] },
+  { id: 'east', name: 'Est', numbers: [13, 6, 10, 15, 2] },
+  { id: 'south', name: 'Sud', numbers: [17, 3, 19, 7, 16] },
+  { id: 'west', name: 'Ouest', numbers: [8, 11, 14, 9, 12] },
+]
+
+/** Points à cumuler dans un quartier pour le valider. */
+export const TERRITORY_GOAL = 50
+
+/** Objectifs proposés au lancement d'une partie (points par quartier). */
+export const TERRITORY_GOALS = [50, 75, 100]
+
+/** Quartier auquel appartient un numéro de la cible, ou null hors cible. */
+export const territoryOf = (number) =>
+  TERRITORIES.find((territory) => territory.numbers.includes(number)) ?? null
+
+/** Points déjà cumulés par un joueur dans un quartier. */
+export const territoryPoints = (player, territoryId) => player.territories[territoryId] ?? 0
+
+/** Points qui manquent encore avant de valider un quartier (0 une fois validé). */
+export const territoryRemaining = (player, territoryId, goal = TERRITORY_GOAL) =>
+  Math.max(0, goal - territoryPoints(player, territoryId))
+
+/**
+ * Place des points (fléchette ou joker) dans un quartier.
+ * Les points au-delà de l'objectif sont conservés : ils ne changent rien au
+ * jeu mais gardent le total fidèle aux jets réellement lancés.
+ * @returns {{territoryId:string, points:number, total:number, validated:boolean, justValidated:boolean}}
+ */
+export function captureTerritory(player, territoryId, points, goal = TERRITORY_GOAL) {
+  const before = territoryPoints(player, territoryId)
+  const total = before + points
+  player.territories[territoryId] = total
+
+  return {
+    territoryId,
+    points,
+    total,
+    validated: total >= goal,
+    justValidated: before < goal && total >= goal,
+  }
+}
+
+/** Nombre de quartiers validés (pour l'affichage « 2/4 »). */
+export const territoriesValidated = (player, goal = TERRITORY_GOAL) =>
+  TERRITORIES.filter((territory) => territoryPoints(player, territory.id) >= goal).length
+
+/** Un joueur a-t-il conquis toute la cible ? */
+export const hasConqueredAll = (player, goal = TERRITORY_GOAL) =>
+  TERRITORIES.every((territory) => territoryPoints(player, territory.id) >= goal)
+
+/* ------------------------------------------------------------------ */
+/* Le Juste Palier                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Manches d'une partie, et fléchettes de chaque volée. */
+export const PALIER_ROUNDS = 5
+export const PALIER_DARTS = 3
+
+/** Points marqués par une volée : dans le palier, ou à 1-2 points près. */
+export const PALIER_EXACT_POINTS = 2
+export const PALIER_NEAR_POINTS = 1
+export const PALIER_NEAR_TOLERANCE = 2
+
+/**
+ * Le palier de chaque manche : la fourchette que le total de la volée doit
+ * atteindre. `max: null` = pas de limite haute (dernière manche).
+ */
+export const PALIERS = [
+  { round: 1, min: 15, max: 25 },
+  { round: 2, min: 26, max: 35 },
+  { round: 3, min: 36, max: 45 },
+  { round: 4, min: 46, max: 55 },
+  { round: 5, min: 56, max: null },
+]
+
+/** Le palier d'une manche (1 à 5). */
+export const palierOf = (round) => PALIERS[Math.min(Math.max(round, 1), PALIER_ROUNDS) - 1]
+
+/** Libellé court d'un palier : « 36 → 45 », « plus de 55 ». */
+export const palierLabel = (palier) =>
+  palier.max === null ? `plus de ${palier.min - 1}` : `${palier.min} → ${palier.max}`
+
+/** Le total de la volée est-il dans la fourchette ? */
+export const inPalier = (total, palier) =>
+  total >= palier.min && (palier.max === null || total <= palier.max)
+
+/**
+ * Classe une volée : 2 points si le total tombe dans le palier, 1 point s'il
+ * rate d'un ou deux points, 0 au-delà.
+ * @returns {{points:number, exact:boolean, gap:number, direction:'in'|'under'|'over'}}
+ *          `gap` : écart au palier, `direction` : de quel côté il est manqué.
+ */
+export function gradePalier(total, palier) {
+  if (inPalier(total, palier)) {
+    return { points: PALIER_EXACT_POINTS, exact: true, gap: 0, direction: 'in' }
+  }
+
+  const direction = total < palier.min ? 'under' : 'over'
+  const gap = direction === 'under' ? palier.min - total : total - palier.max
+
+  return {
+    points: gap <= PALIER_NEAR_TOLERANCE ? PALIER_NEAR_POINTS : 0,
+    exact: false,
+    gap,
+    direction,
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Le Caméléon                                                         */
+/* ------------------------------------------------------------------ */
+
+/** Les deux couleurs de fond de la cible. Le « blanc » d'une cible est crème. */
+export const BLACK = 'black'
+export const CREAM = 'cream'
+
+/**
+ * Portions noires de la cible. Les vingt secteurs alternent strictement noir
+ * et crème, le 20 posé sur du noir ; de proche en proche, les noirs sont
+ * 20, 18, 13, 10, 2, 3, 7, 8, 14, 12, et tout le reste de la cible est crème.
+ * Les anneaux (doubles, triples) et le centre, eux, portent du rouge ou du vert.
+ */
+export const BLACK_SEGMENTS = [20, 18, 13, 10, 2, 3, 7, 8, 14, 12]
+
+/** Couleur de fond d'un numéro de la cible. */
+export const segmentColor = (number) => (BLACK_SEGMENTS.includes(Number(number)) ? BLACK : CREAM)
+
+/** Les numéros dont la portion est de cette couleur, du plus petit au plus grand. */
+export const segmentsIn = (color) =>
+  Array.from({ length: 20 }, (_, index) => index + 1).filter(
+    (number) => segmentColor(number) === color,
+  )
+
+/** L'autre couleur. */
+export const oppositeColor = (color) => (color === BLACK ? CREAM : BLACK)
+
+/** Fléchettes d'un tour, et points à atteindre par défaut. */
+export const CAMELEON_DARTS = 3
+export const CAMELEON_TARGET = 20
+export const CAMELEON_TARGETS = [10, 20, 30]
+
+/** Barème : la position tenue, le bonus d'alternance, le bonus de joker. */
+export const CAMELEON_POSITION_POINTS = 1
+export const CAMELEON_SEQUENCE_BONUS = 1
+export const CAMELEON_JOKER_POINTS = 2
+
+/** Les trois couleurs attendues d'un tour : noir → blanc → noir, ou l'inverse. */
+export const cameleonSequence = (startColor) => [
+  startColor,
+  oppositeColor(startColor),
+  startColor,
+]
+
+/** Couleur attendue à la position `index` (0, 1, 2), ou null hors séquence. */
+export const expectedColor = (sequence, index) => sequence?.[index] ?? null
+
+/* -- Une fléchette, décrite telle que le pavé la saisit -- */
+
+/** Fléchette dans un secteur : `factor` 1 = portion, 2 = double, 3 = triple. */
+export const sectorDart = (number, factor = 1) => ({ kind: 'sector', number, factor })
+
+/** Fléchette dans le centre : 25 (anneau extérieur) ou 50 (bullseye). */
+export const bullDart = (value) => ({ kind: 'bull', value })
+
+/** Fléchette hors cible. */
+export const missDart = () => ({ kind: 'miss' })
+
+/**
+ * La fléchette est-elle dans un anneau (double, triple) ou dans le centre ?
+ * Ces zones portent du rouge ou du vert : ce sont les jokers bicolores, qui
+ * tiennent n'importe quelle position de la séquence.
+ */
+export const isJokerDart = (dart) =>
+  dart.kind === 'bull' || (dart.kind === 'sector' && dart.factor > 1)
+
+/**
+ * Libellé d'une fléchette : S20, D16, T19, 25, Bull, Manqué.
+ * Le pavé donne le numéro et la zone, pas la valeur : c'est la seule façon de
+ * nommer D1, dont la valeur (2) se lirait sinon comme un simple 2.
+ */
+export const dartZoneLabel = (dart) => {
+  if (dart.kind === 'miss') return 'Manqué'
+  if (dart.kind === 'bull') return dart.value === 50 ? 'Bull' : '25'
+  return `${['S', 'D', 'T'][dart.factor - 1] ?? 'S'}${dart.number}`
+}
+
+/**
+ * Évalue une fléchette à la position `index` de la séquence.
+ * Un joker bicolore tient la position quelle que soit la couleur attendue et
+ * rapporte donc la position **et** le bonus de joker.
+ * @returns {{points:number, joker:boolean, inColor:boolean, expected:string|null}}
+ */
+export function gradeCameleonDart(dart, sequence, index) {
+  const expected = expectedColor(sequence, index)
+
+  if (isJokerDart(dart)) {
+    return {
+      points: CAMELEON_POSITION_POINTS + CAMELEON_JOKER_POINTS,
+      joker: true,
+      inColor: true,
+      expected,
+    }
+  }
+  if (dart.kind === 'miss') return { points: 0, joker: false, inColor: false, expected }
+
+  const inColor = segmentColor(dart.number) === expected
+  return { points: inColor ? CAMELEON_POSITION_POINTS : 0, joker: false, inColor, expected }
+}
+
+/**
+ * Évalue une volée : les positions tenues, le bonus si les trois le sont
+ * (l'alternance parfaite), et le total. Appelable en cours de volée — le bonus
+ * n'est acquis qu'à la troisième fléchette.
+ * @returns {{sequence:string[], graded:object[], complete:boolean, broken:boolean,
+ *            bonus:number, jokers:number, points:number}}
+ */
+export function gradeCameleonVolley(darts, startColor) {
+  const sequence = cameleonSequence(startColor)
+  const graded = darts.map((dart, index) => ({
+    ...gradeCameleonDart(dart, sequence, index),
+    dart,
+  }))
+  const complete = graded.length === CAMELEON_DARTS && graded.every((dart) => dart.inColor)
+  const bonus = complete ? CAMELEON_SEQUENCE_BONUS : 0
+
+  return {
+    sequence,
+    graded,
+    complete,
+    broken: graded.some((dart) => !dart.inColor),
+    bonus,
+    jokers: graded.filter((dart) => dart.joker).length,
+    points: graded.reduce((sum, dart) => sum + dart.points, 0) + bonus,
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* La Roulette-Couleur                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Les deux couleurs d'anneau. Le bullseye est rouge, le bull extérieur vert. */
+export const RED = 'red'
+export const GREEN = 'green'
+
+/** Les quatre couleurs du plateau, dans l'ordre où le jeu les présente. */
+export const ROULETTE_COLORS = [BLACK, CREAM, RED, GREEN]
+
+/** Fléchettes d'une volée, et tours joués par chaque joueur. */
+export const ROULETTE_DARTS = 3
+export const ROULETTE_ROUNDS = 5
+
+/** Longueurs de partie proposées au lancement (tours par joueur). */
+export const ROULETTE_ROUNDS_CHOICES = [3, 5, 7]
+
+/**
+ * Les deux couleurs ne se partagent pas la cible : les portions sont noires ou
+ * crème, et les anneaux qui les surmontent prennent l'autre couleur — rouges
+ * sur les portions noires, verts sur les crèmes. Une cible réelle suit
+ * exactement cette règle : le triple 20 est rouge, le triple 19 vert.
+ */
+export const ringColor = (number) => (segmentColor(number) === BLACK ? RED : GREEN)
+
+/**
+ * Couleur de la zone touchée : la portion en simple, l'anneau en double ou en
+ * triple. Une fléchette hors cible n'appartient à aucune couleur — elle ne peut
+ * donc jamais tomber dans la couleur interdite.
+ * @returns {'black'|'cream'|'red'|'green'|null}
+ */
+export function dartColor(dart) {
+  if (dart.kind === 'miss') return null
+  if (dart.kind === 'bull') return dart.value === 50 ? RED : GREEN
+  return dart.factor > 1 ? ringColor(dart.number) : segmentColor(dart.number)
+}
+
+/** Valeur faciale d'une fléchette : 0 hors cible, 25 ou 50 au centre. */
+export function dartValue(dart) {
+  if (dart.kind === 'miss') return 0
+  if (dart.kind === 'bull') return dart.value
+  return dart.number * dart.factor
+}
+
+/**
+ * Évalue une fléchette face à la couleur interdite : elle rapporte sa valeur
+ * dans une couleur autorisée, et la coûte dans la couleur interdite.
+ * @returns {{dart:object, color:string|null, value:number, penalty:boolean, points:number}}
+ */
+export function gradeRouletteDart(dart, forbidden) {
+  const color = dartColor(dart)
+  const value = dartValue(dart)
+  const penalty = color !== null && color === forbidden
+
+  return { dart, color, value, penalty, points: penalty ? -value : value }
+}
+
+/**
+ * Évalue une volée : le détail de chaque fléchette, les points du tour, et ce
+ * que la couleur interdite a coûté. Appelable en cours de volée.
+ * @returns {{forbidden:string|null, graded:object[], points:number, clean:boolean,
+ *            penalties:number, penaltyPoints:number}}
+ */
+export function gradeRouletteVolley(darts, forbidden) {
+  const graded = darts.map((dart) => gradeRouletteDart(dart, forbidden))
+  const penalties = graded.filter((dart) => dart.penalty)
+
+  return {
+    forbidden,
+    graded,
+    points: graded.reduce((sum, dart) => sum + dart.points, 0),
+    clean: penalties.length === 0,
+    penalties: penalties.length,
+    penaltyPoints: penalties.reduce((sum, dart) => sum + dart.value, 0),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Le Coffre-Fort                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Une combinaison compte de trois à dix serrures, au choix du composeur. */
+export const COFFRE_LOCKS_MIN = 3
+export const COFFRE_LOCKS_MAX = 10
+
+/** Nombre de serrures proposé par défaut à la composition. */
+export const COFFRE_LOCKS = 5
+
+/** Fléchettes d'une volée. */
+export const COFFRE_DARTS = 3
+
+/** Ordre de jeu : les serrures s'ouvrent dans l'ordre de la combinaison, ou librement. */
+export const IN_ORDER = 'order'
+export const ANY_ORDER = 'any'
+
+/** Libellé d'une des quatre couleurs du plateau. */
+export const COLOR_LABELS = {
+  [BLACK]: 'Noir',
+  [CREAM]: 'Blanc',
+  [RED]: 'Rouge',
+  [GREEN]: 'Vert',
+}
+
+export const colorLabel = (color) => COLOR_LABELS[color] ?? '—'
+
+/** Une serrure de couleur : n'importe quelle zone de cette couleur l'ouvre. */
+export const colorLock = (color) => ({ kind: 'color', color })
+
+/** Une serrure de zone : seul le jet exact — secteur et anneau, ou centre — l'ouvre. */
+export const zoneLock = (dart) => ({ kind: 'zone', dart })
+
+/** Libellé d'une serrure : « Rouge », « T20 », « Bull ». */
+export const lockLabel = (lock) =>
+  lock.kind === 'color' ? colorLabel(lock.color) : dartZoneLabel(lock.dart)
+
+/** Deux fléchettes visent-elles la même zone ? La valeur ne suffit pas : D1 vaut S2. */
+export const sameDart = (a, b) =>
+  a.kind === b.kind &&
+  (a.kind === 'sector' ? a.number === b.number && a.factor === b.factor : a.value === b.value)
+
+/** Une fléchette ouvre-t-elle cette serrure ? */
+export const lockMatches = (lock, dart) =>
+  lock.kind === 'color' ? dartColor(dart) === lock.color : sameDart(lock.dart, dart)
+
+/** La combinaison est-elle complète ? Chaque serrure doit être définie. */
+export const combinationComplete = (locks) => locks.length > 0 && locks.every(Boolean)
+
+/** Nombre de serrures ouvertes. */
+export const openedCount = (open) => open.filter(Boolean).length
+
+/** Toutes les serrures sont-elles ouvertes ? */
+export const safeOpened = (open) => open.length > 0 && open.every(Boolean)
+
+/** Les serrures encore fermées, dans l'ordre de la combinaison. */
+const closedLocks = (combination, open) => combination.filter((_, index) => !open[index])
+
+/**
+ * Les serrures que le prochain jet peut ouvrir : la première encore fermée
+ * quand la combinaison se joue dans l'ordre, toutes les fermées en désordre.
+ */
+export const targetLocks = (combination, open, ordered = true) => {
+  const closed = closedLocks(combination, open)
+  return ordered ? closed.slice(0, 1) : closed
+}
+
+/**
+ * Ouvre la serrure que ce jet valide — une fléchette n'en ouvre jamais plus
+ * d'une. Dans l'ordre, seule la première serrure fermée peut s'ouvrir. En
+ * désordre, la serrure de zone visée exactement l'emporte sur la serrure de
+ * couleur où la fléchette est simplement tombée : viser T20 ouvre le T20 même
+ * s'il traîne encore un rouge dans la combinaison.
+ * @returns {{index:number, lock:object}|null} la serrure ouverte, ou null.
+ */
+export function openLock(combination, open, dart, ordered = true) {
+  if (ordered) {
+    const index = open.indexOf(false)
+    if (index < 0 || !lockMatches(combination[index], dart)) return null
+    return { index, lock: combination[index] }
+  }
+
+  const closed = combination.map((_, index) => (open[index] ? -1 : index)).filter((i) => i >= 0)
+  const exact = closed.find(
+    (index) => combination[index].kind === 'zone' && lockMatches(combination[index], dart),
+  )
+  const index = exact ?? closed.find((candidate) => lockMatches(combination[candidate], dart))
+
+  return index === undefined ? null : { index, lock: combination[index] }
+}
+
+/**
+ * Tire une serrure au sort. Les portions sortent plus souvent que les anneaux
+ * et les triples : une combinaison entièrement faite de triples serait
+ * injouable, une combinaison de portions se joue d'un coup d'œil.
+ */
+export function drawLock(random = Math.random) {
+  if (random() < 0.4) return colorLock(ROULETTE_COLORS[Math.floor(random() * ROULETTE_COLORS.length)])
+
+  const number = () => SEGMENTS[Math.floor(random() * SEGMENTS.length)]
+  const roll = random()
+  if (roll < 0.5) return zoneLock(sectorDart(number()))
+  if (roll < 0.78) return zoneLock(sectorDart(number(), 2))
+  if (roll < 0.94) return zoneLock(sectorDart(number(), 3))
+  return zoneLock(bullDart(random() < 0.5 ? 25 : 50))
+}
+
+/** Tire une combinaison complète : deux serrures identiques qui se suivent n'apportent rien. */
+export function drawCombination(count, random = Math.random) {
+  const combination = []
+
+  for (let index = 0; index < count; index += 1) {
+    let lock = drawLock(random)
+
+    for (let retry = 0; retry < 4; retry += 1) {
+      const previous = combination.at(-1)
+      if (!previous || lockLabel(previous) !== lockLabel(lock)) break
+      lock = drawLock(random)
+    }
+
+    combination.push(lock)
+  }
+
+  return combination
+}
+
+/* ------------------------------------------------------------------ */
+/* L'Onde de Choc                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée : la première ouvre l'onde (ou non), les deux autres la subissent. */
+export const ONDE_DARTS = 3
+
+/** Points à atteindre par défaut, et objectifs proposés au lancement. */
+export const ONDE_TARGET = 150
+export const ONDE_TARGETS = [100, 150, 200]
+
+/** Ce que l'onde fait aux deux fléchettes qui la suivent. */
+export const ONDE_MULTIPLIER = 2
+
+/** Une fléchette est-elle au centre de la cible ? */
+const isBullDart = (dart) => dart?.kind === 'bull'
+
+/**
+ * La fléchette qui ouvre le centre déclenche-t-elle l'onde de choc ? Le Bull
+ * extérieur (25) comme le Bullseye (50) touchent le Bull : c'est le vert ou le
+ * rouge, exactement comme la règle le demande.
+ */
+export const ondeTrigger = (dart) => isBullDart(dart)
+
+/**
+ * La fléchette à la position `index` de la volée subit-elle l'onde ? Seules les
+ * deux fléchettes qui suivent une première fléchette au Bull en profitent — un
+ * Bull lancé en deuxième ou en troisième position ne relance rien.
+ */
+export const ondeActive = (darts, index) =>
+  index > 0 && index < ONDE_DARTS && ondeTrigger(darts?.[0])
+
+/** Ce que rapporte une fléchette de la volée, onde comprise. */
+export const ondePoints = (darts, index) =>
+  dartValue(darts?.[index] ?? missDart()) * (ondeActive(darts, index) ? ONDE_MULTIPLIER : 1)
+
+/**
+ * Évalue une volée à l'instant du jet : les points de chacune de ses fléchettes,
+ * le total, et le sort de l'onde. Appelable en cours de volée.
+ *
+ * La première fléchette compte toujours sa valeur faciale : c'est elle qui
+ * propulse le score, elle n'en profite jamais. Un Bull en tête vaut donc ses 25
+ * ou 50 points, puis double tout ce qui suit.
+ *
+ * @returns {{darts:Array, graded:Array<{dart:object, points:number, onde:boolean}>,
+ *            points:number, volley:number, onde:boolean, thrown:number,
+ *            complete:boolean, total:number}}
+ *          `onde` : l'onde est-elle déclenchée ; `volley` : points de la volée
+ *          seule ; `total` : points du joueur une fois la volée acquise.
+ */
+export function gradeOndeVolley(darts = [], score = 0) {
+  const graded = darts.map((dart, index) => ({
+    dart,
+    points: ondePoints(darts, index),
+    onde: ondeActive(darts, index),
+  }))
+  const points = graded.reduce((sum, entry) => sum + entry.points, 0)
+
+  return {
+    darts,
+    graded,
+    points,
+    volley: points,
+    onde: ondeTrigger(darts[0]),
+    thrown: graded.length,
+    complete: graded.length >= ONDE_DARTS,
+    total: score + points,
+  }
+}
+
+/**
+ * Ce qu'un jet produirait à la position courante : sa valeur faciale, l'onde
+ * qu'il subirait, et les points qu'il rapporterait. C'est ce que le pavé annonce
+ * sur chaque touche — de quoi voir le double avant de lâcher la fléchette.
+ *
+ * Un jet hors cible vaut 0 et ne déclenche rien : `trigger` est faux pour lui.
+ *
+ * @returns {{points:number, base:number, onde:boolean, multiplier:number,
+ *            trigger:boolean, critical:boolean}}
+ *          `trigger` : ce jet ouvrirait l'onde en tête de volée ;
+ *          `critical` : c'est la première fléchette, celle qui doit viser le Bull.
+ */
+export function ondeProjection(darts = [], dart) {
+  const index = darts.length
+  const base = dartValue(dart)
+  const onde = ondeActive(darts, index)
+
+  return {
+    points: base * (onde ? ONDE_MULTIPLIER : 1),
+    base,
+    onde,
+    multiplier: onde ? ONDE_MULTIPLIER : 1,
+    trigger: ondeTrigger(dart),
+    critical: index === 0 && index < ONDE_DARTS,
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Arc-en-Ciel                                                         */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée. */
+export const ARC_DARTS = 3
+
+/** Chiffres à réunir dans chacune des deux couleurs. */
+export const ARC_GOAL = 5
+
+/** Objectifs proposés au lancement (chiffres par couleur). */
+export const ARC_GOALS = [3, 5, 7]
+
+/** Les deux couleurs de portion que le jeu collecte, blanc d'abord. */
+export const ARC_COLORS = [CREAM, BLACK]
+
+/**
+ * Le Bull est un joker : le bull extérieur valide un chiffre au choix, le
+ * bullseye deux — dans une couleur ou dans les deux. Ce qu'il remplit n'est pas
+ * une couleur de la cible mais un nombre de cases.
+ */
+export const arcJokerSlots = (value) => (value === 50 ? 2 : 1)
+
+/** Les dix chiffres d'une couleur, du plus petit au plus grand. */
+export const arcNumbers = (color) => segmentsIn(color)
+
+/** Les chiffres déjà cochés par un joueur dans une couleur. */
+export const arcCollected = (player, color) => player.sheet?.[color] ?? []
+
+/** Nombre de chiffres cochés dans une couleur (pour l'affichage « 3/5 »). */
+export const arcCount = (player, color) => arcCollected(player, color).length
+
+/** Ce chiffre est-il déjà coché dans sa couleur ? */
+export const arcHas = (player, color, number) => arcCollected(player, color).includes(number)
+
+/** La couleur a-t-elle réuni tous ses chiffres ? */
+export const arcFull = (player, color, goal = ARC_GOAL) => arcCount(player, color) >= goal
+
+/** Chiffres cochés, toutes couleurs confondues (pour l'affichage « 7/10 »). */
+export const arcTotal = (player) =>
+  ARC_COLORS.reduce((sum, color) => sum + arcCount(player, color), 0)
+
+/** Un joueur a-t-il réuni ses deux couleurs ? */
+export const arcWon = (player, goal = ARC_GOAL) =>
+  ARC_COLORS.every((color) => arcFull(player, color, goal))
+
+/**
+ * Coche un chiffre dans sa couleur.
+ * @returns {{ok:boolean, reason:'ok'|'taken'|'full'}} 'taken' : le chiffre était
+ *          déjà coché ; 'full' : la couleur a déjà réuni tous ses chiffres.
+ */
+export function arcCollect(player, color, number, goal = ARC_GOAL) {
+  if (arcFull(player, color, goal)) return { ok: false, reason: 'full' }
+  if (arcHas(player, color, number)) return { ok: false, reason: 'taken' }
+
+  player.sheet[color].push(number)
+  return { ok: true, reason: 'ok' }
+}
+
+/**
+ * Les chiffres qu'un joker peut encore cocher, par couleur : ceux qui restent
+ * libres dans une couleur qui n'a pas atteint son objectif.
+ */
+export const arcJokers = (player, goal = ARC_GOAL) =>
+  ARC_COLORS.filter((color) => !arcFull(player, color, goal)).map((color) => ({
+    color,
+    numbers: arcNumbers(color).filter((number) => !arcHas(player, color, number)),
+  }))
+
+/**
+ * Le sort d'une fléchette : un chiffre de la cible, le joker du centre, ou
+ * rien. L'anneau ne change rien — seul le numéro compte, et sa couleur avec lui.
+ * @returns {{kind:'number', color:string, number:number, status:'new'|'taken'|'full'}
+ *          |{kind:'joker', slots:number}|{kind:'none'}}
+ */
+export function gradeArcDart(dart, player, goal = ARC_GOAL) {
+  if (dart.kind === 'bull') return { kind: 'joker', slots: arcJokerSlots(dart.value) }
+  if (dart.kind !== 'sector') return { kind: 'none' }
+
+  const color = segmentColor(dart.number)
+  const status = arcFull(player, color, goal)
+    ? 'full'
+    : arcHas(player, color, dart.number)
+      ? 'taken'
+      : 'new'
+
+  return { kind: 'number', color, number: dart.number, status }
+}
+
+/* ------------------------------------------------------------------ */
+/* Halve-It                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une manche. */
+export const HALVE_DARTS = 3
+
+/** Bornes d'une variante composée à la main. */
+export const HALVE_ROUNDS_MIN = 1
+export const HALVE_ROUNDS_MAX = 20
+
+/** Plafond d'une manche « Points libres » : trois fléchettes ne font pas plus. */
+export const HALVE_TYPED_MAX = 180
+
+/**
+ * Le pourtour de la cible, dans le sens du jeu, en partant du 20. C'est l'ordre
+ * qui donne son sens à « adjacents », « haies », « suite » et « opposé » — et
+ * il se reconstitue exactement en enchaînant les quatre quartiers de la Conquête.
+ */
+export const RING_ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
+
+/** Rang d'un numéro sur le pourtour, ou -1 s'il n'y est pas. */
+export const ringIndexOf = (number) => RING_ORDER.indexOf(Number(number))
+
+/** Le numéro atteint en avançant de `step` secteurs — 0 ou 1 pour les voisins. */
+export function ringStep(number, step) {
+  const index = ringIndexOf(number)
+  if (index < 0) return null
+  return RING_ORDER[(index + step + RING_ORDER.length) % RING_ORDER.length]
+}
+
+/** Le numéro à l'opposé sur la cible : dix secteurs plus loin. */
+export const oppositeNumber = (number) => ringStep(number, 10)
+
+/* -- Les cibles d'une manche -- */
+
+export const segmentTarget = (number) => ({ kind: 'segment', number })
+/** Un anneau précis : `factor` 1 = portion, 2 = double, 3 = triple. */
+export const ringTarget = (number, factor) => ({ kind: 'ring', number, factor })
+/** Le centre : le Bull extérieur (25) et le Bullseye (50) comptent tous les deux. */
+export const bullTarget = () => ({ kind: 'bull' })
+/** Un seul des deux centres. */
+export const bullRingTarget = (value) => ({ kind: 'bullRing', value })
+/** N'importe quel double, ou n'importe quel triple. */
+export const anyRingTarget = (factor) => ({ kind: 'anyRing', factor })
+export const colorTarget = (color) => ({ kind: 'color', color })
+
+/**
+ * Les six défis. Le Bull est un rouge ou un vert comme un autre pour les deux
+ * défis de couleur ; il n'a en revanche pas de numéro, donc il ne peut jamais
+ * servir un défi de numéros.
+ */
+export const HALVE_CHALLENGES = ['threeColors', 'sameColor', 'adjacent', 'line', 'hurdles', 'straight']
+export const challengeTarget = (id) => ({ kind: 'challenge', id })
+
+/** Le total à atteindre pile, tiré au sort au lancement de la partie. */
+export const exactTarget = () => ({ kind: 'exact' })
+
+/**
+ * « Sans contrainte » : les trois fléchettes comptent leur valeur, sans
+ * condition à remplir. Rien à voir avec « Points libres », où l'on tape un
+ * nombre au lieu de saisir ses fléchettes — d'où deux noms distincts, `open`
+ * et `typed`, plutôt que les `free`/`custom` qui se confondaient.
+ */
+export const openTarget = () => ({ kind: 'open' })
+export const typedTarget = () => ({ kind: 'typed' })
+
+/* -- Ce que chaque cible demande -- */
+
+const RING_NAMES = ['simple', 'double', 'triple']
+
+const CHALLENGE_INFO = {
+  threeColors: {
+    label: 'Trois couleurs',
+    short: '3 couleurs',
+    hint: 'les trois fléchettes dans trois couleurs différentes',
+  },
+  sameColor: {
+    label: 'Même couleur',
+    short: 'Même couleur',
+    hint: 'les trois fléchettes dans la même couleur',
+  },
+  adjacent: {
+    label: 'Trois adjacents',
+    short: '3 adjacents',
+    hint: 'trois numéros qui se suivent sur la cible, dans n’importe quel ordre',
+  },
+  line: {
+    label: 'La Ligne',
+    short: 'Ligne',
+    hint: 'n’importe où, puis le Bull, puis le numéro opposé au premier jet',
+  },
+  hurdles: {
+    label: 'Les Haies',
+    short: 'Haies',
+    hint: 'n’importe où, puis un numéro sauté à chaque fléchette',
+  },
+  straight: {
+    label: 'La Suite',
+    short: 'Suite',
+    hint: 'n’importe où, puis les deux numéros suivants sur la cible',
+  },
+}
+
+/** Ce que chaque couleur couvre réellement sur la cible. */
+const COLOR_HINTS = {
+  [BLACK]: 'Les portions des dix numéros noirs, en simple.',
+  [CREAM]: 'Les portions des dix numéros blancs, en simple.',
+  [RED]: 'Les doubles et triples des numéros noirs, plus le Bullseye.',
+  [GREEN]: 'Les doubles et triples des numéros blancs, plus le Bull extérieur.',
+}
+
+/** Libellé d'une cible de manche. */
+export function halveTargetLabel(target) {
+  if (!target) return '—'
+
+  switch (target.kind) {
+    case 'segment':
+      return String(target.number)
+    case 'ring':
+      return `${['Simple', 'Double', 'Triple'][target.factor - 1]} ${target.number}`
+    case 'bull':
+      return 'Bull'
+    case 'bullRing':
+      return target.value === 50 ? 'Bullseye' : 'Bull extérieur'
+    case 'anyRing':
+      return `N’importe quel ${RING_NAMES[target.factor - 1]}`
+    case 'color':
+      return colorLabel(target.color)
+    case 'challenge':
+      return CHALLENGE_INFO[target.id]?.label ?? '—'
+    case 'exact':
+      return 'Score exact'
+    case 'open':
+      return 'Sans contrainte'
+    case 'typed':
+      return 'Points libres'
+    default:
+      return '—'
+  }
+}
+
+/** Libellé court, pour les pastilles et le tableau de fin de partie. */
+export function halveTargetShort(target) {
+  if (!target) return '—'
+  if (target.kind === 'ring') return `${'SDT'[target.factor - 1]}${target.number}`
+  if (target.kind === 'bullRing') return target.value === 50 ? 'Bull' : '25'
+  if (target.kind === 'anyRing') return `Un ${RING_NAMES[target.factor - 1]}`
+  if (target.kind === 'challenge') return CHALLENGE_INFO[target.id]?.short ?? '—'
+  if (target.kind === 'exact') return 'Exact'
+  if (target.kind === 'open') return 'Libre'
+  if (target.kind === 'typed') return 'Saisi'
+  return halveTargetLabel(target)
+}
+
+/** Ce que la cible demande, en une phrase — au composeur comme en tête de manche. */
+export function halveTargetHint(target) {
+  if (!target) return ''
+
+  switch (target.kind) {
+    case 'segment':
+      return 'Simple, double et triple comptent leur valeur.'
+    case 'ring':
+      return `Seule la zone en ${RING_NAMES[target.factor - 1]} compte.`
+    case 'bull':
+      return 'Le Bull extérieur (25) et le Bullseye (50) comptent tous les deux.'
+    case 'bullRing':
+      return target.value === 50 ? 'Seul le Bullseye, à 50 points.' : 'Seul le Bull extérieur, à 25 points.'
+    case 'anyRing':
+      return target.factor === 2
+        ? 'Chaque double compte sa valeur — le Bullseye en est un.'
+        : 'Chaque triple compte sa valeur.'
+    case 'color':
+      return COLOR_HINTS[target.color] ?? ''
+    case 'challenge':
+      return `${CHALLENGE_INFO[target.id]?.hint ?? ''} ; les trois fléchettes comptent alors leur valeur.`
+    case 'exact':
+      return 'Atteindre pile ce total avec les trois fléchettes.'
+    case 'open':
+      return 'Les trois fléchettes comptent leur valeur, sans condition.'
+    case 'typed':
+      return 'On tape le total de la volée au clavier ; 0 divise le total par deux.'
+    default:
+      return ''
+  }
+}
+
+/** Identifiant stable d'une cible — pour les tests et les clés d'interface. */
+export function halveTargetId(target) {
+  if (!target) return ''
+  switch (target.kind) {
+    case 'segment':
+      return `seg${target.number}`
+    case 'ring':
+      return `${'sdt'[target.factor - 1]}${target.number}`
+    case 'bull':
+      return 'bull'
+    case 'bullRing':
+      return `bull${target.value}`
+    case 'anyRing':
+      return `any${target.factor}`
+    case 'color':
+      return `color:${target.color}`
+    case 'challenge':
+      return target.id
+    default:
+      return target.kind
+  }
+}
+
+/* -- Le catalogue des manches composables -- */
+
+const RING_NUMBERS = SEGMENTS
+
+/** Les cibles d'une variante, rangées en sections pour le sélecteur. */
+export const HALVE_SECTIONS = [
+  {
+    title: 'Numéros',
+    hint: 'Simple, double et triple comptent leur valeur.',
+    targets: [...RING_NUMBERS.map(segmentTarget), bullTarget()],
+  },
+  {
+    title: 'Simples',
+    hint: 'La portion du numéro, et elle seule.',
+    targets: [...RING_NUMBERS.map((number) => ringTarget(number, 1)), bullRingTarget(25)],
+  },
+  {
+    title: 'Doubles',
+    hint: 'L’anneau extérieur, et lui seul.',
+    targets: [...RING_NUMBERS.map((number) => ringTarget(number, 2)), bullRingTarget(50)],
+  },
+  {
+    title: 'Triples',
+    hint: 'L’anneau intérieur, et lui seul.',
+    targets: RING_NUMBERS.map((number) => ringTarget(number, 3)),
+  },
+  {
+    title: 'Anneaux libres',
+    hint: 'N’importe quel anneau de ce type compte.',
+    targets: [anyRingTarget(2), anyRingTarget(3)],
+  },
+  {
+    title: 'Couleurs',
+    hint: 'Seules les zones de cette couleur comptent.',
+    targets: [colorTarget(RED), colorTarget(GREEN), colorTarget(CREAM), colorTarget(BLACK)],
+  },
+  {
+    title: 'Défis',
+    hint: 'Les trois fléchettes comptent si la condition est remplie.',
+    targets: HALVE_CHALLENGES.map(challengeTarget),
+  },
+  {
+    title: 'Libres',
+    hint: 'Score tiré au sort, ou manche sans condition.',
+    targets: [exactTarget(), openTarget(), typedTarget()],
+  },
+]
+
+/** Toutes les cibles composables, à plat — 98. */
+export const HALVE_TARGETS = HALVE_SECTIONS.flatMap((section) => section.targets)
+
+/** La manche officielle, dans l'ordre. La 8 tirera son total au lancement. */
+export const HALVE_OFFICIAL = [
+  segmentTarget(20),
+  anyRingTarget(2),
+  segmentTarget(19),
+  anyRingTarget(3),
+  segmentTarget(18),
+  challengeTarget('threeColors'),
+  segmentTarget(17),
+  exactTarget(),
+  segmentTarget(16),
+  challengeTarget('sameColor'),
+  segmentTarget(15),
+  bullTarget(),
+]
+
+/* -- Les totaux atteignables en trois fléchettes -- */
+
+export const HALVE_EXACT_MIN = 41
+export const HALVE_EXACT_MAX = 170
+
+/**
+ * Les totaux qu'un joueur peut réellement atteindre en trois fléchettes.
+ * Dérivé de `checkout`, jamais figé : si un jour la table des fléchettes change,
+ * le tirage suit au lieu de proposer un score impossible (163, 166 et 169).
+ */
+export const HALVE_EXACT_POOL = Array.from(
+  { length: HALVE_EXACT_MAX - HALVE_EXACT_MIN + 1 },
+  (_, index) => HALVE_EXACT_MIN + index,
+).filter((score) => checkout(score, { doubleOut: false }) !== null)
+
+export const drawExactTotal = (random = Math.random) =>
+  HALVE_EXACT_POOL[Math.floor(random() * HALVE_EXACT_POOL.length)]
+
+/**
+ * Fige une suite de cibles en manches jouables : chaque « Score exact » reçoit
+ * son total **au lancement**, une fois pour toutes. Toute la suite est tirée
+ * d'un coup, jamais à l'entrée dans la manche — sinon l'annulation et la
+ * reprise après rechargement changeraient le total sous les yeux du joueur.
+ */
+export const scheduleHalveRounds = (targets, random = Math.random) =>
+  targets.map((target) => ({
+    target,
+    exact: target?.kind === 'exact' ? drawExactTotal(random) : null,
+  }))
+
+/* -- Le verdict d'une volée -- */
+
+/** Le numéro d'une fléchette, ou null si elle n'est pas dans un secteur. */
+const sectorNumber = (dart) => (dart?.kind === 'sector' ? dart.number : null)
+
+/** Trois numéros distincts forment-ils une suite de trois sur le pourtour ? */
+const formsRun = (numbers) => {
+  const set = new Set(numbers)
+  return numbers.some((number) => set.has(ringStep(number, 1)) && set.has(ringStep(number, 2)))
+}
+
+/**
+ * Le verdict d'un défi à l'instant de la volée. Un défi se perd en cours de
+ * route — deux fléchettes de la même couleur condamnent « Trois couleurs » —
+ * et l'interface doit le dire tout de suite, pas à la troisième fléchette.
+ *
+ * Toute fléchette hors cible fait échouer le défi : elle n'a ni numéro ni
+ * couleur, et `dartColor` renvoie null pour elle (attention, trois manqués
+ * tombent d'accord sur null : c'est le garde explicite qui les arrête).
+ */
+function challengeVerdict(id, darts) {
+  const complete = darts.length === HALVE_DARTS
+  const numbers = darts.map(sectorNumber)
+  const colors = darts.map((dart) => dartColor(dart))
+
+  const offBoard = colors.some((color) => color === null)
+  const twice = (list) => new Set(list).size !== list.length
+
+  switch (id) {
+    case 'threeColors':
+      if (offBoard || twice(colors)) return 'failed'
+      return complete ? 'met' : 'pending'
+
+    case 'sameColor':
+      if (offBoard || !colors.every((color) => color === colors[0])) return 'failed'
+      return complete ? 'met' : 'pending'
+
+    case 'adjacent':
+      if (numbers.some((number) => number === null) || twice(numbers)) return 'failed'
+      if (!complete) return 'pending'
+      return formsRun(numbers) ? 'met' : 'failed'
+
+    case 'line':
+      if (numbers[0] === null) return 'failed'
+      if (darts[1] && !isBullDart(darts[1])) return 'failed'
+      if (darts[2] && numbers[2] !== oppositeNumber(numbers[0])) return 'failed'
+      return complete ? 'met' : 'pending'
+
+    case 'hurdles':
+      if (numbers[0] === null) return 'failed'
+      if (darts[1] && numbers[1] === null) return 'failed'
+      if (darts[1] && numbers[1] !== ringStep(numbers[0], 2)) return 'failed'
+      if (darts[2] && numbers[2] !== ringStep(numbers[1], 2)) return 'failed'
+      return complete ? 'met' : 'pending'
+
+    case 'straight':
+      if (numbers[0] === null) return 'failed'
+      if (darts[1] && numbers[1] !== ringStep(numbers[0], 1)) return 'failed'
+      if (darts[2] && numbers[2] !== ringStep(numbers[0], 2)) return 'failed'
+      return complete ? 'met' : 'pending'
+
+    default:
+      return 'failed'
+  }
+}
+
+/** Le reste à faire sur un « Score exact » après une volée partielle. */
+const exactRemaining = (round, darts) =>
+  (round.exact ?? 0) - darts.reduce((total, dart) => total + dartValue(dart), 0)
+
+/**
+ * Le verdict d'une manche à l'instant de la volée.
+ * @returns {'pending'|'met'|'failed'} `pending` : la volée n'est pas finie et
+ *          rien n'est joué ; `failed` : c'est perdu, même en cours de volée.
+ */
+export function halveVerdict(round, darts = []) {
+  const target = round?.target
+  if (!target || darts.length === 0) return 'pending'
+
+  // « Points libres » ne se juge pas sur une volée : c'est le nombre tapé qui
+  // décide, et c'est `scoreHalveRound` qui en juge.
+  if (target.kind === 'typed') return 'pending'
+  if (target.kind === 'challenge') return challengeVerdict(target.id, darts)
+
+  if (target.kind === 'exact') {
+    const remaining = exactRemaining(round, darts)
+    if (remaining < 0) return 'failed'
+    if (darts.length < HALVE_DARTS) return 'pending'
+    return remaining === 0 ? 'met' : 'failed'
+  }
+
+  // Cibles simples : une seule fléchette qui compte suffit, et la manche n'est
+  // perdue qu'une fois la troisième fléchette lancée.
+  if (darts.some((dart) => halveTargetCounts(target, dart))) return 'met'
+  return darts.length >= HALVE_DARTS ? 'failed' : 'pending'
+}
+
+/**
+ * Cette fléchette compte-t-elle sur cette cible ? Vrai pour les cibles à
+ * valeur faciale ; les défis se jugent sur la volée entière, pas fléchette par
+ * fléchette, et « Points libres » ne se juge pas au pavé du tout.
+ */
+export function halveTargetCounts(target, dart) {
+  if (!target || !dart) return false
+
+  switch (target.kind) {
+    case 'segment':
+      return dart.kind === 'sector' && dart.number === target.number
+    case 'ring':
+      return dart.kind === 'sector' && dart.number === target.number && dart.factor === target.factor
+    case 'bull':
+      return isBullDart(dart)
+    case 'bullRing':
+      return isBullDart(dart) && dart.value === target.value
+    case 'anyRing':
+      // Le Bullseye est un double au sens des règles — `isDouble(50)` le dit
+      // déjà — mais il n'est évidemment pas un triple.
+      return dart.kind === 'sector' && dart.factor === target.factor
+        ? true
+        : target.factor === 2 && isBullDart(dart) && dart.value === 50
+    case 'color':
+      return dartColor(dart) === target.color
+    case 'open':
+      return dartValue(dart) > 0
+    default:
+      return false
+  }
+}
+
+/**
+ * Cette touche servirait-elle sur la manche en cours ? C'est l'affordance du
+ * pavé : sur « La Ligne », une fois le premier jet posé, seuls les deux centres
+ * s'allument. Renvoie false quand il n'y a rien à annoncer — « Points libres »
+ * se tape, « Sans contrainte » accepte tout, et tout allumer n'apprend rien.
+ */
+export function halveTargetLeads(target, darts, dart) {
+  if (!target || !dart || target.kind === 'typed' || target.kind === 'open') return false
+  if (target.kind !== 'challenge') return halveTargetCounts(target, dart)
+
+  const numbers = darts.map(sectorNumber)
+  const color = dartColor(dart)
+
+  switch (target.id) {
+    case 'threeColors':
+      return color !== null && !darts.some((thrown) => dartColor(thrown) === color)
+    case 'sameColor':
+      return darts.length === 0 ? color !== null : color === dartColor(darts[0])
+    case 'adjacent':
+      return dart.kind === 'sector' && !numbers.includes(dart.number)
+    case 'line':
+      if (numbers.length === 0) return dart.kind === 'sector'
+      if (numbers[0] === null) return false
+      if (darts.length === 1) return isBullDart(dart)
+      return dart.kind === 'sector' && dart.number === oppositeNumber(numbers[0])
+    case 'hurdles': {
+      const last = numbers.at(-1)
+      if (numbers.length === 0) return dart.kind === 'sector'
+      return last !== null && dart.kind === 'sector' && dart.number === ringStep(last, 2)
+    }
+    case 'straight':
+      if (numbers.length === 0) return dart.kind === 'sector'
+      return (
+        numbers[0] !== null &&
+        dart.kind === 'sector' &&
+        dart.number === ringStep(numbers[0], numbers.length)
+      )
+    default:
+      return false
+  }
+}
+
+/**
+ * Le score d'une manche et le détail de sa volée.
+ *
+ * `points` vaut toujours 0 quand le verdict n'est pas `met` : c'est la règle du
+ * jeu, et c'est ce 0 qui déclenche la moitié. Une manche « Points libres »
+ * saisie à 0 est donc un échec comme un autre — la saisie, elle, est valide.
+ *
+ * @param {{target:object, exact?:number}} round la manche jouée
+ * @param {{darts?:Array, points?:number}} input les fléchettes lancées, ou le
+ *        nombre tapé pour une manche « Points libres ».
+ * @returns {{points:number, status:'pending'|'met'|'failed', graded:Array}}
+ */
+export function scoreHalveRound(round, { darts = [], points = null } = {}) {
+  const target = round?.target
+  if (!target) return { points: 0, status: 'failed', graded: [] }
+
+  if (target.kind === 'typed') {
+    const typed = Math.max(0, Math.min(HALVE_TYPED_MAX, Math.round(Number(points) || 0)))
+    return { points: typed, status: typed > 0 ? 'met' : 'failed', graded: [] }
+  }
+
+  const status = halveVerdict(round, darts)
+  const met = status === 'met'
+
+  // Un défi se joue à la volée entière : les trois fléchettes comptent, ou
+  // aucune — un total à atteindre pile se juge de même. Les autres cibles
+  // comptent fléchette par fléchette : sur un « N'importe quel double », un
+  // simple 10 posé à côté ne rapporte rien.
+  const wholeVolley = target.kind === 'challenge' || target.kind === 'exact'
+  const graded = darts.map((dart) => {
+    const counted = wholeVolley ? met : halveTargetCounts(target, dart)
+    return { dart, counted, points: counted ? dartValue(dart) : 0 }
+  })
+
+  return { points: graded.reduce((total, entry) => total + entry.points, 0), status, graded }
+}
+
+/**
+ * Applique une manche au total : les points marqués, ou la moitié du total
+ * quand la manche n'a rien rapporté. Arrondi au supérieur — 25 devient 13, et
+ * un joueur tombé à 0 y reste.
+ */
+export const halvedTotal = (total) => Math.ceil(total / 2)
+
+/** @returns {{total:number, halved:boolean}} */
+export function applyHalveRound(total, points) {
+  return points > 0 ? { total: total + points, halved: false } : { total: halvedTotal(total), halved: true }
+}
+
+/* -- Variantes enregistrées -- */
+
+const TARGET_KINDS = new Set([
+  'segment',
+  'ring',
+  'bull',
+  'bullRing',
+  'anyRing',
+  'color',
+  'challenge',
+  'exact',
+  'open',
+  'typed',
+])
+
+/** Cette cible relue du stockage est-elle jouable ? */
+export function isHalveTarget(target) {
+  if (!target || !TARGET_KINDS.has(target.kind)) return false
+
+  switch (target.kind) {
+    case 'segment':
+      return SEGMENTS.includes(target.number)
+    case 'ring':
+      return SEGMENTS.includes(target.number) && [1, 2, 3].includes(target.factor)
+    case 'bullRing':
+      return [25, 50].includes(target.value)
+    case 'anyRing':
+      return [2, 3].includes(target.factor)
+    case 'color':
+      return ROULETTE_COLORS.includes(target.color)
+    case 'challenge':
+      return HALVE_CHALLENGES.includes(target.id)
+    default:
+      return true
+  }
+}
+
+/** La même cible, réduite à ses seuls champs connus. */
+export function cleanTarget(target) {
+  switch (target?.kind) {
+    case 'segment':
+      return segmentTarget(target.number)
+    case 'ring':
+      return ringTarget(target.number, target.factor)
+    case 'bull':
+      return bullTarget()
+    case 'bullRing':
+      return bullRingTarget(target.value)
+    case 'anyRing':
+      return anyRingTarget(target.factor)
+    case 'color':
+      return colorTarget(target.color)
+    case 'challenge':
+      return challengeTarget(target.id)
+    case 'exact':
+      return exactTarget()
+    case 'open':
+      return openTarget()
+    case 'typed':
+      return typedTarget()
+    default:
+      return null
+  }
+}
+
+/**
+ * Une variante relue du stockage, remise en état : cibles inconnues écartées,
+ * nombre de manches borné, nom taillé court. Renvoie null si rien de jouable
+ * n'en sort — un `localStorage` d'une version antérieure ne doit pas casser
+ * le composeur.
+ */
+export function normalizeVariant(raw) {
+  const targets = (Array.isArray(raw?.targets) ? raw.targets : [])
+    .filter(isHalveTarget)
+    .slice(0, HALVE_ROUNDS_MAX)
+    .map(cleanTarget)
+
+  if (targets.length < HALVE_ROUNDS_MIN) return null
+
+  return {
+    v: 1,
+    name: String(raw?.name ?? '').trim().slice(0, 24),
+    targets,
+    updatedAt: Number(raw?.updatedAt) || 0,
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Le Sablier Rouge & Vert                                             */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée. */
+export const SABLIER_DARTS = 3
+
+/** Le réservoir de départ, et les deux bords qui concluent le duel. */
+export const SABLIER_START = 10
+export const SABLIER_GOAL = 20
+
+/**
+ * Barème. L'anneau prend sa couleur à la portion qu'il surmonte — rouge sur un
+ * numéro noir, vert sur un numéro crème, comme le triple 20 rouge et le triple
+ * 19 vert. Le rouge attaque, le vert remplit, et le Bull vide : ses trois
+ * points sont pris à l'adversaire sans être reversés au tireur.
+ *
+ * Le Bull ne rend rien au tireur à dessein : une fléchette qui rendrait autant
+ * qu'elle prend ne pourrait jamais vider un réservoir avant que l'un des deux
+ * camps n'atteigne vingt points, et la victoire par le zéro resterait lettre
+ * morte. C'est la seule arme qui conclut sans remplir.
+ */
+export const SABLIER_RED_GAIN = 1
+export const SABLIER_RED_TAKE = 1
+export const SABLIER_GREEN_GAIN = 2
+export const SABLIER_BULL_STEAL = 3
+
+/**
+ * L'effet d'une fléchette : ce qu'elle donne au tireur, ce qu'elle retire à
+ * l'adversaire. Seuls les anneaux (doubles, triples) et le centre comptent —
+ * une portion, noire ou blanche, n'a aucun effet, pas plus qu'un jet hors cible.
+ * @returns {{kind:'red'|'green'|'bull'|'none', gain:number, take:number}}
+ */
+export function sablierEffect(dart) {
+  if (dart?.kind === 'bull') {
+    return { kind: 'bull', gain: 0, take: SABLIER_BULL_STEAL }
+  }
+  if (dart?.kind === 'sector' && dart.factor > 1) {
+    return ringColor(dart.number) === RED
+      ? { kind: 'red', gain: SABLIER_RED_GAIN, take: SABLIER_RED_TAKE }
+      : { kind: 'green', gain: SABLIER_GREEN_GAIN, take: 0 }
+  }
+  return { kind: 'none', gain: 0, take: 0 }
+}
+
+/** Un réservoir ne sort jamais de ses bornes : 0 et 20 concluent la partie. */
+export const sablierLevel = (value) => Math.max(0, Math.min(SABLIER_GOAL, value))
+
+/**
+ * Ce qu'un jet produirait à l'instant : les deux réservoirs après coup, et s'il
+ * conclut le duel. C'est ce que le pavé annonce sur chaque touche — de quoi
+ * voir la fléchette qui gagne avant de la lâcher.
+ * @returns {{effect:object, gain:number, take:number, you:number, other:number, win:boolean}}
+ */
+export function sablierProjection(thrower, opponent, dart) {
+  const effect = sablierEffect(dart)
+  const you = sablierLevel((thrower.reservoir ?? SABLIER_START) + effect.gain)
+  const other = sablierLevel((opponent.reservoir ?? SABLIER_START) - effect.take)
+
+  return {
+    effect,
+    gain: effect.gain,
+    take: effect.take,
+    you,
+    other,
+    win: you >= SABLIER_GOAL || other <= 0,
+  }
+}
+
+/**
+ * Applique une fléchette de duel : le tireur se remplit, l'adversaire se vide.
+ * Les deux réservoirs sont modifiés sur place, comme les quartiers d'une
+ * conquête, et l'effet est acquis jet par jet — le sable coule en direct et la
+ * partie s'arrête au jet qui la conclut.
+ * @returns {{effect:object, gain:number, take:number, finish:'goal'|'empty'|null}}
+ *          `finish` : ce qui a conclu la partie, toujours au profit du tireur.
+ */
+export function applySablierDart(thrower, opponent, dart) {
+  const effect = sablierEffect(dart)
+  thrower.reservoir = sablierLevel(thrower.reservoir + effect.gain)
+  opponent.reservoir = sablierLevel(opponent.reservoir - effect.take)
+
+  return {
+    effect,
+    gain: effect.gain,
+    take: effect.take,
+    // Les deux bords peuvent tomber du même jet — un anneau rouge lancé à 19
+    // contre 1 remplit un réservoir et vide l'autre. Le but garde la priorité :
+    // c'est la course qui donne son nom au jeu.
+    finish: thrower.reservoir >= SABLIER_GOAL ? 'goal' : opponent.reservoir <= 0 ? 'empty' : null,
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Le Domino des Couleurs                                              */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée, et volées jouées par chaque joueur. */
+export const DOMINO_DARTS = 3
+export const DOMINO_ROUNDS = 5
+
+/** Barème : chaque transition réussie, et le tour complet des quatre couleurs. */
+export const DOMINO_TRANSITION_POINTS = 5
+export const DOMINO_TOUR_POINTS = 20
+
+/**
+ * Le verdict d'une fléchette face à la couleur du secteur précédent. La
+ * première fléchette colorée ouvre la chaîne sans marquer — c'est un départ,
+ * pas une transition —, une fléchette sur la même couleur ne marque rien, et
+ * une fléchette hors cible n'a pas de couleur : la chaîne l'ignore purement et
+ * simplement.
+ * @param {object} dart
+ * @param {string|null} previous la couleur du dernier secteur coloré
+ * @returns {{kind:'opening'|'transition'|'same'|'miss', color:string|null, points:number}}
+ */
+export function dominoVerdict(dart, previous = null) {
+  const color = dartColor(dart)
+
+  if (color === null) return { kind: 'miss', color: null, points: 0 }
+  if (previous === null) return { kind: 'opening', color, points: 0 }
+  if (color === previous) return { kind: 'same', color, points: 0 }
+
+  return { kind: 'transition', color, points: DOMINO_TRANSITION_POINTS }
+}
+
+/**
+ * Le tour des quatre couleurs : les couleurs traversées depuis le dernier
+ * bonus. La fléchette qui complète le tour rapporte 20 points, et le compte
+ * repart à zéro — la chaîne peut refaire le tour autant de fois que la partie
+ * le permet.
+ * @param {string[]} seen les couleurs vues depuis le dernier tour complet
+ * @param {string} color la couleur de la fléchette qui vient de tomber
+ * @returns {{seen:string[], bonus:number}}
+ */
+export function dominoLap(seen, color) {
+  const next = seen.includes(color) ? seen : [...seen, color]
+  if (next.length < ROULETTE_COLORS.length) return { seen: next, bonus: 0 }
+
+  return { seen: [], bonus: DOMINO_TOUR_POINTS }
+}
