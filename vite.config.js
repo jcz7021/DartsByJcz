@@ -27,6 +27,7 @@ export default defineConfig({
         ondeDeChoc: resolve(root, 'ondedechoc.html'),
         sablier: resolve(root, 'sablier.html'),
         domino: resolve(root, 'domino.html'),
+        grandChelem: resolve(root, 'grandchelem.html'),
       },
     },
   },

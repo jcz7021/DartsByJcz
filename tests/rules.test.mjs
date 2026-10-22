@@ -35,6 +35,8 @@ import {
   DOMINO_ROUNDS,
   DOMINO_TOUR_POINTS,
   DOMINO_TRANSITION_POINTS,
+  GRAND_CHELEM_DARTS,
+  GRAND_CHELEM_OBJECTIVES,
   CRICKET_TARGETS,
   GREEN,
   HALVE_CHALLENGES,
@@ -70,6 +72,7 @@ import {
   anyRingTarget,
   applyCricketDart,
   applyCutThroatDart,
+  applyGrandChelemDart,
   applyHalveRound,
   applySablierDart,
   arcCollect,
@@ -110,6 +113,8 @@ import {
   gradePalier,
   gradeRouletteDart,
   gradeRouletteVolley,
+  grandChelemLeads,
+  grandChelemMatches,
   halveTargetCounts,
   halveTargetHint,
   halveTargetId,
@@ -120,6 +125,7 @@ import {
   halvedTotal,
   hasClosedAll,
   hasConqueredAll,
+  hasWonGrandChelem,
   inPalier,
   isHalveTarget,
   lockLabel,
@@ -1882,5 +1888,176 @@ describe('le domino des couleurs', () => {
 
     assert.equal(points, 7 * DOMINO_TRANSITION_POINTS, 'sept transitions sur huit fléchettes')
     assert.equal(bonus, 2 * DOMINO_TOUR_POINTS, 'deux tours complets, un toutes les quatre couleurs')
+  })
+})
+
+describe('le grand chelem', () => {
+  const S20 = () => sectorDart(20)
+  const D20 = () => sectorDart(20, 2)
+  const T20 = () => sectorDart(20, 3)
+  const S1 = () => sectorDart(1)
+  const D16 = () => sectorDart(16, 2)
+  const T19 = () => sectorDart(19, 3)
+  const B25 = () => bullDart(25)
+  const B50 = () => bullDart(50)
+  const miss = () => missDart()
+
+  it('définit cinq objectifs dans l’ordre et trois fléchettes par tour', () => {
+    assert.equal(GRAND_CHELEM_DARTS, 3)
+    assert.equal(GRAND_CHELEM_OBJECTIVES.length, 5)
+    assert.deepEqual(
+      GRAND_CHELEM_OBJECTIVES.map((o) => o.id),
+      ['black', 'white', 'bull', 'double', 'triple'],
+    )
+  })
+
+  it('valide l’objectif 1 : 1 chiffre noir', () => {
+    // Les 10 numéros noirs en simple, double ou triple
+    assert.equal(grandChelemMatches('black', S20()), true)
+    assert.equal(grandChelemMatches('black', D20()), true)
+    assert.equal(grandChelemMatches('black', T20()), true)
+    assert.equal(grandChelemMatches('black', sectorDart(18)), true)
+    assert.equal(grandChelemMatches('black', sectorDart(2)), true)
+
+    // Les numéros blancs ne valident pas
+    assert.equal(grandChelemMatches('black', S1()), false)
+    assert.equal(grandChelemMatches('black', D16()), false)
+    assert.equal(grandChelemMatches('black', T19()), false)
+
+    // Le centre et le tir manqué ne valident pas
+    assert.equal(grandChelemMatches('black', B25()), false)
+    assert.equal(grandChelemMatches('black', B50()), false)
+    assert.equal(grandChelemMatches('black', miss()), false)
+  })
+
+  it('valide l’objectif 2 : 1 chiffre blanc', () => {
+    // Les numéros blancs en simple, double ou triple
+    assert.equal(grandChelemMatches('white', S1()), true)
+    assert.equal(grandChelemMatches('white', D16()), true)
+    assert.equal(grandChelemMatches('white', T19()), true)
+    assert.equal(grandChelemMatches('white', sectorDart(5)), true)
+
+    // Les numéros noirs ne valident pas
+    assert.equal(grandChelemMatches('white', S20()), false)
+    assert.equal(grandChelemMatches('white', D20()), false)
+    assert.equal(grandChelemMatches('white', sectorDart(13)), false)
+
+    // Le centre et le tir manqué ne valident pas
+    assert.equal(grandChelemMatches('white', B25()), false)
+    assert.equal(grandChelemMatches('white', B50()), false)
+    assert.equal(grandChelemMatches('white', miss()), false)
+  })
+
+  it('valide l’objectif 3 : le bull (25 ou 50)', () => {
+    assert.equal(grandChelemMatches('bull', B25()), true)
+    assert.equal(grandChelemMatches('bull', B50()), true)
+
+    assert.equal(grandChelemMatches('bull', S20()), false)
+    assert.equal(grandChelemMatches('bull', D20()), false)
+    assert.equal(grandChelemMatches('bull', T20()), false)
+    assert.equal(grandChelemMatches('bull', miss()), false)
+  })
+
+  it('valide l’objectif 4 : un double (secteur double ou bullseye 50)', () => {
+    assert.equal(grandChelemMatches('double', D20()), true)
+    assert.equal(grandChelemMatches('double', D16()), true)
+    assert.equal(grandChelemMatches('double', sectorDart(1, 2)), true)
+    assert.equal(grandChelemMatches('double', B50()), true, 'le Bullseye 50 est un double')
+
+    // Le bull extérieur 25 n'est pas un double
+    assert.equal(grandChelemMatches('double', B25()), false)
+    // Simples et triples ne valident pas
+    assert.equal(grandChelemMatches('double', S20()), false)
+    assert.equal(grandChelemMatches('double', T20()), false)
+    assert.equal(grandChelemMatches('double', miss()), false)
+  })
+
+  it('valide l’objectif 5 : un triple', () => {
+    assert.equal(grandChelemMatches('triple', T20()), true)
+    assert.equal(grandChelemMatches('triple', T19()), true)
+    assert.equal(grandChelemMatches('triple', sectorDart(7, 3)), true)
+
+    assert.equal(grandChelemMatches('triple', S20()), false)
+    assert.equal(grandChelemMatches('triple', D20()), false)
+    assert.equal(grandChelemMatches('triple', B50()), false)
+    assert.equal(grandChelemMatches('triple', B25()), false)
+    assert.equal(grandChelemMatches('triple', miss()), false)
+  })
+
+  it('enchaîne les 5 étapes dans l’ordre strict', () => {
+    const player = { name: 'Alice', step: 0 }
+
+    // Étape 0 : attend un chiffre noir
+    // Fléchette 1 : rate avec un blanc (S1)
+    let res = applyGrandChelemDart(player, S1())
+    assert.equal(res.hit, false)
+    assert.equal(player.step, 0)
+    assert.equal(hasWonGrandChelem(player), false)
+
+    // Fléchette 2 : touche un noir (S20) -> valide étape 1
+    res = applyGrandChelemDart(player, S20())
+    assert.equal(res.hit, true)
+    assert.equal(res.validated.id, 'black')
+    assert.equal(player.step, 1)
+
+    // Étape 1 : attend un chiffre blanc
+    // Fléchette 3 : touche un blanc (S1) -> valide étape 2
+    res = applyGrandChelemDart(player, S1())
+    assert.equal(res.hit, true)
+    assert.equal(res.validated.id, 'white')
+    assert.equal(player.step, 2)
+
+    // Étape 2 : attend le bull
+    // Jet rate avec D20 (qui est un double, mais on est à l'étape du bull !)
+    res = applyGrandChelemDart(player, D20())
+    assert.equal(res.hit, false, 'un double ne saute pas l’étape du bull')
+    assert.equal(player.step, 2)
+
+    // Touche le bull (25)
+    res = applyGrandChelemDart(player, B25())
+    assert.equal(res.hit, true)
+    assert.equal(res.validated.id, 'bull')
+    assert.equal(player.step, 3)
+
+    // Étape 3 : attend un double
+    res = applyGrandChelemDart(player, D16())
+    assert.equal(res.hit, true)
+    assert.equal(res.validated.id, 'double')
+    assert.equal(player.step, 4)
+
+    // Étape 4 : attend un triple
+    res = applyGrandChelemDart(player, T20())
+    assert.equal(res.hit, true)
+    assert.equal(res.validated.id, 'triple')
+    assert.equal(player.step, 5)
+    assert.equal(res.won, true)
+    assert.equal(hasWonGrandChelem(player), true, 'Grand Chelem terminé !')
+  })
+
+  it('indique les cibles qui avancent l’étape courante', () => {
+    // Étape 0 : noir
+    assert.equal(grandChelemLeads(0, S20()), true)
+    assert.equal(grandChelemLeads(0, S1()), false)
+
+    // Étape 1 : blanc
+    assert.equal(grandChelemLeads(1, S1()), true)
+    assert.equal(grandChelemLeads(1, S20()), false)
+
+    // Étape 2 : bull
+    assert.equal(grandChelemLeads(2, B25()), true)
+    assert.equal(grandChelemLeads(2, B50()), true)
+    assert.equal(grandChelemLeads(2, S20()), false)
+
+    // Étape 3 : double
+    assert.equal(grandChelemLeads(3, D20()), true)
+    assert.equal(grandChelemLeads(3, B50()), true)
+    assert.equal(grandChelemLeads(3, S20()), false)
+
+    // Étape 4 : triple
+    assert.equal(grandChelemLeads(4, T20()), true)
+    assert.equal(grandChelemLeads(4, D20()), false)
+
+    // Hors bornes
+    assert.equal(grandChelemLeads(5, T20()), false)
   })
 })

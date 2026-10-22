@@ -169,6 +169,20 @@ export const GAMES = [
     storageKey: 'game:domino',
     available: true,
   },
+  {
+    id: 'grandchelem',
+    name: 'Le Grand Chelem',
+    tagline: 'Bull, couleurs et chiffres en un seul défi',
+    description:
+      'Cinq objectifs à valider dans l’ordre : un chiffre noir, un chiffre blanc, le bull, un double puis un triple. Trois fléchettes par tour. Le premier à boucler le Grand Chelem l’emporte.',
+    href: '/grandchelem.html',
+    players: '2 à 8 joueurs',
+    features: ['5 objectifs dans l’ordre', 'Bull, couleurs et anneaux', 'Course au Grand Chelem'],
+    accent: 'amber',
+    icon: 'trophy',
+    storageKey: 'game:grandchelem',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [

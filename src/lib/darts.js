@@ -1601,3 +1601,147 @@ export function dominoLap(seen, color) {
 
   return { seen: [], bonus: DOMINO_TOUR_POINTS }
 }
+
+/* ------------------------------------------------------------------ */
+/* Le Grand Chelem                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes par tour. */
+export const GRAND_CHELEM_DARTS = 3
+
+/**
+ * Les cinq objectifs du Grand Chelem, à valider strictement dans l'ordre :
+ * 1. 1 chiffre noir
+ * 2. 1 chiffre blanc
+ * 3. Le bull (25 ou 50)
+ * 4. Un double (D1 à D20 ou Bullseye 50)
+ * 5. Un triple (T1 à T20)
+ */
+export const GRAND_CHELEM_OBJECTIVES = [
+  {
+    id: 'black',
+    step: 1,
+    title: '1 chiffre noir',
+    short: 'Noir',
+    hint: 'Secteurs noirs (20, 18, 13, 10, 2, 3, 7, 8, 14, 12)',
+  },
+  {
+    id: 'white',
+    step: 2,
+    title: '1 chiffre blanc',
+    short: 'Blanc',
+    hint: 'Secteurs blancs (1, 4, 5, 6, 9, 11, 15, 16, 17, 19)',
+  },
+  {
+    id: 'bull',
+    step: 3,
+    title: 'Le bull',
+    short: 'Bull',
+    hint: 'Centre de la cible (25 ou 50)',
+  },
+  {
+    id: 'double',
+    step: 4,
+    title: 'Un double',
+    short: 'Double',
+    hint: 'N’importe quel double (D1 à D20 ou Bullseye 50)',
+  },
+  {
+    id: 'triple',
+    step: 5,
+    title: 'Un triple',
+    short: 'Triple',
+    hint: 'N’importe quel triple (T1 à T20)',
+  },
+]
+
+/**
+ * Vérifie si une fléchette valide un objectif donné du Grand Chelem.
+ * @param {object|string|number} objective l'objectif, son identifiant ou son index (0..4)
+ * @param {object} dart la fléchette lancée
+ * @returns {boolean}
+ */
+export function grandChelemMatches(objective, dart) {
+  if (!dart || dart.kind === 'miss') return false
+
+  const id =
+    typeof objective === 'number'
+      ? GRAND_CHELEM_OBJECTIVES[objective]?.id
+      : typeof objective === 'string'
+        ? objective
+        : objective?.id
+
+  switch (id) {
+    case 'black':
+      return dart.kind === 'sector' && segmentColor(dart.number) === BLACK
+    case 'white':
+      return dart.kind === 'sector' && segmentColor(dart.number) === CREAM
+    case 'bull':
+      return dart.kind === 'bull'
+    case 'double':
+      return (dart.kind === 'sector' && dart.factor === 2) || (dart.kind === 'bull' && dart.value === 50)
+    case 'triple':
+      return dart.kind === 'sector' && dart.factor === 3
+    default:
+      return false
+  }
+}
+
+/**
+ * Indique si un jet permettrait d'avancer sur l'étape courante (affordance du pavé).
+ * @param {number} stepIndex index de l'objectif courant (0..4)
+ * @param {object} dart la fléchette
+ * @returns {boolean}
+ */
+export function grandChelemLeads(stepIndex, dart) {
+  if (stepIndex < 0 || stepIndex >= GRAND_CHELEM_OBJECTIVES.length) return false
+  return grandChelemMatches(stepIndex, dart)
+}
+
+/**
+ * Un joueur a-t-il validé l'ensemble des 5 objectifs ?
+ * @param {object} player
+ * @returns {boolean}
+ */
+export const hasWonGrandChelem = (player) => (player?.step ?? 0) >= GRAND_CHELEM_OBJECTIVES.length
+
+/**
+ * Applique une fléchette à un joueur dans Le Grand Chelem.
+ * L'objectif actif est évalué ; s'il est touché, le joueur passe à l'objectif suivant.
+ * @param {object} player joueur avec sa propriété `step` (0..5)
+ * @param {object} dart la fléchette lancée
+ * @returns {{hit:boolean, step:number, validated:object|null, won:boolean}}
+ */
+export function applyGrandChelemDart(player, dart) {
+  if (hasWonGrandChelem(player)) {
+    return {
+      hit: false,
+      step: player.step,
+      validated: null,
+      won: true,
+    }
+  }
+
+  const currentObjective = GRAND_CHELEM_OBJECTIVES[player.step]
+  const hit = grandChelemMatches(currentObjective, dart)
+
+  if (hit) {
+    const validated = currentObjective
+    player.step += 1
+    const won = hasWonGrandChelem(player)
+    return {
+      hit: true,
+      step: player.step,
+      validated,
+      won,
+    }
+  }
+
+  return {
+    hit: false,
+    step: player.step,
+    validated: null,
+    won: false,
+  }
+}
+
