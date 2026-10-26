@@ -40,6 +40,12 @@ const PATHS = {
   domino:
     'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z' +
     'M5 12h14M9.5 7.5h.01M14.5 7.5h.01M9.5 16.5h.01M14.5 16.5h.01',
+  contrast:
+    'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 7a5 5 0 0 0 0 10V7Z',
+  thermometer: 'M14 14.76V4a2 2 0 0 0-4 0v10.76a4 4 0 1 0 4 0ZM12 8v7',
+  parity:
+    'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 2v20' +
+    'M7.5 8.5h.01M7.5 15.5h.01M16.5 8.5h.01M16.5 15.5h.01',
 }
 
 export function icon(name, { size = 20, strokeWidth = 2, className = '' } = {}) {
