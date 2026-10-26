@@ -4,7 +4,7 @@
  * Principe : parier sur la parité avant de lancer.
  *
  * 1. Avant chaque lancer, le joueur annonce « pair » ou « impair ».
- * 2. Il lance une fléchette sur un chiffre de 1 à 20.
+ * 2. Il lance trois fléchettes par tour, sur un chiffre de 1 à 20.
  * 3. Bonne prédiction : +2 points. Mauvaise : −1 point.
  * 4. Le Bull compte sa valeur : 50 est pair, 25 est impair.
  * 5. Premier à 10 points.
@@ -15,11 +15,12 @@
  *
  * Disposition : le bandeau des joueurs, puis le score et sa course à 10, le
  * pari — pair ou impair —, le lancer en cours ou le dernier lancer, puis le
- * pavé teinté par parité. Le pavé reste fermé tant que la parité de la
- * fléchette suivante n'est pas annoncée.
+ * pavé. Une fois le pari posé, chaque touche affiche ce qu'elle rapporte ou
+ * coûte (+2 ou −1) à la place de sa parité : la cible se lit d'un regard.
  *
- * Une fléchette par tour : le tour passe au joueur suivant dès le lancer, ou
- * la partie s'arrête si l'objectif est atteint.
+ * Trois fléchettes par tour : le même joueur enchaîne ses lancers, avec une
+ * annonce avant chacun, puis le tour passe au joueur suivant. La partie
+ * s'arrête dès que l'objectif est atteint.
  */
 
 import '../style.css'
@@ -40,9 +41,14 @@ import {
   dartZoneLabel,
   gradePariteDart,
   missDart,
+  pariteDartsInTurn,
   pariteLabel,
   pariteNumbers,
   pariteOfNumber,
+  pariteStake,
+  pariteTurnComplete,
+  pariteTurnOf,
+  pariteTurnsPlayed,
   pariteWon,
   sectorDart,
 } from '../lib/darts.js'
@@ -115,9 +121,6 @@ const activePlayer = () => state.players[state.activeIndex]
 /** L'annonce en cours, ou null tant que la parité n'est pas choisie. */
 const currentBet = () => (PARITE_CHOICES.includes(state.bet) ? state.bet : null)
 
-/** Numéro du tour d'un joueur : le prochain à jouer. */
-const turnOf = (player) => player.throws.length + 1
-
 /** « −1 » plutôt que « -1 » : le tiret d'un score négatif se lit mieux ainsi. */
 const shown = (points) => (points < 0 ? `−${Math.abs(points)}` : String(points))
 
@@ -131,13 +134,15 @@ const plucks = (points) => `${shown(points)} point${Math.abs(points) > 1 ? 's' :
 function newGame(names, { target } = {}) {
   state = {
     target: PARITE_TARGETS.includes(Number(target)) ? Number(target) : PARITE_TARGET,
+    // Marque le format de la partie : une sauvegarde d'une autre version
+    // (une fléchette par tour) n'est pas reprise.
+    dartsPerTurn: PARITE_DARTS,
     players: names.map((name, index) => ({
       id: `p${index}`,
       name,
       score: 0,
       // Le détail de chaque lancer, et son compte.
       throws: [],
-      turns: 0,
       rights: 0,
       wrongs: 0,
       misses: 0,
@@ -181,8 +186,9 @@ function announceParity(parity) {
 /* ------------------------------------------------------------------ */
 
 /**
- * Enregistre la fléchette du tour. Le pari est effacé, le tour passe au joueur
- * suivant — ou la partie s'arrête dès que l'objectif est atteint.
+ * Enregistre la fléchette du tour. Le pari est effacé. Le joueur garde la main
+ * pour ses trois fléchettes, puis le tour passe au suivant — ou la partie
+ * s'arrête dès que l'objectif est atteint.
  */
 function throwDart(dart) {
   const bet = currentBet()
@@ -199,7 +205,7 @@ function throwDart(dart) {
   if (verdict.kind === 'none') player.misses += 1
 
   const entry = {
-    turn: turnOf(player),
+    turn: pariteTurnOf(player),
     bet: verdict.bet,
     dart,
     parity: verdict.parity,
@@ -208,7 +214,6 @@ function throwDart(dart) {
   }
 
   player.throws.push(entry)
-  player.turns += 1
 
   state.bet = null
   state.lastThrow = { playerName: player.name, ...entry }
@@ -217,7 +222,8 @@ function throwDart(dart) {
     state.finished = true
     state.winnerIndex = state.activeIndex
     state.finishedAt = Date.now()
-  } else {
+  } else if (pariteTurnComplete(player)) {
+    // Trois fléchettes lancées : le tour passe au joueur suivant.
     state.activeIndex = (state.activeIndex + 1) % state.players.length
   }
 
@@ -285,7 +291,7 @@ function showRules() {
         { class: 'flex flex-col gap-2 text-sm text-ink-300' },
         ...[
           'Avant chaque lancer, le joueur annonce « pair » ou « impair ».',
-          `Il lance ${PARITE_DARTS} fléchette par tour, sur un chiffre de 1 à 20.`,
+          `Il lance ${PARITE_DARTS} fléchettes par tour, sur un chiffre de 1 à 20, avec une annonce avant chacune.`,
           `Bonne prédiction : +${PARITE_CORRECT_POINTS} points. Mauvaise : ${signed(PARITE_WRONG_POINTS)} point.`,
           'Le Bull compte sa valeur : 50 est pair, 25 est impair. Une fléchette hors cible ne change rien.',
           `Le premier à ${state.target} points gagne.`,
@@ -417,7 +423,7 @@ function gameView() {
       'main',
       { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-28' },
       playerStrip(state.players, state.activeIndex, (other) => `${shown(other.score)}/${state.target}`, {
-        subFor: (other) => `Tour ${turnOf(other)}`,
+        subFor: (other) => `Tour ${pariteTurnOf(other)}`,
       }),
       statusPanel(player),
       throwPanel(),
@@ -458,16 +464,24 @@ function statusPanel(player) {
         el('p', { class: 'truncate text-xl font-bold text-ink-100' }, player.name),
         el(
           'div',
-          { class: 'mt-1.5 flex items-center gap-2' },
+          { class: 'mt-1.5 flex flex-wrap items-center gap-2' },
           el(
             'span',
             { class: 'rounded-full bg-ink-800 px-2 py-0.5 text-[0.6875rem] font-bold text-ink-400' },
-            `${PARITE_DARTS} fléchette par tour`,
+            `${countLabel(PARITE_DARTS, 'fléchette')} par tour`,
           ),
           el(
             'span',
             { class: 'text-xs font-semibold tabular-nums text-ink-400' },
-            `Tour ${turnOf(player)}`,
+            `Tour ${pariteTurnOf(player)}`,
+          ),
+          el(
+            'span',
+            {
+              class:
+                'rounded-full bg-dart-amber/10 px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums text-dart-amber',
+            },
+            `Fléchette ${pariteDartsInTurn(player) + 1}/${PARITE_DARTS}`,
           ),
         ),
       ),
@@ -568,8 +582,8 @@ function parityChoice(parity, selected) {
 
 /**
  * Le lancer du tour : la fléchette à venir, ou celle qui vient de tomber.
- * Une fléchette par tour, aussi le panneau rejoue-t-il le dernier lancer tant
- * que la parité suivante n'est pas annoncée.
+ * Le panneau rejoue le dernier lancer tant que la parité suivante n'est pas
+ * annoncée, et rappelle la place de la fléchette dans le tour.
  */
 function throwPanel() {
   const live = currentBet() !== null
@@ -584,7 +598,11 @@ function throwPanel() {
       el(
         'p',
         { class: 'label-xs' },
-        live || !entry ? 'Lancer en cours' : `Dernier lancer de ${entry.playerName}`,
+        live
+          ? `Fléchette ${pariteDartsInTurn(activePlayer()) + 1} sur ${PARITE_DARTS}`
+          : entry
+            ? `Dernier lancer de ${entry.playerName}`
+            : 'Lancer en cours',
       ),
       entry
         ? el(
@@ -760,13 +778,39 @@ function keypad() {
 }
 
 /**
+ * Sous-titre d'une touche : un tiret tant que rien n'est annoncé, puis ce
+ * qu'elle rapporte ou coûte (+2 ou −1) une fois le pari posé.
+ */
+function keyStake(parity) {
+  const bet = currentBet()
+  if (!bet) {
+    return { text: '—', className: 'text-ink-500' }
+  }
+
+  const stake = pariteStake(bet, parity)
+
+  return {
+    text: signed(stake),
+    className: stake > 0 ? 'text-dart-green' : 'text-dart-red',
+  }
+}
+
+/** La touche annonce son enjeu aux lecteurs d'écran, pas seulement à l'œil. */
+function stakeAria(parity) {
+  const bet = currentBet()
+  return bet ? `, ${signed(pariteStake(bet, parity))} points` : ''
+}
+
+/**
  * Touche d'un numéro, teintée par sa parité. La parité annoncée s'encercle
- * d'ambre : le tireur voit sa cible sans quitter le pavé.
+ * d'ambre : le tireur voit sa cible sans quitter le pavé, et l'enjeu (+2 ou
+ * −1) s'affiche sous le numéro.
  */
 function numberKey(number, locked) {
   const parity = pariteOfNumber(number)
   const style = PARITIES[parity]
   const announced = parity === currentBet()
+  const stake = keyStake(parity)
 
   return el(
     'button',
@@ -774,7 +818,7 @@ function numberKey(number, locked) {
       type: 'button',
       disabled: locked,
       dataset: { segment: String(number), parity },
-      'aria-label': `${number}, ${style.label.toLowerCase()}${
+      'aria-label': `${number}, ${style.label.toLowerCase()}${stakeAria(parity)}${
         announced ? ' — parité annoncée' : ''
       }`,
       class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
@@ -783,7 +827,7 @@ function numberKey(number, locked) {
       onClick: () => throwDart(sectorDart(number)),
     },
     el('span', { class: 'text-xl leading-none font-extrabold tabular-nums' }, number),
-    el('span', { class: 'text-[0.625rem] leading-none font-bold opacity-80' }, style.label.toLowerCase()),
+    el('span', { class: `text-[0.6875rem] leading-none font-bold ${stake.className}` }, stake.text),
   )
 }
 
@@ -792,6 +836,7 @@ function bullKey(value, locked) {
   const parity = pariteOfNumber(value)
   const style = PARITIES[parity]
   const announced = parity === currentBet()
+  const stake = keyStake(parity)
 
   return el(
     'button',
@@ -799,16 +844,16 @@ function bullKey(value, locked) {
       type: 'button',
       disabled: locked,
       dataset: { action: value === 50 ? 'bull50' : 'bull25' },
-      'aria-label': `${value === 50 ? 'Bull 50' : 'Bull extérieur 25'}, ${style.label.toLowerCase()}${
-        announced ? ' — parité annoncée' : ''
-      }`,
+      'aria-label': `${value === 50 ? 'Bull 50' : 'Bull extérieur 25'}, ${style.label.toLowerCase()}${stakeAria(
+        parity,
+      )}${announced ? ' — parité annoncée' : ''}`,
       class: `flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         style.key
       }${announced ? ' ring-2 ring-dart-amber' : ''}`,
       onClick: () => throwDart(bullDart(value)),
     },
     el('span', { class: 'text-sm leading-none font-bold' }, value === 50 ? 'Bull' : '25'),
-    el('span', { class: 'text-[0.625rem] leading-none font-bold opacity-80' }, style.label.toLowerCase()),
+    el('span', { class: `text-[0.6875rem] leading-none font-bold ${stake.className}` }, stake.text),
   )
 }
 
@@ -816,7 +861,9 @@ function padHint() {
   const bet = currentBet()
   if (!bet) return 'En attente de l’annonce : le pavé s’ouvre ensuite.'
 
-  return `Touchez le numéro atteint. Les cases ${PARITIES[bet].label.toLowerCase()}es sont cerclées d’ambre.`
+  return `Touchez le numéro atteint. Vert : +${PARITE_CORRECT_POINTS}, rouge : ${signed(
+    PARITE_WRONG_POINTS,
+  )}.`
 }
 
 /** Pastille d'une parité. */
@@ -838,10 +885,10 @@ function resultsView() {
   return resultView({
     eyebrow: `Premier à ${state.target} points`,
     headline: `${winner.name} gagne !`,
-    subtitle: `${plucks(winner.score)} · ${countLabel(winner.turns, 'tour')} · ${countLabel(
-      winner.throws.length,
-      'fléchette',
-    )}`,
+    subtitle: `${plucks(winner.score)} · ${countLabel(
+      pariteTurnsPlayed(winner),
+      'tour',
+    )} · ${countLabel(winner.throws.length, 'fléchette')}`,
     onRestart: rematch,
     children: [
       ...state.players.map((player, index) =>
@@ -849,7 +896,7 @@ function resultsView() {
           player.name,
           [
             ['Score final', shown(player.score)],
-            ['Tours joués', player.turns],
+            ['Tours joués', pariteTurnsPlayed(player)],
             ['Fléchettes lancées', player.throws.length],
             ['Prédictions justes', player.rights],
             ['Prédictions manquées', player.wrongs],
@@ -943,9 +990,14 @@ const numbersOf = (parity) => pariteNumbers(parity).slice().sort((a, b) => a - b
 
 function init() {
   const saved = load(KEY)
-  // Une partie d'un autre format n'a pas de pari en cours : elle n'est pas
-  // reprise, et la table repart de la configuration.
-  if (saved?.players?.length && !saved.finished && 'bet' in saved) {
+  // Une partie d'un autre format (une fléchette par tour) n'est pas reprise :
+  // la table repart de la configuration.
+  if (
+    saved?.players?.length &&
+    !saved.finished &&
+    'bet' in saved &&
+    saved.dartsPerTurn === PARITE_DARTS
+  ) {
     state = saved
     history = []
   }

@@ -266,14 +266,14 @@ npm run dev      # http://localhost:5173
 
 ### Pair ou Impair
 
-- **Une fléchette par tour**, et un pari avant chacune : le joueur annonce **pair** ou **impair**.
+- **Trois fléchettes par tour**, et un pari avant chacune : le joueur annonce **pair** ou **impair**.
 - **Bonne prédiction : +2 points. Mauvaise : −1 point.** Une fléchette hors cible ne change rien.
 - Le **Bull compte sa valeur** : le bullseye (50) est **pair**, le bull extérieur (25) est **impair**.
 - **L'anneau ne compte pas** : c'est le numéro touché qui donne sa parité — un double 20 reste un 20,
   donc pair. Le pavé n'a qu'un mode : le numéro atteint, et sa parité avec lui.
 - **Pavé teinté par parité** : les pairs en bleu, les impairs en violet, et les touches de la parité
-  annoncée cerclées d'ambre. Le pavé reste fermé tant que la parité de la fléchette suivante n'est
-  pas annoncée.
+  annoncée cerclées d'ambre. Une fois le pari posé, chaque touche affiche **+2** ou **−1** sous son
+  numéro. Le pavé reste fermé tant que la parité de la fléchette suivante n'est pas annoncée.
 - Premier à **10 points** (objectif réglable à 5, 10 ou 15). Détail fléchette par fléchette en fin
   de partie, prédictions justes et manquées comprises.
 
