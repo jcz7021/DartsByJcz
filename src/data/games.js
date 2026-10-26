@@ -230,10 +230,10 @@ export const GAMES = [
     name: 'Pair ou Impair',
     tagline: 'Misez sur la parité avant de lancer',
     description:
-      'Annoncez « pair » ou « impair » avant chaque lancer, puis lancez une fléchette sur un chiffre de 1 à 20. Bonne prédiction : +2 points. Mauvaise : −1 point. Le Bull compte sa valeur — 50 est pair, 25 impair — et une fléchette hors cible ne change rien. Premier à 10 points.',
+      'Annoncez « pair » ou « impair » avant chaque lancer, puis lancez trois fléchettes par tour sur un chiffre de 1 à 20. Bonne prédiction : +2 points. Mauvaise : −1 point. Le Bull compte sa valeur — 50 est pair, 25 impair — et une fléchette hors cible ne change rien. Premier à 10 points.',
     href: '/pairouimpair.html',
     players: '2 à 8 joueurs',
-    features: ['Une fléchette par tour', 'Bull pair ou impair', 'Course à 10 points'],
+    features: ['Trois fléchettes par tour', 'Enjeu affiché +2 / −1', 'Bull pair ou impair'],
     accent: 'parite',
     icon: 'parity',
     storageKey: 'game:pairouimpair',

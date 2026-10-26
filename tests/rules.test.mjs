@@ -184,10 +184,15 @@ import {
   oppositeNumber,
   palierLabel,
   palierOf,
+  pariteDartsInTurn,
   pariteLabel,
   pariteNumbers,
   pariteOfDart,
   pariteOfNumber,
+  pariteStake,
+  pariteTurnComplete,
+  pariteTurnOf,
+  pariteTurnsPlayed,
   pariteWon,
   ringColor,
   ringIndexOf,
@@ -2376,8 +2381,8 @@ describe('chaud & froid', () => {
 })
 
 describe('pair ou impair', () => {
-  it('se joue en une fléchette par tour, et vise 10 points', () => {
-    assert.equal(PARITE_DARTS, 1)
+  it('se joue en trois fléchettes par tour, et vise 10 points', () => {
+    assert.equal(PARITE_DARTS, 3)
     assert.equal(PARITE_TARGET, 10)
     assert.deepEqual(PARITE_TARGETS, [5, 10, 15])
     assert.equal(PARITE_CORRECT_POINTS, 2)
@@ -2437,6 +2442,46 @@ describe('pair ou impair', () => {
     assert.equal(gradePariteDart(bullDart(50), ODD).points, -1)
     assert.equal(gradePariteDart(bullDart(25), ODD).points, 2)
     assert.equal(gradePariteDart(bullDart(25), EVEN).points, -1)
+  })
+
+  it('affiche l’enjeu de chaque parité : +2 ou −1', () => {
+    assert.equal(pariteStake(EVEN, EVEN), PARITE_CORRECT_POINTS)
+    assert.equal(pariteStake(EVEN, ODD), PARITE_WRONG_POINTS)
+    assert.equal(pariteStake(ODD, ODD), PARITE_CORRECT_POINTS)
+    assert.equal(pariteStake(ODD, EVEN), PARITE_WRONG_POINTS)
+    assert.equal(pariteStake(null, EVEN), 0, 'sans annonce, rien n’est en jeu')
+    assert.equal(pariteStake('pair', EVEN), 0, 'une annonce inconnue ne compte pas')
+    assert.equal(pariteStake(EVEN, null), 0)
+  })
+
+  it('compte trois fléchettes par tour', () => {
+    const player = { throws: [] }
+    const lancer = (count) => {
+      for (let index = 0; index < count; index += 1) player.throws.push({})
+    }
+
+    assert.equal(pariteDartsInTurn(player), 0)
+    assert.equal(pariteTurnOf(player), 1)
+    assert.equal(pariteTurnsPlayed(player), 0)
+    assert.equal(pariteTurnComplete(player), false)
+
+    lancer(1)
+    assert.equal(pariteDartsInTurn(player), 1)
+    assert.equal(pariteTurnOf(player), 1)
+    assert.equal(pariteTurnsPlayed(player), 1)
+    assert.equal(pariteTurnComplete(player), false)
+
+    lancer(2)
+    assert.equal(pariteDartsInTurn(player), 0, 'trois fléchettes bouclent le tour')
+    assert.equal(pariteTurnOf(player), 2)
+    assert.equal(pariteTurnsPlayed(player), 1)
+    assert.equal(pariteTurnComplete(player), true)
+
+    lancer(2)
+    assert.equal(pariteDartsInTurn(player), 2)
+    assert.equal(pariteTurnOf(player), 2)
+    assert.equal(pariteTurnsPlayed(player), 2, 'un tour partiel compte comme joué')
+    assert.equal(pariteTurnComplete(player), false)
   })
 
   it('ne paie rien hors cible, ni sans annonce', () => {

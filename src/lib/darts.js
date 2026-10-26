@@ -1975,8 +1975,8 @@ export const chaudFroidWon = (player, target = CHAUD_FROID_TARGET) =>
 /* Pair ou Impair                                                      */
 /* ------------------------------------------------------------------ */
 
-/** Une fléchette par tour : l'annonce précède chaque lancer. */
-export const PARITE_DARTS = 1
+/** Trois fléchettes par tour : l'annonce précède chaque lancer. */
+export const PARITE_DARTS = 3
 
 /** Points à atteindre par défaut, et objectifs proposés au lancement. */
 export const PARITE_TARGET = 10
@@ -2001,6 +2001,17 @@ export const PARITE_LABELS = Object.freeze({
 })
 
 export const pariteLabel = (parity) => PARITE_LABELS[parity] ?? '—'
+
+/**
+ * Points qu'engage une parité face à l'annonce : +2 si c'est la parité
+ * annoncée, −1 sinon. Sans annonce valide, rien n'est en jeu.
+ */
+export const pariteStake = (bet, parity) =>
+  PARITE_CHOICES.includes(bet) && PARITE_CHOICES.includes(parity)
+    ? parity === bet
+      ? PARITE_CORRECT_POINTS
+      : PARITE_WRONG_POINTS
+    : 0
 
 /** Parité d'un numéro de la cible : pair ou impair, sans autre distinction. */
 export const pariteOfNumber = (number) => (Number(number) % 2 === 0 ? EVEN : ODD)
@@ -2051,6 +2062,21 @@ export function gradePariteDart(dart, bet) {
     points: correct ? PARITE_CORRECT_POINTS : PARITE_WRONG_POINTS,
   }
 }
+
+/** Fléchettes déjà lancées dans le tour en cours (de 0 à 2). */
+export const pariteDartsInTurn = (player) => (player?.throws?.length ?? 0) % PARITE_DARTS
+
+/** Numéro du tour en cours ou à venir, à partir de 1. */
+export const pariteTurnOf = (player) =>
+  Math.floor((player?.throws?.length ?? 0) / PARITE_DARTS) + 1
+
+/** Nombre de tours entamés, tour partiel compris. */
+export const pariteTurnsPlayed = (player) =>
+  Math.ceil((player?.throws?.length ?? 0) / PARITE_DARTS)
+
+/** Le tour est-il complet ? Faux tant qu'aucune fléchette n'est partie. */
+export const pariteTurnComplete = (player) =>
+  (player?.throws?.length ?? 0) > 0 && pariteDartsInTurn(player) === 0
 
 /** Un joueur a-t-il atteint l'objectif ? */
 export const pariteWon = (player, target = PARITE_TARGET) =>
