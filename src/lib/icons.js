@@ -46,6 +46,10 @@ const PATHS = {
   parity:
     'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 2v20' +
     'M7.5 8.5h.01M7.5 15.5h.01M16.5 8.5h.01M16.5 15.5h.01',
+  triad:
+    'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6' +
+    'M6.5 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6' +
+    'M17.5 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
 }
 
 export function icon(name, { size = 20, strokeWidth = 2, className = '' } = {}) {

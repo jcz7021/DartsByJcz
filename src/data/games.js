@@ -239,6 +239,20 @@ export const GAMES = [
     storageKey: 'game:pairouimpair',
     available: true,
   },
+  {
+    id: 'troiscouleurs',
+    name: 'Trois Couleurs',
+    tagline: 'Noir, blanc et bull : trois camps à valider',
+    description:
+      'Trois objectifs indépendants à cocher : 3 chiffres noirs différents, 3 chiffres blancs différents, puis le bull 2 fois. Un chiffre ne compte qu’une seule fois par couleur, et l’anneau ne change rien. Trois fléchettes par tour, le premier à tout valider gagne.',
+    href: '/troiscouleurs.html',
+    players: '2 à 8 joueurs',
+    features: ['3 objectifs indépendants', 'Chiffres tous différents', 'Trois fléchettes par tour'],
+    accent: 'troiscouleurs',
+    icon: 'triad',
+    storageKey: 'game:troiscouleurs',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
@@ -342,6 +356,14 @@ export const ACCENTS = {
     badge: 'bg-dart-violet/15 text-dart-violet',
     icon: 'text-dart-sky',
     glow: 'from-dart-violet/10',
+  },
+  // L'accent de Trois Couleurs reprend les trois camps du jeu : le crème de la
+  // cible, le noir des surfaces et le rouge du bull.
+  troiscouleurs: {
+    ring: 'hover:border-dart-cream/60',
+    badge: 'bg-dart-red/15 text-dart-red',
+    icon: 'text-dart-cream',
+    glow: 'from-dart-cream/10',
   },
 }
 

@@ -277,6 +277,22 @@ npm run dev      # http://localhost:5173
 - Premier à **10 points** (objectif réglable à 5, 10 ou 15). Détail fléchette par fléchette en fin
   de partie, prédictions justes et manquées comprises.
 
+### Trois Couleurs
+
+- **Trois camps à valider**, dans n'importe quel ordre : **3 chiffres noirs différents**,
+  **3 chiffres blancs différents** et **le bull 2 fois**.
+- Les couleurs sont celles de la cible réelle : portions noires
+  `20 18 13 10 2 3 7 8 14 12`, portions crème pour les autres. **L'anneau ne change rien** :
+  un double 20 reste un 20, donc un chiffre noir — et il ne compte qu'une fois.
+- Le **bull** se joue sur le centre : **25 ou 50**, mais il faut **deux fléchettes distinctes**
+  pour valider son objectif.
+- **Trois fléchettes par tour.** Les objectifs sont indépendants : un bull peut être marqué avant
+  les chiffres, et chaque camp garde sa progression d'une volée à l'autre.
+- **Les trois objectifs sous les yeux** : chaque camp affiche ses chiffres déjà cochés et ses bulls.
+  Le pavé cercle d'ambre les touches qui feraient encore avancer un objectif ; les numéros déjà
+  cochés s'annoncent « coché ».
+- Le premier à valider les trois objectifs gagne. Détail des trois camps en fin de partie.
+
 ## Structure
 
 ```
@@ -298,6 +314,7 @@ aimantcentral.html   Page de L'Aimant Central
 noiroublanc.html     Page de Noir ou Blanc
 chaudfroid.html      Page de Chaud & Froid
 pairouimpair.html    Page de Pair ou Impair
+troiscouleurs.html   Page de Trois Couleurs
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
@@ -321,13 +338,14 @@ src/
     noiroublanc.js   Moteur et vue de Noir ou Blanc
     chaudfroid.js    Moteur et vue de Chaud & Froid
     pairouimpair.js  Moteur et vue de Pair ou Impair
+    troiscouleurs.js Moteur et vue de Trois Couleurs
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
                      ondes de choc, réservoirs du Sablier, chaîne du Domino,
                      zones de L'Aimant Central, règles de Noir ou Blanc,
-                     températures de Chaud & Froid, parités de Pair ou Impair
-                     (testé)
+                     températures de Chaud & Froid, parités de Pair ou Impair,
+                     objectifs de Trois Couleurs (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage

@@ -2082,3 +2082,168 @@ export const pariteTurnComplete = (player) =>
 export const pariteWon = (player, target = PARITE_TARGET) =>
   (player?.score ?? 0) >= target
 
+/* ------------------------------------------------------------------ */
+/* Trois Couleurs                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Trois fléchettes par tour, comme au Grand Chelem. */
+export const TROIS_COULEURS_DARTS = 3
+
+/**
+ * Trois objectifs indépendants, chacun avec son compte à atteindre :
+ * 3 chiffres noirs différents, 3 chiffres blancs différents, 2 bulls.
+ */
+export const TROIS_COULEURS_GOALS = Object.freeze({
+  black: 3,
+  white: 3,
+  bull: 2,
+})
+
+export const TROIS_COULEURS_OBJECTIVES = [
+  {
+    id: 'black',
+    title: '3 chiffres noirs différents',
+    short: 'Noirs',
+    target: TROIS_COULEURS_GOALS.black,
+    hint: 'Secteurs noirs (20, 18, 13, 10, 2, 3, 7, 8, 14, 12)',
+  },
+  {
+    id: 'white',
+    title: '3 chiffres blancs différents',
+    short: 'Blancs',
+    target: TROIS_COULEURS_GOALS.white,
+    hint: 'Secteurs blancs (1, 4, 5, 6, 9, 11, 15, 16, 17, 19)',
+  },
+  {
+    id: 'bull',
+    title: 'Le bull 2 fois',
+    short: 'Bull',
+    target: TROIS_COULEURS_GOALS.bull,
+    hint: 'Centre de la cible, 25 ou 50 — deux fléchettes distinctes',
+  },
+]
+
+const TROIS_COULEURS_BY_ID = Object.fromEntries(
+  TROIS_COULEURS_OBJECTIVES.map((objective) => [objective.id, objective]),
+)
+
+/**
+ * Le camp d'une fléchette : noir, blanc ou bull. L'anneau ne change rien, un
+ * double 20 reste un chiffre noir. Une fléchette hors cible n'a pas de camp.
+ * @returns {'black'|'white'|'bull'|null}
+ */
+export function troisCouleursSlot(dart) {
+  if (!dart || dart.kind === 'miss') return null
+  if (dart.kind === 'bull') return 'bull'
+  if (dart.kind !== 'sector' || !SEGMENTS.includes(Number(dart.number))) return null
+  return segmentColor(dart.number) === BLACK ? 'black' : 'white'
+}
+
+/** Compte acquis sur un objectif : chiffres différents, ou bulls touchés. */
+export function troisCouleursProgress(player, id) {
+  if (id === 'black') return player?.blacks?.length ?? 0
+  if (id === 'white') return player?.whites?.length ?? 0
+  if (id === 'bull') return player?.bulls?.length ?? 0
+  return 0
+}
+
+/** L'objectif est-il validé ? */
+export function troisCouleursDone(player, id) {
+  const target = TROIS_COULEURS_GOALS[id]
+  return target !== undefined && troisCouleursProgress(player, id) >= target
+}
+
+/** Nombre d'objectifs validés (0 à 3). */
+export const troisCouleursObjectivesDone = (player) =>
+  TROIS_COULEURS_OBJECTIVES.filter((objective) => troisCouleursDone(player, objective.id)).length
+
+/** Le joueur a-t-il validé ses trois objectifs ? */
+export const hasWonTroisCouleurs = (player) =>
+  TROIS_COULEURS_OBJECTIVES.every((objective) => troisCouleursDone(player, objective.id))
+
+/** Les numéros déjà cochés d'une couleur. */
+const troisCouleursNumbers = (player, id) =>
+  id === 'black' ? (player?.blacks ?? []) : (player?.whites ?? [])
+
+/** Les bulls déjà touchés. */
+const troisCouleursBulls = (player) => player?.bulls ?? []
+
+/**
+ * L'objectif visé par une fléchette est-il encore ouvert, et cette touche
+ * ferait-elle avancer le compte ? Un chiffre déjà coché ne fait rien.
+ */
+export function troisCouleursLeads(player, dart) {
+  if (hasWonTroisCouleurs(player)) return false
+
+  const slot = troisCouleursSlot(dart)
+  if (slot === null) return false
+  if (slot === 'bull') return troisCouleursBulls(player).length < TROIS_COULEURS_GOALS.bull
+
+  const numbers = troisCouleursNumbers(player, slot)
+  return numbers.length < TROIS_COULEURS_GOALS[slot] && !numbers.includes(Number(dart.number))
+}
+
+/** L'objectif d'un camp, pour l'affichage. */
+export const troisCouleursObjective = (id) => TROIS_COULEURS_BY_ID[id] ?? null
+
+/**
+ * Applique une fléchette à un joueur dans Trois Couleurs.
+ *
+ * Chaque camp garde sa progression d'un tour à l'autre. Un chiffre ne compte
+ * qu'une fois par couleur, quel que soit l'anneau ; un bull compte à chaque
+ * fléchette, mais deux bulls suffisent. Les trois objectifs peuvent être
+ * validés dans n'importe quel ordre.
+ *
+ * @param {object} player joueur avec `blacks`, `whites` et `bulls`
+ * @param {object} dart la fléchette lancée
+ * @returns {{dart:object, slot:string|null, number:number|null, hit:boolean,
+ *            duplicate:boolean, status:string, completed:object|null,
+ *            progress:{black:number, white:number, bull:number}, won:boolean}}
+ */
+export function applyTroisCouleursDart(player, dart) {
+  if (!Array.isArray(player.blacks)) player.blacks = []
+  if (!Array.isArray(player.whites)) player.whites = []
+  if (!Array.isArray(player.bulls)) player.bulls = []
+
+  const slot = troisCouleursSlot(dart)
+  const number = slot === 'bull' ? dart.value : slot ? Number(dart.number) : null
+
+  const result = (status, extra = {}) => ({
+    dart,
+    slot,
+    number,
+    hit: status === 'marked',
+    duplicate: status === 'duplicate',
+    status,
+    completed: null,
+    progress: {
+      black: player.blacks.length,
+      white: player.whites.length,
+      bull: player.bulls.length,
+    },
+    won: hasWonTroisCouleurs(player),
+    ...extra,
+  })
+
+  if (hasWonTroisCouleurs(player)) return result('won')
+  if (slot === null) return result('miss')
+
+  if (slot === 'bull') {
+    if (player.bulls.length >= TROIS_COULEURS_GOALS.bull) return result('full')
+
+    player.bulls.push(dart.value)
+    const completed =
+      player.bulls.length >= TROIS_COULEURS_GOALS.bull ? TROIS_COULEURS_BY_ID.bull : null
+    return result('marked', { completed })
+  }
+
+  const numbers = slot === 'black' ? player.blacks : player.whites
+  if (numbers.includes(number)) return result('duplicate')
+  if (numbers.length >= TROIS_COULEURS_GOALS[slot]) return result('full')
+
+  numbers.push(number)
+  const completed =
+    numbers.length >= TROIS_COULEURS_GOALS[slot] ? TROIS_COULEURS_BY_ID[slot] : null
+  return result('marked', { completed })
+}
+

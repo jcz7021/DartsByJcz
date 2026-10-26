@@ -9,8 +9,8 @@
  * du Caméléon, les quatre couleurs du plateau de la Roulette-Couleur, les
  * serrures du Coffre-Fort, les feuilles de l'Arc-en-Ciel, les réservoirs du
  * Sablier Rouge & Vert, la chaîne du Domino des Couleurs, les paris de Noir ou
- * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair et
- * le filtre du catalogue.
+ * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair, les
+ * objectifs de Trois Couleurs et le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -94,6 +94,9 @@ import {
   SEGMENTS,
   TERRITORIES,
   TERRITORY_GOAL,
+  TROIS_COULEURS_DARTS,
+  TROIS_COULEURS_GOALS,
+  TROIS_COULEURS_OBJECTIVES,
   aimantDart,
   aimantDartLabel,
   aimantPoints,
@@ -104,6 +107,7 @@ import {
   applyGrandChelemDart,
   applyHalveRound,
   applySablierDart,
+  applyTroisCouleursDart,
   arcCollect,
   arcCount,
   arcFull,
@@ -164,6 +168,7 @@ import {
   hasClosedAll,
   hasConqueredAll,
   hasWonGrandChelem,
+  hasWonTroisCouleurs,
   inPalier,
   isHalveTarget,
   lockLabel,
@@ -214,6 +219,12 @@ import {
   territoryOf,
   territoryPoints,
   territoryRemaining,
+  troisCouleursDone,
+  troisCouleursLeads,
+  troisCouleursObjective,
+  troisCouleursObjectivesDone,
+  troisCouleursProgress,
+  troisCouleursSlot,
   typedTarget,
   zoneLock,
 } from '../src/lib/darts.js'
@@ -2514,5 +2525,221 @@ describe('pair ou impair', () => {
     assert.equal(pariteWon({ score: 10 }, 15), false)
     assert.equal(pariteWon({ score: -1 }), false)
     assert.equal(pariteWon({}), false)
+  })
+})
+
+describe('trois couleurs', () => {
+  const S20 = () => sectorDart(20)
+  const D20 = () => sectorDart(20, 2)
+  const T20 = () => sectorDart(20, 3)
+  const S1 = () => sectorDart(1)
+  const D16 = () => sectorDart(16, 2)
+  const S19 = () => sectorDart(19)
+  const B25 = () => bullDart(25)
+  const B50 = () => bullDart(50)
+  const miss = () => missDart()
+  const player = () => ({ name: 'Alice', blacks: [], whites: [], bulls: [] })
+
+  it('se joue en trois fléchettes et fixe les trois objectifs', () => {
+    assert.equal(TROIS_COULEURS_DARTS, 3)
+    assert.deepEqual(TROIS_COULEURS_GOALS, { black: 3, white: 3, bull: 2 })
+    assert.deepEqual(
+      TROIS_COULEURS_OBJECTIVES.map((objective) => objective.id),
+      ['black', 'white', 'bull'],
+    )
+    assert.deepEqual(
+      TROIS_COULEURS_OBJECTIVES.map((objective) => objective.target),
+      [3, 3, 2],
+    )
+    assert.equal(troisCouleursObjective('bull'), TROIS_COULEURS_OBJECTIVES[2])
+    assert.equal(troisCouleursObjective('inconnu'), null)
+  })
+
+  it('range chaque fléchette dans son camp, quel que soit l’anneau', () => {
+    assert.equal(troisCouleursSlot(S20()), 'black')
+    assert.equal(troisCouleursSlot(D20()), 'black')
+    assert.equal(troisCouleursSlot(T20()), 'black')
+    assert.equal(troisCouleursSlot(sectorDart(18)), 'black')
+
+    assert.equal(troisCouleursSlot(S1()), 'white')
+    assert.equal(troisCouleursSlot(D16()), 'white')
+    assert.equal(troisCouleursSlot(sectorDart(19, 3)), 'white')
+
+    assert.equal(troisCouleursSlot(B25()), 'bull')
+    assert.equal(troisCouleursSlot(B50()), 'bull')
+
+    assert.equal(troisCouleursSlot(miss()), null)
+    assert.equal(troisCouleursSlot(undefined), null)
+  })
+
+  it('compte trois chiffres différents par couleur', () => {
+    const alice = player()
+
+    let res = applyTroisCouleursDart(alice, S20())
+    assert.equal(res.status, 'marked')
+    assert.equal(res.hit, true)
+    assert.equal(res.slot, 'black')
+    assert.equal(res.number, 20)
+    assert.equal(res.progress.black, 1)
+    assert.equal(res.progress.white, 0)
+    assert.equal(res.progress.bull, 0)
+
+    // Un double 20 est toujours le 20 : déjà coché.
+    res = applyTroisCouleursDart(alice, D20())
+    assert.equal(res.status, 'duplicate')
+    assert.equal(res.duplicate, true)
+    assert.equal(res.hit, false)
+    assert.equal(res.progress.black, 1)
+    assert.deepEqual(alice.blacks, [20])
+
+    res = applyTroisCouleursDart(alice, T20())
+    assert.equal(res.status, 'duplicate')
+    assert.deepEqual(alice.blacks, [20])
+
+    res = applyTroisCouleursDart(alice, sectorDart(18))
+    assert.equal(res.status, 'marked')
+    assert.equal(res.progress.black, 2)
+    assert.equal(res.completed, null)
+
+    res = applyTroisCouleursDart(alice, sectorDart(13))
+    assert.equal(res.status, 'marked')
+    assert.equal(res.progress.black, 3)
+    assert.equal(res.completed.id, 'black')
+    assert.equal(res.won, false, 'les blancs et le bull restent à valider')
+    assert.equal(troisCouleursDone(alice, 'black'), true)
+    assert.equal(troisCouleursObjectivesDone(alice), 1)
+
+    // Une quatrième touche noire ne fait pas déborder l'objectif.
+    res = applyTroisCouleursDart(alice, sectorDart(10))
+    assert.equal(res.status, 'full')
+    assert.equal(res.hit, false)
+    assert.equal(res.progress.black, 3)
+    assert.deepEqual(alice.blacks, [20, 18, 13])
+  })
+
+  it('demande deux fléchettes distinctes pour le bull', () => {
+    const alice = player()
+
+    let res = applyTroisCouleursDart(alice, B25())
+    assert.equal(res.status, 'marked')
+    assert.equal(res.slot, 'bull')
+    assert.equal(res.number, 25)
+    assert.equal(res.progress.bull, 1)
+    assert.equal(res.completed, null)
+
+    res = applyTroisCouleursDart(alice, B50())
+    assert.equal(res.status, 'marked')
+    assert.equal(res.number, 50)
+    assert.equal(res.progress.bull, 2)
+    assert.equal(res.completed.id, 'bull')
+    assert.deepEqual(alice.bulls, [25, 50])
+
+    // Un troisième bull ne compte plus.
+    res = applyTroisCouleursDart(alice, B25())
+    assert.equal(res.status, 'full')
+    assert.equal(res.progress.bull, 2)
+    assert.deepEqual(alice.bulls, [25, 50])
+  })
+
+  it('valide les trois objectifs dans n’importe quel ordre et gagne', () => {
+    const alice = player()
+
+    // Le bull d'abord, puis les blancs, puis les noirs.
+    applyTroisCouleursDart(alice, B25())
+    applyTroisCouleursDart(alice, B50())
+
+    applyTroisCouleursDart(alice, S1())
+    applyTroisCouleursDart(alice, D16())
+    let res = applyTroisCouleursDart(alice, S19())
+    assert.equal(res.completed.id, 'white')
+    assert.equal(res.won, false)
+    assert.equal(troisCouleursObjectivesDone(alice), 2)
+
+    applyTroisCouleursDart(alice, S20())
+    applyTroisCouleursDart(alice, sectorDart(18))
+    res = applyTroisCouleursDart(alice, sectorDart(13))
+    assert.equal(res.completed.id, 'black')
+    assert.equal(res.won, true)
+    assert.equal(hasWonTroisCouleurs(alice), true)
+    assert.equal(troisCouleursObjectivesDone(alice), 3)
+
+    // Une fois les trois camps validés, plus rien ne bouge.
+    res = applyTroisCouleursDart(alice, sectorDart(10))
+    assert.equal(res.status, 'won')
+    assert.equal(res.hit, false)
+    assert.equal(alice.blacks.length, 3)
+  })
+
+  it('ne gagne pas tant qu’un camp manque', () => {
+    const alice = player()
+    for (const dart of [S20(), sectorDart(18), sectorDart(13), S1(), D16(), S19(), B25()]) {
+      applyTroisCouleursDart(alice, dart)
+    }
+
+    assert.equal(troisCouleursDone(alice, 'black'), true)
+    assert.equal(troisCouleursDone(alice, 'white'), true)
+    assert.equal(troisCouleursDone(alice, 'bull'), false)
+    assert.equal(hasWonTroisCouleurs(alice), false)
+    assert.equal(troisCouleursObjectivesDone(alice), 2)
+  })
+
+  it('ignore une fléchette hors cible', () => {
+    const alice = player()
+    const res = applyTroisCouleursDart(alice, miss())
+
+    assert.equal(res.status, 'miss')
+    assert.equal(res.slot, null)
+    assert.equal(res.number, null)
+    assert.equal(res.hit, false)
+    assert.deepEqual(res.progress, { black: 0, white: 0, bull: 0 })
+    assert.equal(res.won, false)
+    assert.deepEqual(alice.blacks, [])
+    assert.deepEqual(alice.whites, [])
+    assert.deepEqual(alice.bulls, [])
+  })
+
+  it('indique les touches qui font encore avancer un objectif', () => {
+    const alice = player()
+
+    assert.equal(troisCouleursLeads(alice, S20()), true)
+    assert.equal(troisCouleursLeads(alice, S1()), true)
+    assert.equal(troisCouleursLeads(alice, B25()), true)
+    assert.equal(troisCouleursLeads(alice, miss()), false)
+
+    applyTroisCouleursDart(alice, S20())
+    assert.equal(troisCouleursLeads(alice, D20()), false, 'un 20 déjà coché ne fait rien')
+    assert.equal(troisCouleursLeads(alice, sectorDart(18)), true)
+
+    alice.blacks = [20, 18, 13]
+    assert.equal(troisCouleursLeads(alice, sectorDart(10)), false)
+    assert.equal(troisCouleursLeads(alice, S1()), true, 'les blancs restent ouverts')
+
+    alice.bulls = [25]
+    assert.equal(troisCouleursLeads(alice, B50()), true)
+    alice.bulls = [25, 50]
+    assert.equal(troisCouleursLeads(alice, B25()), false)
+
+    const done = { blacks: [20, 18, 13], whites: [1, 16, 19], bulls: [25, 50] }
+    assert.equal(troisCouleursLeads(done, sectorDart(10)), false)
+  })
+
+  it('initialise les comptes d’un joueur vierge', () => {
+    const alice = {}
+
+    assert.equal(troisCouleursProgress(alice, 'black'), 0)
+    assert.equal(troisCouleursProgress(alice, 'white'), 0)
+    assert.equal(troisCouleursProgress(alice, 'bull'), 0)
+    assert.equal(troisCouleursProgress(alice, 'inconnu'), 0)
+    assert.equal(troisCouleursDone(alice, 'black'), false)
+    assert.equal(troisCouleursDone(alice, 'inconnu'), false)
+    assert.equal(hasWonTroisCouleurs(alice), false)
+
+    applyTroisCouleursDart(alice, S20())
+    applyTroisCouleursDart(alice, S1())
+    applyTroisCouleursDart(alice, B25())
+
+    assert.deepEqual(alice.blacks, [20])
+    assert.deepEqual(alice.whites, [1])
+    assert.deepEqual(alice.bulls, [25])
   })
 })
