@@ -9,7 +9,8 @@
  * du Caméléon, les quatre couleurs du plateau de la Roulette-Couleur, les
  * serrures du Coffre-Fort, les feuilles de l'Arc-en-Ciel, les réservoirs du
  * Sablier Rouge & Vert, la chaîne du Domino des Couleurs, les paris de Noir ou
- * Blanc, les températures de Chaud & Froid et le filtre du catalogue.
+ * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair et
+ * le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -43,6 +44,7 @@ import {
   DOMINO_ROUNDS,
   DOMINO_TOUR_POINTS,
   DOMINO_TRANSITION_POINTS,
+  EVEN,
   GRAND_CHELEM_DARTS,
   GRAND_CHELEM_OBJECTIVES,
   CRICKET_TARGETS,
@@ -64,6 +66,7 @@ import {
   NOIR_BLANC_PENALTY,
   NOIR_BLANC_TARGET,
   NOIR_BLANC_TARGETS,
+  ODD,
   ONDE_DARTS,
   ONDE_MULTIPLIER,
   ONDE_TARGET,
@@ -74,6 +77,12 @@ import {
   PALIER_NEAR_POINTS,
   PALIER_NEAR_TOLERANCE,
   PALIER_ROUNDS,
+  PARITE_CHOICES,
+  PARITE_CORRECT_POINTS,
+  PARITE_DARTS,
+  PARITE_TARGET,
+  PARITE_TARGETS,
+  PARITE_WRONG_POINTS,
   RED,
   RING_ORDER,
   ROULETTE_COLORS,
@@ -139,6 +148,7 @@ import {
   gradeNoirBlancDart,
   gradeOndeVolley,
   gradePalier,
+  gradePariteDart,
   gradeRouletteDart,
   gradeRouletteVolley,
   grandChelemLeads,
@@ -174,6 +184,11 @@ import {
   oppositeNumber,
   palierLabel,
   palierOf,
+  pariteLabel,
+  pariteNumbers,
+  pariteOfDart,
+  pariteOfNumber,
+  pariteWon,
   ringColor,
   ringIndexOf,
   ringStep,
@@ -1112,6 +1127,8 @@ describe('le filtre du catalogue', () => {
     assert.ok(hrefs('bullseye').includes('/conquete.html'), 'un mot de la description')
     assert.deepEqual(hrefs('chaud'), ['/chaudfroid.html'])
     assert.deepEqual(hrefs('froid'), ['/chaudfroid.html'], 'sans accent ni esperluette')
+    assert.deepEqual(hrefs('pair'), ['/pairouimpair.html'])
+    assert.deepEqual(hrefs('impair'), ['/pairouimpair.html'])
     assert.deepEqual(hrefs('zzz'), [])
   })
 
@@ -2355,5 +2372,102 @@ describe('chaud & froid', () => {
     assert.equal(chaudFroidWon({ points: 15 }, 20), false)
     assert.equal(chaudFroidWon({ points: -3 }), false, 'un score négatif ne gagne pas')
     assert.equal(chaudFroidWon({}), false)
+  })
+})
+
+describe('pair ou impair', () => {
+  it('se joue en une fléchette par tour, et vise 10 points', () => {
+    assert.equal(PARITE_DARTS, 1)
+    assert.equal(PARITE_TARGET, 10)
+    assert.deepEqual(PARITE_TARGETS, [5, 10, 15])
+    assert.equal(PARITE_CORRECT_POINTS, 2)
+    assert.equal(PARITE_WRONG_POINTS, -1)
+    assert.deepEqual(PARITE_CHOICES, [EVEN, ODD])
+  })
+
+  it('lit la parité d’un numéro et du centre', () => {
+    assert.equal(pariteOfNumber(2), EVEN)
+    assert.equal(pariteOfNumber(20), EVEN)
+    assert.equal(pariteOfNumber(1), ODD)
+    assert.equal(pariteOfNumber(19), ODD)
+
+    assert.equal(pariteOfDart(sectorDart(20)), EVEN)
+    assert.equal(pariteOfDart(sectorDart(19)), ODD)
+    assert.equal(pariteOfDart(sectorDart(20, 3)), EVEN, 'un triple 20 reste pair')
+    assert.equal(pariteOfDart(sectorDart(19, 2)), ODD, 'un double 19 reste impair')
+    assert.equal(pariteOfDart(bullDart(50)), EVEN, 'le bullseye 50 est pair')
+    assert.equal(pariteOfDart(bullDart(25)), ODD, 'le bull extérieur 25 est impair')
+    assert.equal(pariteOfDart(missDart()), null)
+    assert.equal(pariteOfDart(undefined), null)
+  })
+
+  it('partage les vingt numéros de la cible entre les deux parités', () => {
+    const pairs = pariteNumbers(EVEN)
+    const impairs = pariteNumbers(ODD)
+
+    assert.equal(pairs.length, 10)
+    assert.equal(impairs.length, 10)
+    assert.deepEqual([...pairs].sort((a, b) => a - b), [2, 4, 6, 8, 10, 12, 14, 16, 18, 20])
+    assert.deepEqual([...impairs].sort((a, b) => a - b), [1, 3, 5, 7, 9, 11, 13, 15, 17, 19])
+    assert.deepEqual(
+      [...pairs, ...impairs].sort((a, b) => a - b),
+      Array.from({ length: 20 }, (_, index) => index + 1),
+      'les deux parités se partagent les vingt numéros',
+    )
+  })
+
+  it('paie la bonne prédiction et coûte la mauvaise', () => {
+    assert.deepEqual(gradePariteDart(sectorDart(20), EVEN), {
+      dart: sectorDart(20),
+      parity: EVEN,
+      bet: EVEN,
+      correct: true,
+      kind: 'right',
+      points: PARITE_CORRECT_POINTS,
+    })
+
+    const ratee = gradePariteDart(sectorDart(20), ODD)
+    assert.equal(ratee.kind, 'wrong')
+    assert.equal(ratee.correct, false)
+    assert.equal(ratee.points, PARITE_WRONG_POINTS)
+
+    assert.equal(gradePariteDart(sectorDart(19), ODD).points, 2)
+    assert.equal(gradePariteDart(sectorDart(19), EVEN).points, -1)
+    assert.equal(gradePariteDart(bullDart(50), EVEN).points, 2)
+    assert.equal(gradePariteDart(bullDart(50), ODD).points, -1)
+    assert.equal(gradePariteDart(bullDart(25), ODD).points, 2)
+    assert.equal(gradePariteDart(bullDart(25), EVEN).points, -1)
+  })
+
+  it('ne paie rien hors cible, ni sans annonce', () => {
+    for (const bet of PARITE_CHOICES) {
+      const ratee = gradePariteDart(missDart(), bet)
+      assert.equal(ratee.kind, 'none')
+      assert.equal(ratee.points, 0)
+      assert.equal(ratee.parity, null)
+    }
+
+    for (const dart of [sectorDart(20), bullDart(50), missDart()]) {
+      const sansAnnonce = gradePariteDart(dart, null)
+      assert.equal(sansAnnonce.kind, 'none')
+      assert.equal(sansAnnonce.points, 0)
+    }
+
+    assert.equal(gradePariteDart(sectorDart(20), 'pair').points, 0, 'une annonce inconnue ne compte pas')
+  })
+
+  it('nomme les deux parités', () => {
+    assert.equal(pariteLabel(EVEN), 'Pair')
+    assert.equal(pariteLabel(ODD), 'Impair')
+    assert.equal(pariteLabel(null), '—')
+  })
+
+  it('gagne à l’objectif, et pas avant', () => {
+    assert.equal(pariteWon({ score: 9 }), false)
+    assert.equal(pariteWon({ score: 10 }), true)
+    assert.equal(pariteWon({ score: 12 }), true)
+    assert.equal(pariteWon({ score: 10 }, 15), false)
+    assert.equal(pariteWon({ score: -1 }), false)
+    assert.equal(pariteWon({}), false)
   })
 })

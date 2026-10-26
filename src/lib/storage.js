@@ -20,6 +20,7 @@ export const STORAGE_KEYS = {
   aimantCentral: 'game:aimantcentral',
   noirOuBlanc: 'game:noiroublanc',
   chaudFroid: 'game:chaudfroid',
+  pairOuImpair: 'game:pairouimpair',
   halveVariants: 'game:halveit:variantes',
 }
 

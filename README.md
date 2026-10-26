@@ -264,6 +264,19 @@ npm run dev      # http://localhost:5173
 - Premier à **15 points** gagne. Détail fléchette par fléchette en fin de partie, Bulls chauds,
   numéros tièdes, numéros froids et jets hors cible compris.
 
+### Pair ou Impair
+
+- **Une fléchette par tour**, et un pari avant chacune : le joueur annonce **pair** ou **impair**.
+- **Bonne prédiction : +2 points. Mauvaise : −1 point.** Une fléchette hors cible ne change rien.
+- Le **Bull compte sa valeur** : le bullseye (50) est **pair**, le bull extérieur (25) est **impair**.
+- **L'anneau ne compte pas** : c'est le numéro touché qui donne sa parité — un double 20 reste un 20,
+  donc pair. Le pavé n'a qu'un mode : le numéro atteint, et sa parité avec lui.
+- **Pavé teinté par parité** : les pairs en bleu, les impairs en violet, et les touches de la parité
+  annoncée cerclées d'ambre. Le pavé reste fermé tant que la parité de la fléchette suivante n'est
+  pas annoncée.
+- Premier à **10 points** (objectif réglable à 5, 10 ou 15). Détail fléchette par fléchette en fin
+  de partie, prédictions justes et manquées comprises.
+
 ## Structure
 
 ```
@@ -284,6 +297,7 @@ grandchelem.html     Page du Grand Chelem
 aimantcentral.html   Page de L'Aimant Central
 noiroublanc.html     Page de Noir ou Blanc
 chaudfroid.html      Page de Chaud & Froid
+pairouimpair.html    Page de Pair ou Impair
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
@@ -306,12 +320,14 @@ src/
     aimantcentral.js Moteur et vue de L'Aimant Central
     noiroublanc.js   Moteur et vue de Noir ou Blanc
     chaudfroid.js    Moteur et vue de Chaud & Froid
+    pairouimpair.js  Moteur et vue de Pair ou Impair
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
                      ondes de choc, réservoirs du Sablier, chaîne du Domino,
                      zones de L'Aimant Central, règles de Noir ou Blanc,
-                     températures de Chaud & Froid (testé)
+                     températures de Chaud & Froid, parités de Pair ou Impair
+                     (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage

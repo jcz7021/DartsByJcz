@@ -31,6 +31,7 @@ export default defineConfig({
         aimantCentral: resolve(root, 'aimantcentral.html'),
         noirOuBlanc: resolve(root, 'noiroublanc.html'),
         chaudFroid: resolve(root, 'chaudfroid.html'),
+        pairOuImpair: resolve(root, 'pairouimpair.html'),
       },
     },
   },

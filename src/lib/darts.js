@@ -1971,3 +1971,88 @@ export function gradeChaudFroidVolley(darts = []) {
 export const chaudFroidWon = (player, target = CHAUD_FROID_TARGET) =>
   (player?.points ?? 0) >= target
 
+/* ------------------------------------------------------------------ */
+/* Pair ou Impair                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Une fléchette par tour : l'annonce précède chaque lancer. */
+export const PARITE_DARTS = 1
+
+/** Points à atteindre par défaut, et objectifs proposés au lancement. */
+export const PARITE_TARGET = 10
+export const PARITE_TARGETS = [5, 10, 15]
+
+/**
+ * Barème. La parité annoncée tenue paie deux points, la parité manquée en
+ * coûte un. Une fléchette hors cible ne fait rien.
+ */
+export const PARITE_CORRECT_POINTS = 2
+export const PARITE_WRONG_POINTS = -1
+
+/** Les deux parités, dans l'ordre où le jeu les présente. */
+export const EVEN = 'even'
+export const ODD = 'odd'
+export const PARITE_CHOICES = [EVEN, ODD]
+
+/** Libellés des deux parités. */
+export const PARITE_LABELS = Object.freeze({
+  [EVEN]: 'Pair',
+  [ODD]: 'Impair',
+})
+
+export const pariteLabel = (parity) => PARITE_LABELS[parity] ?? '—'
+
+/** Parité d'un numéro de la cible : pair ou impair, sans autre distinction. */
+export const pariteOfNumber = (number) => (Number(number) % 2 === 0 ? EVEN : ODD)
+
+/** Les dix numéros d'une parité, dans l'ordre du pavé (20 → 1). */
+export const pariteNumbers = (parity) =>
+  SEGMENTS.filter((number) => pariteOfNumber(number) === parity)
+
+/**
+ * Parité d'une fléchette. Les secteurs comptent leur numéro, quel que soit
+ * l'anneau — un double 20 reste un 20, donc pair. Le centre suit sa valeur :
+ * le bullseye (50) est pair, le bull extérieur (25) impair. Une fléchette hors
+ * cible n'a pas de parité : elle ne peut ni gagner ni coûter.
+ * @returns {'even'|'odd'|null}
+ */
+export function pariteOfDart(dart) {
+  if (!dart || dart.kind === 'miss') return null
+  if (dart.kind === 'bull') return pariteOfNumber(dart.value)
+  if (dart.kind !== 'sector' || !SEGMENTS.includes(Number(dart.number))) return null
+  return pariteOfNumber(dart.number)
+}
+
+/**
+ * Juge une fléchette face à l'annonce du lancer.
+ *
+ * `right` : la parité annoncée est tenue, +2. `wrong` : l'autre parité, −1.
+ * `none` : hors cible, ou pas d'annonce — rien n'est en jeu.
+ *
+ * @returns {{dart:object, parity:string|null, bet:string|null, correct:boolean,
+ *            kind:'right'|'wrong'|'none', points:number}}
+ */
+export function gradePariteDart(dart, bet) {
+  const parity = pariteOfDart(dart)
+  const announced = PARITE_CHOICES.includes(bet) ? bet : null
+
+  if (announced === null || parity === null) {
+    return { dart, parity, bet: announced, correct: false, kind: 'none', points: 0 }
+  }
+
+  const correct = parity === announced
+
+  return {
+    dart,
+    parity,
+    bet: announced,
+    correct,
+    kind: correct ? 'right' : 'wrong',
+    points: correct ? PARITE_CORRECT_POINTS : PARITE_WRONG_POINTS,
+  }
+}
+
+/** Un joueur a-t-il atteint l'objectif ? */
+export const pariteWon = (player, target = PARITE_TARGET) =>
+  (player?.score ?? 0) >= target
+

@@ -225,6 +225,20 @@ export const GAMES = [
     storageKey: 'game:chaudfroid',
     available: true,
   },
+  {
+    id: 'pairouimpair',
+    name: 'Pair ou Impair',
+    tagline: 'Misez sur la parité avant de lancer',
+    description:
+      'Annoncez « pair » ou « impair » avant chaque lancer, puis lancez une fléchette sur un chiffre de 1 à 20. Bonne prédiction : +2 points. Mauvaise : −1 point. Le Bull compte sa valeur — 50 est pair, 25 impair — et une fléchette hors cible ne change rien. Premier à 10 points.',
+    href: '/pairouimpair.html',
+    players: '2 à 8 joueurs',
+    features: ['Une fléchette par tour', 'Bull pair ou impair', 'Course à 10 points'],
+    accent: 'parite',
+    icon: 'parity',
+    storageKey: 'game:pairouimpair',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
@@ -320,6 +334,14 @@ export const ACCENTS = {
     badge: 'bg-dart-red/15 text-dart-red',
     icon: 'text-dart-orange',
     glow: 'from-dart-red/10',
+  },
+  // L'accent de Pair ou Impair reprend les deux parités du pavé : le bleu des
+  // pairs et le violet des impairs.
+  parite: {
+    ring: 'hover:border-dart-sky/60',
+    badge: 'bg-dart-violet/15 text-dart-violet',
+    icon: 'text-dart-sky',
+    glow: 'from-dart-violet/10',
   },
 }
 
