@@ -8,14 +8,17 @@
  * quartiers, le verdict des paliers du Juste Palier, les couleurs de la cible
  * du Caméléon, les quatre couleurs du plateau de la Roulette-Couleur, les
  * serrures du Coffre-Fort, les feuilles de l'Arc-en-Ciel, les réservoirs du
- * Sablier Rouge & Vert, la chaîne du Domino des Couleurs et le filtre du
- * catalogue.
+ * Sablier Rouge & Vert, la chaîne du Domino des Couleurs, les paris de Noir ou
+ * Blanc, les températures de Chaud & Froid et le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  AIMANT_DARTS,
+  AIMANT_POINTS,
+  AIMANT_TARGET,
   ANY_ORDER,
   ARC_COLORS,
   ARC_DARTS,
@@ -27,6 +30,11 @@ import {
   CAMELEON_JOKER_POINTS,
   CAMELEON_POSITION_POINTS,
   CAMELEON_SEQUENCE_BONUS,
+  CHAUD_FROID_DARTS,
+  CHAUD_FROID_POINTS,
+  CHAUD_FROID_TARGET,
+  CHAUD_FROID_WARM_MAX,
+  CHAUD_FROID_ZONE_LABELS,
   COFFRE_DARTS,
   COFFRE_LOCKS_MAX,
   COFFRE_LOCKS_MIN,
@@ -49,6 +57,13 @@ import {
   HALVE_TARGETS,
   HALVE_TYPED_MAX,
   IN_ORDER,
+  NOIR_BLANC_COLOR_POINTS,
+  NOIR_BLANC_COLORS,
+  NOIR_BLANC_DARTS,
+  NOIR_BLANC_NUMBER_POINTS,
+  NOIR_BLANC_PENALTY,
+  NOIR_BLANC_TARGET,
+  NOIR_BLANC_TARGETS,
   ONDE_DARTS,
   ONDE_MULTIPLIER,
   ONDE_TARGET,
@@ -67,8 +82,13 @@ import {
   SABLIER_DARTS,
   SABLIER_GOAL,
   SABLIER_START,
+  SEGMENTS,
   TERRITORIES,
   TERRITORY_GOAL,
+  aimantDart,
+  aimantDartLabel,
+  aimantPoints,
+  aimantZone,
   anyRingTarget,
   applyCricketDart,
   applyCutThroatDart,
@@ -89,6 +109,10 @@ import {
   cameleonSequence,
   captureTerritory,
   challengeTarget,
+  chaudFroidDartLabel,
+  chaudFroidPoints,
+  chaudFroidWon,
+  chaudFroidZone,
   checkout,
   cleanTarget,
   colorLabel,
@@ -106,9 +130,13 @@ import {
   drawLock,
   exactTarget,
   expectedColor,
+  gradeAimantVolley,
   gradeArcDart,
   gradeCameleonDart,
   gradeCameleonVolley,
+  gradeChaudFroidDart,
+  gradeChaudFroidVolley,
+  gradeNoirBlancDart,
   gradeOndeVolley,
   gradePalier,
   gradeRouletteDart,
@@ -131,6 +159,10 @@ import {
   lockLabel,
   lockMatches,
   missDart,
+  noirBlancBet,
+  noirBlancDartColor,
+  noirBlancNumbers,
+  noirBlancWon,
   normalizeVariant,
   ondeActive,
   ondePoints,
@@ -1078,6 +1110,8 @@ describe('le filtre du catalogue', () => {
     assert.deepEqual(hrefs('cameleon'), ['/cameleon.html'], 'sans accent')
     assert.ok(hrefs('couleur').includes('/roulettecouleur.html'))
     assert.ok(hrefs('bullseye').includes('/conquete.html'), 'un mot de la description')
+    assert.deepEqual(hrefs('chaud'), ['/chaudfroid.html'])
+    assert.deepEqual(hrefs('froid'), ['/chaudfroid.html'], 'sans accent ni esperluette')
     assert.deepEqual(hrefs('zzz'), [])
   })
 
@@ -2059,5 +2093,267 @@ describe('le grand chelem', () => {
 
     // Hors bornes
     assert.equal(grandChelemLeads(5, T20()), false)
+  })
+})
+
+describe('l’aimant central', () => {
+  it('se joue en trois fléchettes et vise 50 points', () => {
+    assert.equal(AIMANT_DARTS, 3)
+    assert.equal(AIMANT_TARGET, 50)
+  })
+
+  it('applique le barème de chaque zone', () => {
+    assert.equal(aimantPoints(aimantDart(20, 'inner')), 1)
+    assert.equal(aimantPoints(aimantDart(20, 'triple')), 2)
+    assert.equal(aimantPoints(aimantDart(20, 'outer')), 3)
+    assert.equal(aimantPoints(aimantDart(20, 'double')), 4)
+    assert.equal(aimantPoints(bullDart(25)), 6)
+    assert.equal(aimantPoints(bullDart(50)), 10)
+    assert.equal(aimantPoints(missDart()), 0)
+    assert.equal(aimantPoints(undefined), 0)
+  })
+
+  it('ignore totalement les numéros du bord', () => {
+    for (const zone of ['inner', 'outer', 'double', 'triple']) {
+      const expected = aimantPoints(aimantDart(1, zone))
+      for (let number = 1; number <= 20; number += 1) {
+        assert.equal(aimantPoints(aimantDart(number, zone)), expected, `${zone} ${number}`)
+      }
+    }
+  })
+
+  it('distingue les deux portions simples et les anneaux', () => {
+    assert.equal(aimantZone(aimantDart(20)), 'inner')
+    assert.equal(aimantZone(aimantDart(20, 'outer')), 'outer')
+    assert.equal(aimantZone(aimantDart(20, 'double')), 'double')
+    assert.equal(aimantZone(aimantDart(20, 'triple')), 'triple')
+    assert.equal(aimantZone(bullDart(25)), 'green')
+    assert.equal(aimantZone(bullDart(50)), 'red')
+    assert.equal(aimantZone(missDart()), 'miss')
+  })
+
+  it('nomme le simple extérieur sans le confondre avec le simple intérieur', () => {
+    assert.equal(aimantDartLabel(aimantDart(20)), 'S20')
+    assert.equal(aimantDartLabel(aimantDart(20, 'outer')), 'S20 ext.')
+    assert.equal(aimantDartLabel(aimantDart(16, 'double')), 'D16')
+    assert.equal(aimantDartLabel(bullDart(50)), 'Bull')
+  })
+
+  it('additionne une volée complète ou en cours', () => {
+    const volley = gradeAimantVolley([
+      aimantDart(20, 'inner'),
+      aimantDart(1, 'outer'),
+      bullDart(50),
+    ])
+    assert.equal(volley.points, 14)
+    assert.deepEqual(volley.graded.map((entry) => entry.zone), ['inner', 'outer', 'red'])
+    assert.equal(gradeAimantVolley([bullDart(25)]).points, 6)
+    assert.equal(gradeAimantVolley([]).points, 0)
+  })
+
+  it('expose chaque valeur du barème une seule fois', () => {
+    assert.deepEqual(AIMANT_POINTS, {
+      miss: 0,
+      inner: 1,
+      triple: 2,
+      outer: 3,
+      double: 4,
+      green: 6,
+      red: 10,
+    })
+  })
+})
+
+describe('noir ou blanc', () => {
+  it('se joue en trois fléchettes, sur trois objectifs possibles', () => {
+    assert.equal(NOIR_BLANC_DARTS, 3)
+    assert.equal(NOIR_BLANC_TARGET, 7)
+    assert.deepEqual(NOIR_BLANC_TARGETS, [5, 7, 10])
+    assert.deepEqual(NOIR_BLANC_COLORS, [BLACK, CREAM])
+  })
+
+  it('paie un point la couleur tenue, et en coûte un dans l’autre', () => {
+    assert.equal(NOIR_BLANC_COLOR_POINTS, 1)
+    assert.equal(NOIR_BLANC_PENALTY, -1)
+
+    const bet = noirBlancBet(BLACK)
+    assert.deepEqual(bet, { color: BLACK, number: null })
+
+    const held = gradeNoirBlancDart(sectorDart(20), bet)
+    assert.equal(held.kind, 'color')
+    assert.equal(held.inColor, true)
+    assert.equal(held.points, 1)
+
+    const missed = gradeNoirBlancDart(sectorDart(19), bet)
+    assert.equal(missed.kind, 'wrong')
+    assert.equal(missed.inColor, false)
+    assert.equal(missed.points, -1)
+  })
+
+  it('porte le gain à trois quand le chiffre annoncé est touché', () => {
+    assert.equal(NOIR_BLANC_NUMBER_POINTS, 3)
+
+    const bet = noirBlancBet(BLACK, 20)
+    assert.deepEqual(bet, { color: BLACK, number: 20 })
+
+    for (const dart of [sectorDart(20), sectorDart(20, 2), sectorDart(20, 3)]) {
+      const exact = gradeNoirBlancDart(dart, bet)
+      assert.equal(exact.kind, 'exact', dartZoneLabel(dart))
+      assert.equal(exact.exact, true)
+      assert.equal(exact.points, 3)
+    }
+  })
+
+  it('laisse un point à un autre chiffre de la couleur annoncée', () => {
+    const bet = noirBlancBet(BLACK, 20)
+    const other = gradeNoirBlancDart(sectorDart(18, 2), bet)
+
+    assert.equal(other.kind, 'color')
+    assert.equal(other.exact, false)
+    assert.equal(other.points, 1)
+  })
+
+  it('ne paie rien hors cible, ni au centre, ni sans annonce', () => {
+    for (const dart of [missDart(), bullDart(25), bullDart(50)]) {
+      const verdict = gradeNoirBlancDart(dart, noirBlancBet(CREAM))
+      assert.equal(verdict.kind, 'none')
+      assert.equal(verdict.points, 0)
+      assert.equal(verdict.color, null)
+    }
+
+    // Sans annonce, rien n'est en jeu : la fléchette ne peut pas coûter.
+    assert.equal(gradeNoirBlancDart(sectorDart(20), { color: null, number: null }).points, 0)
+  })
+
+  it('lit la couleur d’une fléchette, anneau compris', () => {
+    assert.equal(noirBlancDartColor(sectorDart(20)), BLACK)
+    assert.equal(noirBlancDartColor(sectorDart(20, 3)), BLACK)
+    assert.equal(noirBlancDartColor(sectorDart(19, 2)), CREAM)
+    assert.equal(noirBlancDartColor(missDart()), null)
+    assert.equal(noirBlancDartColor(bullDart(50)), null)
+  })
+
+  it('partage les vingt numéros de la cible entre les deux couleurs', () => {
+    const black = noirBlancNumbers(BLACK)
+    const cream = noirBlancNumbers(CREAM)
+
+    assert.equal(black.length, 10)
+    assert.equal(cream.length, 10)
+    assert.deepEqual(black, SEGMENTS.filter((number) => BLACK_SEGMENTS.includes(number)))
+    assert.deepEqual([...black, ...cream].sort((a, b) => a - b), [...SEGMENTS].sort((a, b) => a - b))
+  })
+
+  it('ne retient qu’un chiffre de la couleur annoncée', () => {
+    assert.deepEqual(noirBlancBet(BLACK, 19), { color: BLACK, number: null })
+    assert.deepEqual(noirBlancBet(CREAM, 19), { color: CREAM, number: 19 })
+    assert.deepEqual(noirBlancBet(BLACK, 21), { color: BLACK, number: null })
+    assert.deepEqual(noirBlancBet(RED, 20), { color: null, number: null })
+  })
+
+  it('gagne à l’objectif, et pas avant', () => {
+    assert.equal(noirBlancWon({ score: 6 }), false)
+    assert.equal(noirBlancWon({ score: 7 }), true)
+    assert.equal(noirBlancWon({ score: 7 }, 10), false)
+    assert.equal(noirBlancWon({}), false)
+  })
+})
+
+describe('chaud & froid', () => {
+  it('se joue en trois fléchettes et vise 15 points', () => {
+    assert.equal(CHAUD_FROID_DARTS, 3)
+    assert.equal(CHAUD_FROID_TARGET, 15)
+    assert.equal(CHAUD_FROID_WARM_MAX, 10)
+    assert.deepEqual(CHAUD_FROID_POINTS, { hot: 3, warm: 1, cold: -1, miss: 0 })
+  })
+
+  it('donne sa température au Bull et aux deux moitiés de la cible', () => {
+    assert.equal(chaudFroidZone(bullDart(25)), 'hot')
+    assert.equal(chaudFroidZone(bullDart(50)), 'hot')
+
+    for (let number = 1; number <= 10; number += 1) {
+      assert.equal(chaudFroidZone(sectorDart(number)), 'warm', `le ${number} est tiède`)
+    }
+    for (let number = 11; number <= 20; number += 1) {
+      assert.equal(chaudFroidZone(sectorDart(number)), 'cold', `le ${number} est froid`)
+    }
+
+    assert.equal(chaudFroidZone(missDart()), 'miss')
+    assert.equal(chaudFroidZone(undefined), 'miss', 'aucun jet ne compte')
+  })
+
+  it('ignore l’anneau : seul le numéro donne la température', () => {
+    for (let number = 1; number <= 20; number += 1) {
+      const expected = number <= CHAUD_FROID_WARM_MAX ? 'warm' : 'cold'
+      for (const factor of [1, 2, 3]) {
+        assert.equal(
+          chaudFroidZone(sectorDart(number, factor)),
+          expected,
+          `${'SDT'[factor - 1]}${number}`,
+        )
+      }
+    }
+
+    assert.equal(chaudFroidPoints(sectorDart(10, 3)), 1, 'un triple 10 reste tiède')
+    assert.equal(chaudFroidPoints(sectorDart(20, 2)), -1, 'un double 20 reste froid')
+    assert.equal(chaudFroidPoints(bullDart(25)), 3)
+    assert.equal(chaudFroidPoints(bullDart(50)), 3, 'les deux Bulls rapportent autant')
+    assert.equal(chaudFroidPoints(missDart()), 0)
+  })
+
+  it('nomme les fléchettes et les températures', () => {
+    assert.equal(chaudFroidDartLabel(sectorDart(7)), '7')
+    assert.equal(chaudFroidDartLabel(sectorDart(20, 3)), '20', 'la zone ne change pas le libellé')
+    assert.equal(chaudFroidDartLabel(bullDart(25)), '25')
+    assert.equal(chaudFroidDartLabel(bullDart(50)), 'Bull')
+    assert.equal(chaudFroidDartLabel(missDart()), 'Manqué')
+
+    assert.deepEqual(CHAUD_FROID_ZONE_LABELS, {
+      hot: 'Chaud',
+      warm: 'Tiède',
+      cold: 'Froid',
+      miss: 'Hors cible',
+    })
+  })
+
+  it('évalue chaque fléchette à sa température', () => {
+    assert.deepEqual(gradeChaudFroidDart(sectorDart(1)), {
+      dart: sectorDart(1),
+      zone: 'warm',
+      points: 1,
+    })
+    assert.equal(gradeChaudFroidDart(sectorDart(15, 3)).points, -1)
+    assert.equal(gradeChaudFroidDart(bullDart(50)).points, 3)
+    assert.equal(gradeChaudFroidDart(missDart()).points, 0)
+  })
+
+  it('additionne une volée, qui peut être négative', () => {
+    const chaude = gradeChaudFroidVolley([bullDart(50), sectorDart(4), sectorDart(9)])
+    assert.equal(chaude.points, 5, '3 + 1 + 1')
+    assert.equal(chaude.thrown, 3)
+    assert.equal(chaude.complete, true)
+    assert.deepEqual(
+      chaude.graded.map((entry) => entry.points),
+      [3, 1, 1],
+    )
+
+    const froide = gradeChaudFroidVolley([sectorDart(20), sectorDart(11), sectorDart(19)])
+    assert.equal(froide.points, -3, 'trois numéros froids')
+    assert.deepEqual(
+      froide.graded.map((entry) => entry.zone),
+      ['cold', 'cold', 'cold'],
+    )
+
+    assert.equal(gradeChaudFroidVolley([]).points, 0)
+    assert.equal(gradeChaudFroidVolley([]).complete, false)
+    assert.equal(gradeChaudFroidVolley([bullDart(25), missDart()]).complete, false)
+  })
+
+  it('gagne à 15 points, et pas avant', () => {
+    assert.equal(chaudFroidWon({ points: 14 }), false)
+    assert.equal(chaudFroidWon({ points: 15 }), true)
+    assert.equal(chaudFroidWon({ points: 18 }), true)
+    assert.equal(chaudFroidWon({ points: 15 }, 20), false)
+    assert.equal(chaudFroidWon({ points: -3 }), false, 'un score négatif ne gagne pas')
+    assert.equal(chaudFroidWon({}), false)
   })
 })

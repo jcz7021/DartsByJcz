@@ -221,6 +221,49 @@ npm run dev      # http://localhost:5173
 - **Cinq volées de trois fléchettes** par joueur, le score cumulé le plus élevé l'emporte ; la
   chaîne de la partie est rejouée en fin de partie, tuile par tuile.
 
+### L’Aimant Central
+
+- Un jeu de **précision relative** : les chiffres inscrits sur le bord sont ignorés, seule la zone touchée compte.
+- **Simple intérieur : 1 point**, triple : 2, simple extérieur : 3, double : 4. Le bull vert (25) rapporte 6 points et le bull rouge (50) en rapporte 10.
+- Le pavé distingue explicitement les deux portions simples et annonce le gain fixe de chaque touche, quel que soit le numéro choisi.
+- Trois fléchettes par volée. Le premier à **50 points** gagne. Détail des volées et statistiques des Bulls en fin de partie.
+
+### Noir ou Blanc
+
+- **Trois fléchettes par volée**, et un pari avant chacune : le joueur annonce **noir** ou
+  **blanc**, puis lance sa fléchette sur un chiffre de 1 à 20.
+- **Dans la couleur annoncée : +1 point.** Dans l'autre couleur : **−1 point**. Une fléchette hors
+  cible ne change rien — et le centre (25 et 50) non plus : il n'a ni noir ni blanc.
+- **Variante : annoncer aussi un chiffre.** Touché, il porte le gain à **3 points** ; un autre
+  chiffre de la couleur en rapporte toujours un. Une seconde touche sur le chiffre annoncé le
+  retire : l'annonce de couleur seule reste toujours à portée.
+- Les couleurs sont celles du plateau : les vingt portions alternent noir et crème, le 20 posé sur
+  du noir (`20 18 13 10 2 3 7 8 14 12`). **L'anneau ne compte pas** — un double 20 reste un chiffre
+  noir, comme au Grand Chelem —, si bien que le pavé n'a qu'un mode : le numéro touché, et sa
+  couleur avec lui.
+- **Pavé aux couleurs de la cible** : les touches de la couleur annoncée sont cerclées d'ambre, et le
+  chiffre annoncé porte son étiquette. Le pavé reste fermé tant que la couleur de la fléchette
+  suivante n'est pas annoncée.
+- **Panneau de la volée** : trois cases, l'annonce, la fléchette reçue et son compte pour chacune, et
+  le total de la volée en tête. La volée se clôt à la troisième fléchette, aussi le panneau rejoue-t-il
+  celle du joueur précédent tant que la première annonce suivante n'est pas faite.
+- Premier à **7 points** (objectif réglable à 5, 7 ou 10), **même au milieu d'une volée**. Détail
+  fléchette par fléchette en fin de partie, chiffres annoncés touchés et couleurs manquées compris.
+
+### Chaud & Froid
+
+- Le centre de la cible est **chaud** : un **Bull (25 ou 50)** rapporte **+3 points**.
+- Les chiffres **1 à 10** sont **tièdes** : **+1 point**. Les chiffres **11 à 20** sont **froids** :
+  **−1 point**. Une fléchette hors cible ne change rien.
+- **L'anneau ne change rien** : c'est le numéro touché qui donne sa température — un double 20 reste
+  un 20, donc froid. Le pavé n'a qu'un mode : le numéro atteint, et sa température avec lui.
+- **Trois fléchettes par volée**, et le score peut descendre sous zéro : la course à l'objectif
+  repart de zéro, elle ne recule pas.
+- **Pavé rangé par température** : les tièdes d'abord, les froids ensuite, le centre à part, chaque
+  touche annonçant son barème. La jauge du score va du bleu au rouge jusqu'aux 15 points.
+- Premier à **15 points** gagne. Détail fléchette par fléchette en fin de partie, Bulls chauds,
+  numéros tièdes, numéros froids et jets hors cible compris.
+
 ## Structure
 
 ```
@@ -237,6 +280,10 @@ halveit.html         Page de Halve-It
 ondedechoc.html      Page de L'Onde de Choc
 sablier.html         Page du Sablier Rouge & Vert
 domino.html          Page du Domino des Couleurs
+grandchelem.html     Page du Grand Chelem
+aimantcentral.html   Page de L'Aimant Central
+noiroublanc.html     Page de Noir ou Blanc
+chaudfroid.html      Page de Chaud & Froid
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
@@ -255,10 +302,16 @@ src/
     ondedechoc.js    Moteur et vue de L'Onde de Choc
     sablier.js       Moteur et vue du Sablier Rouge & Vert
     domino.js        Moteur et vue du Domino des Couleurs
+    grandchelem.js   Moteur et vue du Grand Chelem
+    aimantcentral.js Moteur et vue de L'Aimant Central
+    noiroublanc.js   Moteur et vue de Noir ou Blanc
+    chaudfroid.js    Moteur et vue de Chaud & Froid
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
-                     ondes de choc, réservoirs du Sablier, chaîne du Domino (testé)
+                     ondes de choc, réservoirs du Sablier, chaîne du Domino,
+                     zones de L'Aimant Central, règles de Noir ou Blanc,
+                     températures de Chaud & Froid (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage

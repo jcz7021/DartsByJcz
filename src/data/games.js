@@ -183,6 +183,48 @@ export const GAMES = [
     storageKey: 'game:grandchelem',
     available: true,
   },
+  {
+    id: 'aimantcentral',
+    name: 'L’Aimant Central',
+    tagline: 'Visez juste, peu importe le chiffre',
+    description:
+      'Un jeu de précision relative : seules les zones comptent. Simple intérieur 1 point, triple 2, simple extérieur 3, double 4, bull vert 6 et bull rouge 10. Premier à 50 points.',
+    href: '/aimantcentral.html',
+    players: '2 à 8 joueurs',
+    features: ['6 zones de score', 'Précision relative', 'Course à 50 points'],
+    accent: 'red',
+    icon: 'target',
+    storageKey: 'game:aimantcentral',
+    available: true,
+  },
+  {
+    id: 'noiroublanc',
+    name: 'Noir ou Blanc',
+    tagline: 'Misez sur la couleur avant de lancer',
+    description:
+      'Annoncez une couleur — noir ou blanc — avant chacune de vos trois fléchettes. Dans la couleur annoncée la fléchette rapporte un point, dans l’autre elle en coûte un ; hors cible, rien. Annoncez aussi le chiffre pour porter le gain à trois points. Premier à sept points.',
+    href: '/noiroublanc.html',
+    players: '2 à 8 joueurs',
+    features: ['Trois fléchettes par volée', 'Chiffre annoncé à 3 points', 'Course à 7 points'],
+    accent: 'noirblanc',
+    icon: 'contrast',
+    storageKey: 'game:noiroublanc',
+    available: true,
+  },
+  {
+    id: 'chaudfroid',
+    name: 'Chaud & Froid',
+    tagline: 'Le Bull réchauffe, les grands chiffres refroidissent',
+    description:
+      'Le centre de la cible est brûlant : un Bull — 25 ou 50 — rapporte 3 points. Les chiffres 1 à 10 sont tièdes (+1), les 11 à 20 glacés (−1). Trois fléchettes par volée, et le premier à 15 points gagne.',
+    href: '/chaudfroid.html',
+    players: '2 à 8 joueurs',
+    features: ['Bull à +3', 'Tiède de 1 à 10', 'Froid de 11 à 20'],
+    accent: 'temperature',
+    icon: 'thermometer',
+    storageKey: 'game:chaudfroid',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
@@ -262,6 +304,22 @@ export const ACCENTS = {
     badge: 'bg-dart-cream/15 text-dart-cream',
     icon: 'text-dart-cream',
     glow: 'from-dart-cream/10',
+  },
+  // L'accent de Noir ou Blanc est le crème de la cible — sa moitié claire —,
+  // l'autre moitié restant le noir des surfaces.
+  noirblanc: {
+    ring: 'hover:border-dart-cream/60',
+    badge: 'bg-dart-cream/15 text-dart-cream',
+    icon: 'text-dart-cream',
+    glow: 'from-dart-cream/10',
+  },
+  // L'accent de Chaud & Froid traverse le barème : le rouge du Bull, l'ambre
+  // des numéros tièdes et le bleu des froids.
+  temperature: {
+    ring: 'hover:border-dart-orange/60',
+    badge: 'bg-dart-red/15 text-dart-red',
+    icon: 'text-dart-orange',
+    glow: 'from-dart-red/10',
   },
 }
 

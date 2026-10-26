@@ -17,6 +17,9 @@ export const STORAGE_KEYS = {
   sablier: 'game:sablier',
   domino: 'game:domino',
   grandChelem: 'game:grandchelem',
+  aimantCentral: 'game:aimantcentral',
+  noirOuBlanc: 'game:noiroublanc',
+  chaudFroid: 'game:chaudfroid',
   halveVariants: 'game:halveit:variantes',
 }
 

@@ -1745,3 +1745,229 @@ export function applyGrandChelemDart(player, dart) {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* L'Aimant Central                                                    */
+/* ------------------------------------------------------------------ */
+
+export const AIMANT_DARTS = 3
+export const AIMANT_TARGET = 50
+
+/** Barème par zone ; les numéros du pourtour n'entrent jamais en compte. */
+export const AIMANT_POINTS = Object.freeze({
+  miss: 0,
+  inner: 1,
+  triple: 2,
+  outer: 3,
+  double: 4,
+  green: 6,
+  red: 10,
+})
+
+/**
+ * Crée un jet de l'Aimant Central. Les deux portions simples sont distinguées,
+ * contrairement aux jeux où seul le numéro compte.
+ */
+export function aimantDart(number, zone = 'inner') {
+  if (zone === 'double') return sectorDart(number, 2)
+  if (zone === 'triple') return sectorDart(number, 3)
+  const dart = sectorDart(number)
+  return zone === 'outer' ? { ...dart, single: 'outer' } : dart
+}
+
+/** Zone de la cible touchée, indépendamment du numéro inscrit au bord. */
+export function aimantZone(dart) {
+  if (!dart || dart.kind === 'miss') return 'miss'
+  if (dart.kind === 'bull') return dart.value === 50 ? 'red' : 'green'
+  if (dart.factor === 2) return 'double'
+  if (dart.factor === 3) return 'triple'
+  return dart.single === 'outer' ? 'outer' : 'inner'
+}
+
+/** Points rapportés par une fléchette selon sa seule zone. */
+export const aimantPoints = (dart) => AIMANT_POINTS[aimantZone(dart)]
+
+/** Libellé de la zone touchée, y compris la distinction des deux simples. */
+export function aimantDartLabel(dart) {
+  if (aimantZone(dart) === 'inner') return dartZoneLabel(dart)
+  if (aimantZone(dart) === 'outer') return `S${dart.number} ext.`
+  return dartZoneLabel(dart)
+}
+
+/** Évalue une volée complète ou en cours. */
+export function gradeAimantVolley(darts) {
+  const graded = darts.map((dart) => ({ dart, zone: aimantZone(dart), points: aimantPoints(dart) }))
+  return { graded, points: graded.reduce((sum, entry) => sum + entry.points, 0) }
+}
+
+/* ------------------------------------------------------------------ */
+/* Noir ou Blanc                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée : l'annonce se refait avant chacune. */
+export const NOIR_BLANC_DARTS = 3
+
+/** Points à atteindre par défaut, et objectifs proposés au lancement. */
+export const NOIR_BLANC_TARGET = 7
+export const NOIR_BLANC_TARGETS = [5, 7, 10]
+
+/**
+ * Barème. La couleur tenue paie un point, la couleur manquée en coûte un, et
+ * le chiffre annoncé porte le gain à trois. Un jet hors cible ne fait rien.
+ */
+export const NOIR_BLANC_COLOR_POINTS = 1
+export const NOIR_BLANC_NUMBER_POINTS = 3
+export const NOIR_BLANC_PENALTY = -1
+
+/** Les deux couleurs de fond que le jeu met en jeu, noir d'abord. */
+export const NOIR_BLANC_COLORS = [BLACK, CREAM]
+
+/**
+ * Le pari d'un lancer : une couleur, et le chiffre annoncé s'il y en a un.
+ * Le chiffre doit appartenir à la couleur annoncée — un numéro n'a qu'une
+ * couleur —, d'où le garde plutôt que la confiance.
+ * @returns {{color:string|null, number:number|null}}
+ */
+export function noirBlancBet(color, number = null) {
+  const valid = NOIR_BLANC_COLORS.includes(color)
+  const inColor =
+    number !== null && SEGMENTS.includes(Number(number)) && segmentColor(number) === color
+  const stake = valid && inColor ? Number(number) : null
+
+  return { color: valid ? color : null, number: stake }
+}
+
+/** Les dix numéros d'une couleur, dans l'ordre du pavé (20 → 1). */
+export const noirBlancNumbers = (color) =>
+  SEGMENTS.filter((number) => segmentColor(number) === color)
+
+/**
+ * La couleur d'une fléchette : celle de sa portion, quel que soit l'anneau —
+ * comme pour le Grand Chelem, un double 20 reste un chiffre noir. Le centre
+ * n'a pas de numéro, donc pas de couleur : il ne compte ni dans un sens ni
+ * dans l'autre, pas plus qu'une fléchette hors cible.
+ * @returns {'black'|'cream'|null}
+ */
+export const noirBlancDartColor = (dart) =>
+  dart?.kind === 'sector' ? segmentColor(dart.number) : null
+
+/**
+ * Juge une fléchette face au pari du lancer.
+ *
+ * `exact` : le chiffre annoncé est touché, +3. `color` : un autre chiffre de la
+ * couleur annoncée, +1 — annoncer un chiffre ne retire rien au pari de couleur.
+ * `wrong` : l'autre couleur, −1. `none` : hors cible ou centre, 0.
+ *
+ * @returns {{dart:object, color:string|null, betColor:string|null, betNumber:number|null,
+ *            exact:boolean, inColor:boolean, kind:'exact'|'color'|'wrong'|'none', points:number}}
+ */
+export function gradeNoirBlancDart(dart, bet) {
+  const color = noirBlancDartColor(dart)
+  const betColor = bet?.color ?? null
+  const betNumber = bet?.number ?? null
+
+  // Sans annonce, rien n'est en jeu : la fléchette ne peut ni gagner ni coûter.
+  if (betColor === null) {
+    return { dart, color, betColor, betNumber, exact: false, inColor: false, kind: 'none', points: 0 }
+  }
+
+  const inColor = color === betColor
+  const exact = inColor && dart?.kind === 'sector' && betNumber !== null && dart.number === betNumber
+
+  const kind = color === null ? 'none' : exact ? 'exact' : inColor ? 'color' : 'wrong'
+  const points =
+    kind === 'exact'
+      ? NOIR_BLANC_NUMBER_POINTS
+      : kind === 'color'
+        ? NOIR_BLANC_COLOR_POINTS
+        : kind === 'wrong'
+          ? NOIR_BLANC_PENALTY
+          : 0
+
+  return { dart, color, betColor, betNumber, exact, inColor, kind, points }
+}
+
+/** Un joueur a-t-il atteint l’objectif ? */
+export const noirBlancWon = (player, target = NOIR_BLANC_TARGET) =>
+  (player?.score ?? 0) >= target
+
+/* ------------------------------------------------------------------ */
+/* Chaud & Froid                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée, et points à atteindre. */
+export const CHAUD_FROID_DARTS = 3
+export const CHAUD_FROID_TARGET = 15
+
+/**
+ * Barème. Le centre de la cible est chaud, les dix petits numéros sont tièdes,
+ * les dix grands sont froids. L'anneau ne change rien : c'est le numéro touché
+ * qui donne sa température — un double 20 reste un 20, donc froid.
+ */
+export const CHAUD_FROID_POINTS = Object.freeze({
+  hot: 3,
+  warm: 1,
+  cold: -1,
+  miss: 0,
+})
+
+/** Dernier numéro tiède : au-delà, le secteur est froid. */
+export const CHAUD_FROID_WARM_MAX = 10
+
+/** Libellé de chaque température. */
+export const CHAUD_FROID_ZONE_LABELS = Object.freeze({
+  hot: 'Chaud',
+  warm: 'Tiède',
+  cold: 'Froid',
+  miss: 'Hors cible',
+})
+
+/**
+ * Température d'une fléchette : `hot` au centre (25 ou 50), `warm` de 1 à 10,
+ * `cold` de 11 à 20, `miss` hors cible. Les anneaux ne changent rien.
+ * @returns {'hot'|'warm'|'cold'|'miss'}
+ */
+export function chaudFroidZone(dart) {
+  if (!dart || dart.kind === 'miss') return 'miss'
+  if (dart.kind === 'bull') return 'hot'
+  if (dart.kind !== 'sector' || !SEGMENTS.includes(Number(dart.number))) return 'miss'
+  return Number(dart.number) <= CHAUD_FROID_WARM_MAX ? 'warm' : 'cold'
+}
+
+/** Points rapportés par une fléchette, selon sa seule température. */
+export const chaudFroidPoints = (dart) => CHAUD_FROID_POINTS[chaudFroidZone(dart)]
+
+/** Libellé d'une fléchette : le numéro touché, ou le centre. */
+export function chaudFroidDartLabel(dart) {
+  if (!dart || dart.kind === 'miss') return 'Manqué'
+  if (dart.kind === 'bull') return dart.value === 50 ? 'Bull' : '25'
+  return String(dart.number)
+}
+
+/**
+ * Évalue une fléchette à l'instant du jet.
+ * @returns {{dart:object, zone:'hot'|'warm'|'cold'|'miss', points:number}}
+ */
+export function gradeChaudFroidDart(dart) {
+  const zone = chaudFroidZone(dart)
+  return { dart, zone, points: CHAUD_FROID_POINTS[zone] }
+}
+
+/**
+ * Évalue une volée complète ou en cours : le détail de chaque fléchette et le
+ * total, qui peut être négatif.
+ * @returns {{graded:Array, points:number, thrown:number, complete:boolean}}
+ */
+export function gradeChaudFroidVolley(darts = []) {
+  const graded = darts.map(gradeChaudFroidDart)
+  return {
+    graded,
+    points: graded.reduce((sum, entry) => sum + entry.points, 0),
+    thrown: graded.length,
+    complete: graded.length >= CHAUD_FROID_DARTS,
+  }
+}
+
+/** Un joueur a-t-il atteint l'objectif ? */
+export const chaudFroidWon = (player, target = CHAUD_FROID_TARGET) =>
+  (player?.points ?? 0) >= target
+
