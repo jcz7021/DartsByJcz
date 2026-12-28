@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   pairOuImpair: 'game:pairouimpair',
   troisCouleurs: 'game:troiscouleurs',
   echiquier: 'game:echiquier',
+  traversee: 'game:traversee',
   halveVariants: 'game:halveit:variantes',
 }
 

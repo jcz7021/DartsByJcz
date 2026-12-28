@@ -10,7 +10,8 @@
  * serrures du Coffre-Fort, les feuilles de l'Arc-en-Ciel, les réservoirs du
  * Sablier Rouge & Vert, la chaîne du Domino des Couleurs, les paris de Noir ou
  * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair, les
- * objectifs de Trois Couleurs et le filtre du catalogue.
+ * objectifs de Trois Couleurs, les pas de La Traversée sur le pourtour et le
+ * filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -100,6 +101,11 @@ import {
   SEGMENTS,
   TERRITORIES,
   TERRITORY_GOAL,
+  TRAVERSEE_CCW,
+  TRAVERSEE_CW,
+  TRAVERSEE_DARTS,
+  TRAVERSEE_GOAL,
+  TRAVERSEE_START,
   TROIS_COULEURS_DARTS,
   TROIS_COULEURS_GOALS,
   TROIS_COULEURS_OBJECTIVES,
@@ -113,6 +119,7 @@ import {
   applyGrandChelemDart,
   applyHalveRound,
   applySablierDart,
+  applyTraverseeDart,
   applyTroisCouleursDart,
   arcCollect,
   arcCount,
@@ -233,6 +240,12 @@ import {
   territoryOf,
   territoryPoints,
   territoryRemaining,
+  traverseeBullDart,
+  traverseeDartLabel,
+  traverseeDistance,
+  traverseeEffect,
+  traverseeTargets,
+  traverseeVolley,
   troisCouleursDone,
   troisCouleursLeads,
   troisCouleursObjective,
@@ -1180,6 +1193,8 @@ describe('le filtre du catalogue', () => {
     assert.deepEqual(hrefs('impair'), ['/pairouimpair.html'])
     assert.deepEqual(hrefs('echiquier'), ['/echiquier.html'])
     assert.deepEqual(hrefs('echiquier bicolore'), ['/echiquier.html'])
+    assert.deepEqual(hrefs('traversee'), ['/traversee.html'])
+    assert.deepEqual(hrefs('la traversee'), ['/traversee.html'], 'sans accent')
     assert.deepEqual(hrefs('zzz'), [])
   })
 
@@ -2941,5 +2956,176 @@ describe('l’échiquier bicolore', () => {
     assert.equal(echiquierWinner([{ score: 40 }, { score: 40 }]), null, 'égalité')
     assert.equal(echiquierWinner([{ score: 10 }]), null)
     assert.equal(echiquierWinner([]), null)
+  })
+})
+
+describe('La Traversée', () => {
+  const S = (number) => sectorDart(number, 1)
+  const D = (number) => sectorDart(number, 2)
+  const T = (number) => sectorDart(number, 3)
+  const bull = (direction) => traverseeBullDart(direction)
+
+  it('part du 20 et vise le 3, son opposé', () => {
+    assert.equal(TRAVERSEE_START, 20)
+    assert.equal(TRAVERSEE_GOAL, 3)
+    assert.equal(oppositeNumber(TRAVERSEE_START), TRAVERSEE_GOAL)
+    assert.equal(ringIndexOf(TRAVERSEE_START), 0, 'le 20 ouvre RING_ORDER')
+    assert.equal(ringIndexOf(TRAVERSEE_GOAL), 10, 'le 3 est dix secteurs plus loin')
+    assert.equal(TRAVERSEE_DARTS, 3)
+  })
+
+  it('suit l’exemple de la règle depuis le 20', () => {
+    const examples = [
+      [S(1), 1, 1, TRAVERSEE_CW],
+      [S(5), 5, -1, TRAVERSEE_CCW],
+      [D(18), 18, 2, TRAVERSEE_CW],
+      [D(12), 12, -2, TRAVERSEE_CCW],
+      [T(4), 4, 3, TRAVERSEE_CW],
+      [T(9), 9, -3, TRAVERSEE_CCW],
+    ]
+
+    for (const [dart, destination, steps, direction] of examples) {
+      const effect = traverseeEffect(20, dart)
+      assert.equal(effect.moved, true, `${dartZoneLabel(dart)} déplace le pion`)
+      assert.equal(effect.from, 20)
+      assert.equal(effect.to, destination)
+      assert.equal(effect.steps, steps)
+      assert.equal(effect.direction, direction)
+      assert.equal(effect.kind, 'sector')
+      assert.equal(effect.win, false)
+    }
+  })
+
+  it('ne bouge pas quand le secteur n’est pas à la distance de l’anneau', () => {
+    const wrongRing = [
+      S(18), // à 2 pas, un simple n'en fait qu'un
+      S(4), // à 3 pas
+      D(1), // à 1 pas, un double en fait deux
+      D(4), // à 3 pas
+      T(1), // à 1 pas
+      T(18), // à 2 pas
+      S(20), // sur place
+      S(13), // trop loin
+    ]
+
+    for (const dart of wrongRing) {
+      const effect = traverseeEffect(20, dart)
+      assert.equal(effect.moved, false, `${dartZoneLabel(dart)} ne doit pas déplacer le pion`)
+      assert.equal(effect.to, 20)
+      assert.equal(effect.steps, 0)
+      assert.equal(effect.win, false)
+    }
+
+    const miss = traverseeEffect(20, missDart())
+    assert.equal(miss.moved, false)
+    assert.equal(miss.to, 20)
+    assert.equal(miss.steps, 0)
+
+    const wrongFactor = traverseeEffect(20, S(18))
+    assert.equal(wrongFactor.distance, 2, 'le secteur 18 est à 2 pas du 20')
+    assert.equal(wrongFactor.requiredFactor, 2, 'il fallait un Double')
+
+    const tooFar = traverseeEffect(20, S(13))
+    assert.equal(tooFar.distance, 4, 'le 13 est à 4 pas du 20')
+    assert.equal(tooFar.requiredFactor, null)
+
+    assert.equal(traverseeEffect(20, S(20)).distance, 0, 'le secteur du pion lui-même')
+  })
+
+  it('avance d’un pas avec le Bull, dans le sens choisi', () => {
+    const cw = traverseeEffect(20, bull(TRAVERSEE_CW))
+    assert.equal(cw.moved, true)
+    assert.equal(cw.kind, 'bull')
+    assert.equal(cw.to, 1)
+    assert.equal(cw.steps, 1)
+    assert.equal(cw.direction, TRAVERSEE_CW)
+
+    const ccw = traverseeEffect(20, bull(TRAVERSEE_CCW))
+    assert.equal(ccw.to, 5)
+    assert.equal(ccw.steps, -1)
+    assert.equal(ccw.direction, TRAVERSEE_CCW)
+
+    assert.equal(traverseeEffect(20, traverseeBullDart(TRAVERSEE_CW, 50)).to, 1, 'le Bullseye est le même joker')
+    assert.equal(traverseeEffect(20, bullDart(25)).to, 1, 'sans sens, le Bull va dans le sens horaire')
+    assert.equal(traverseeDartLabel(bull(TRAVERSEE_CW)), 'Bull ↻')
+    assert.equal(traverseeDartLabel(bull(TRAVERSEE_CCW)), 'Bull ↺')
+  })
+
+  it('gagne seulement en atterrissant pile sur le 3', () => {
+    assert.equal(traverseeEffect(19, S(3)).to, 3)
+    assert.equal(traverseeEffect(19, S(3)).win, true)
+    assert.equal(traverseeEffect(17, S(3)).win, true, 'S3 depuis le 17')
+    assert.equal(traverseeEffect(7, D(3)).win, true, 'D3 depuis le 7 : 2 pas')
+    assert.equal(traverseeEffect(2, D(3)).win, true, 'D3 depuis le 2 : 2 pas')
+    assert.equal(traverseeEffect(19, bull(TRAVERSEE_CCW)).win, true, 'Bull ↺ depuis le 19')
+    assert.equal(traverseeEffect(20, S(1)).win, false)
+
+    // Depuis le 17, T7 saute par-dessus le 3 et le 19 : autorisé, mais sans victoire.
+    const saut = traverseeEffect(17, T(7))
+    assert.equal(saut.moved, true)
+    assert.equal(saut.to, 7)
+    assert.equal(saut.win, false)
+
+    assert.equal(traverseeEffect(17, D(7)).moved, false, 'le 7 est à 3 pas du 17, pas à 2')
+    assert.equal(traverseeEffect(19, D(3)).moved, false, 'le 3 est à 1 pas du 19 : D3 ne l’atteint pas')
+  })
+
+  it('dresse les six secteurs utiles d’une position', () => {
+    assert.deepEqual(traverseeTargets(20), [
+      { number: 1, steps: 1, factor: 1, direction: TRAVERSEE_CW },
+      { number: 5, steps: 1, factor: 1, direction: TRAVERSEE_CCW },
+      { number: 18, steps: 2, factor: 2, direction: TRAVERSEE_CW },
+      { number: 12, steps: 2, factor: 2, direction: TRAVERSEE_CCW },
+      { number: 4, steps: 3, factor: 3, direction: TRAVERSEE_CW },
+      { number: 9, steps: 3, factor: 3, direction: TRAVERSEE_CCW },
+    ])
+
+    const depuis17 = traverseeTargets(17)
+    assert.equal(depuis17.length, 6)
+    assert.equal(depuis17.find((target) => target.number === 3).factor, 1, 'le 3 est le Simple voisin du 17')
+    assert.equal(depuis17.find((target) => target.number === 19).factor, 2, 'le 19 est le Double voisin du 17')
+
+    const depuis11 = traverseeTargets(11)
+    assert.equal(new Set(depuis11.map((target) => target.number)).size, 6, 'six numéros distincts')
+    assert.deepEqual(traverseeTargets('x'), [])
+  })
+
+  it('enchaîne les fléchettes d’une volée sur la position courante', () => {
+    const volley = traverseeVolley(20, [S(1), D(4), T(10)])
+
+    assert.deepEqual(volley.entries.map((entry) => entry.effect.to), [1, 4, 10])
+    assert.deepEqual(volley.entries.map((entry) => entry.effect.steps), [1, 2, 3])
+    assert.equal(volley.from, 20)
+    assert.equal(volley.to, 10)
+    assert.equal(volley.moved, 3)
+    assert.equal(volley.bulls, 0)
+    assert.equal(volley.win, false)
+
+    const gagnante = traverseeVolley(17, [S(3), T(7)])
+    assert.equal(gagnante.entries.length, 1, 'la volée s’arrête au jet qui tombe sur le 3')
+    assert.equal(gagnante.win, true)
+    assert.equal(gagnante.wonAt, 0)
+    assert.equal(gagnante.to, 3)
+  })
+
+  it('applique la fléchette au pion du joueur', () => {
+    const player = { position: 20 }
+
+    const effect = applyTraverseeDart(player, S(1))
+    assert.equal(player.position, 1)
+    assert.equal(effect.moved, true)
+
+    applyTraverseeDart(player, S(13)) // 13 est à 3 pas du 1 : un simple ne suffit pas
+    assert.equal(player.position, 1, 'un jet sans effet laisse le pion sur place')
+  })
+
+  it('mesure la distance au 3 sur le pourtour', () => {
+    assert.equal(traverseeDistance(20), 10)
+    assert.equal(traverseeDistance(3), 0)
+    assert.equal(traverseeDistance(19), 1)
+    assert.equal(traverseeDistance(17), 1)
+    assert.equal(traverseeDistance(7), 2)
+    assert.equal(traverseeDistance(2), 2)
+    assert.equal(traverseeDistance('x'), null)
   })
 })

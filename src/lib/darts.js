@@ -2384,3 +2384,215 @@ export function echiquierWinner(players = []) {
   return first.score > second.score ? 0 : 1
 }
 
+/* ------------------------------------------------------------------ */
+/* La Traversée                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'un tour. */
+export const TRAVERSEE_DARTS = 3
+
+/** Départ et arrivée : le 20, et son opposé sur la cible. */
+export const TRAVERSEE_START = 20
+export const TRAVERSEE_GOAL = oppositeNumber(TRAVERSEE_START)
+
+/** Le Bull avance d'un pas, dans le sens choisi. */
+export const TRAVERSEE_BULL_STEP = 1
+
+/**
+ * Les deux sens de l'anneau. `cw` suit RING_ORDER — du 20 vers le 1, dans le
+ * sens des aiguilles d'une montre sur une cible réelle ; `ccw` va à rebours,
+ * du 20 vers le 5.
+ */
+export const TRAVERSEE_CW = 'cw'
+export const TRAVERSEE_CCW = 'ccw'
+
+/** Signe du pas dans l'ordre du pourtour. */
+export const traverseeSign = (direction) =>
+  direction === TRAVERSEE_CCW ? -TRAVERSEE_BULL_STEP : TRAVERSEE_BULL_STEP
+
+/** Fléchette Bull orientée : le joker avance d'un pas dans ce sens. */
+export const traverseeBullDart = (direction, value = 25) => ({
+  ...bullDart(value),
+  direction: direction === TRAVERSEE_CCW ? TRAVERSEE_CCW : TRAVERSEE_CW,
+})
+
+/** Sens choisi pour un Bull — le sens horaire si la fléchette n'en porte pas. */
+export const traverseeDirection = (dart) =>
+  dart?.direction === TRAVERSEE_CCW ? TRAVERSEE_CCW : TRAVERSEE_CW
+
+/** Libellé d'un jet de La Traversée : « Bull ↻ », « Bull ↺ », S20, Manqué… */
+export function traverseeDartLabel(dart) {
+  if (dart?.kind === 'bull') {
+    return traverseeDirection(dart) === TRAVERSEE_CW ? 'Bull ↻' : 'Bull ↺'
+  }
+  return dartZoneLabel(dart)
+}
+
+/**
+ * Les six secteurs utiles depuis une position, chacun avec le pas et la zone
+ * à toucher : les deux voisins en Simple (+1), les deux suivants en Double
+ * (+2), les deux derniers en Triple (+3). Sur vingt secteurs, ±1, ±2 et ±3
+ * désignent six numéros distincts — aucun secteur n'est utile deux fois.
+ * @returns {Array<{number:number, steps:number, factor:number, direction:string}>}
+ */
+export function traverseeTargets(position) {
+  const origin = Number(position)
+  if (ringIndexOf(origin) < 0) return []
+
+  return [1, 2, 3].flatMap((steps) =>
+    [TRAVERSEE_CW, TRAVERSEE_CCW].map((direction) => ({
+      number: ringStep(origin, traverseeSign(direction) * steps),
+      steps,
+      factor: steps,
+      direction,
+    })),
+  )
+}
+
+/** Distance la plus courte, en pas, entre deux secteurs (0 à 10), ou null hors pourtour. */
+export function ringDistance(a, b) {
+  const from = ringIndexOf(a)
+  const to = ringIndexOf(b)
+  if (from < 0 || to < 0) return null
+
+  const forward = (to - from + RING_ORDER.length) % RING_ORDER.length
+  return Math.min(forward, RING_ORDER.length - forward)
+}
+
+/** Pas restants jusqu'au 3, au plus court sur le pourtour (0 une fois arrivé). */
+export const traverseeDistance = (position) => ringDistance(position, TRAVERSEE_GOAL)
+
+/**
+ * Effet d'une fléchette sur le pion.
+ *
+ * Une fléchette ne déplace le pion que si son secteur se trouve à exactement
+ * 1, 2 ou 3 pas du pion : Simple = 1 pas, Double = 2 pas, Triple = 3 pas. Le
+ * secteur touché fixe la destination, dans un sens ou dans l'autre — le joueur
+ * ne choisit pas de sauter un mouvement valide. Le Bull (25 ou 50) est un
+ * joker : +1 pas dans le sens qu'il porte (`cw` ou `ccw`). Tout autre jet est
+ * enregistré sans effet.
+ *
+ * Seul l'atterrissage sur le 3 gagne : un triple peut sauter par-dessus le 3
+ * sans l'emporter, puisque seule la destination compte.
+ *
+ * @returns {{dart:object, from:number|null, to:number|null, moved:boolean,
+ *            steps:number, direction:string|null, kind:'sector'|'bull'|'none',
+ *            win:boolean, requiredFactor:number|null, distance:number|null}}
+ *          `steps` : pas signés (+ vers le 1 depuis le 20, − vers le 5) ;
+ *          `requiredFactor` : l'anneau qu'il fallait toucher quand le secteur
+ *          est à 1, 2 ou 3 pas mais avec le mauvais multiplicateur ;
+ *          `distance` : distance du secteur touché au pion, pour expliquer un
+ *          jet sans effet (« 18 est à 2 pas : il faut un Double »).
+ */
+export function traverseeEffect(position, dart) {
+  const from = Number(position)
+  const valid = ringIndexOf(from) >= 0
+
+  const stay = (extra = {}) => ({
+    dart,
+    from: valid ? from : null,
+    to: valid ? from : null,
+    moved: false,
+    steps: 0,
+    direction: null,
+    kind: 'none',
+    win: false,
+    requiredFactor: null,
+    distance: null,
+    ...extra,
+  })
+
+  if (!valid || !dart) return stay()
+
+  if (dart.kind === 'bull') {
+    const direction = traverseeDirection(dart)
+    const steps = traverseeSign(direction)
+    const to = ringStep(from, steps)
+
+    return {
+      dart,
+      from,
+      to,
+      moved: true,
+      steps,
+      direction,
+      kind: 'bull',
+      win: to === TRAVERSEE_GOAL,
+      requiredFactor: null,
+      distance: null,
+    }
+  }
+
+  if (dart.kind !== 'sector') return stay()
+
+  const target = Number(dart.number)
+  const targetIndex = ringIndexOf(target)
+  if (targetIndex < 0) return stay()
+
+  const raw = (targetIndex - ringIndexOf(from) + RING_ORDER.length) % RING_ORDER.length
+  const signed = raw > RING_ORDER.length / 2 ? raw - RING_ORDER.length : raw
+  const distance = Math.abs(signed)
+
+  // Le long chemin, au-delà de 3 pas, n'est jamais à la portée d'un jet.
+  const inReach = distance >= 1 && distance <= 3
+  const factor = Number(dart.factor)
+
+  if (!inReach || factor !== distance) {
+    return stay({ distance, requiredFactor: inReach ? distance : null })
+  }
+
+  const direction = signed > 0 ? TRAVERSEE_CW : TRAVERSEE_CCW
+
+  return {
+    dart,
+    from,
+    to: target,
+    moved: true,
+    steps: signed,
+    direction,
+    kind: 'sector',
+    win: target === TRAVERSEE_GOAL,
+    requiredFactor: null,
+    distance,
+  }
+}
+
+/** Applique une fléchette au pion d'un joueur (modifie `player.position`). */
+export function applyTraverseeDart(player, dart) {
+  const effect = traverseeEffect(player.position, dart)
+  player.position = effect.to
+  return effect
+}
+
+/**
+ * Une volée, fléchette après fléchette : chaque jet part de la position
+ * laissée par le précédent. La volée s'arrête au jet qui tombe sur le 3.
+ * @returns {{from:number, to:number, entries:Array<{dart:object, effect:object}>,
+ *            moved:number, bulls:number, misses:number, win:boolean,
+ *            wonAt:number|null}}
+ */
+export function traverseeVolley(start, darts = []) {
+  let position = Number(start)
+  const entries = []
+  let wonAt = null
+
+  for (const dart of darts) {
+    if (wonAt !== null) break
+    const effect = traverseeEffect(position, dart)
+    entries.push({ dart, effect })
+    position = effect.to
+    if (effect.win) wonAt = entries.length - 1
+  }
+
+  return {
+    from: Number(start),
+    to: position,
+    entries,
+    moved: entries.filter((entry) => entry.effect.moved).length,
+    bulls: entries.filter((entry) => entry.dart?.kind === 'bull').length,
+    misses: entries.filter((entry) => entry.dart?.kind === 'miss').length,
+    win: wonAt !== null,
+    wonAt,
+  }
+}
+

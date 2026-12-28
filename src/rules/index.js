@@ -25,6 +25,7 @@ import { pairOuImpairRules } from './pairouimpair.js'
 import { rouletteCouleurRules } from './roulettecouleur.js'
 import { sablierRules } from './sablier.js'
 import { troisCouleursRules } from './troiscouleurs.js'
+import { traverseeRules } from './traversee.js'
 
 export const RULES = {
   '501': rules501,
@@ -46,4 +47,5 @@ export const RULES = {
   pairouimpair: pairOuImpairRules,
   troiscouleurs: troisCouleursRules,
   echiquier: echiquierRules,
+  traversee: traverseeRules,
 }

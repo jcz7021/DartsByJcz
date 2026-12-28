@@ -267,6 +267,20 @@ export const GAMES = [
     storageKey: 'game:echiquier',
     available: true,
   },
+  {
+    id: 'traversee',
+    name: 'La Traversée',
+    tagline: 'Faites le tour de la cible, un anneau à la fois',
+    description:
+      'Tous les pions partent du 20 et visent le 3, son opposé. Une fléchette ne déplace le pion que si son secteur est à exactement 1, 2 ou 3 pas : Simple = 1 pas, Double = 2 pas, Triple = 3 pas. Le Bull est un joker à +1 pas dans le sens choisi. Trois fléchettes par tour, le premier à atterrir exactement sur le 3 gagne.',
+    href: '/traversee.html',
+    players: '2 à 8 joueurs',
+    features: ['Anneau des 20 secteurs', 'S = 1, D = 2, T = 3 pas', 'Bull +1 au choix'],
+    accent: 'traversee',
+    icon: 'ring',
+    storageKey: 'game:traversee',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
@@ -386,6 +400,14 @@ export const ACCENTS = {
     badge: 'bg-dart-amber/15 text-dart-amber',
     icon: 'text-dart-cream',
     glow: 'from-dart-cream/10',
+  },
+  // L'accent de La Traversée est celui de l'anneau qui porte le jeu : le teal
+  // des secteurs utiles, sur le fond sombre de la cible.
+  traversee: {
+    ring: 'hover:border-dart-teal/60',
+    badge: 'bg-dart-teal/15 text-dart-teal',
+    icon: 'text-dart-teal',
+    glow: 'from-dart-teal/10',
   },
 }
 
