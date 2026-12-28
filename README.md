@@ -4,7 +4,81 @@ Application web de comptage de scores pour jeux de fléchettes.
 **Vanilla JS + Vite + Tailwind CSS v4** — aucune dépendance de runtime, aucun framework.
 
 Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
-d'actions fixée dans la zone du pouce, pas de zoom involontaire au double-tap.
+d'actions fixée dans la zone du pouce, pas de zoom involontaire au double-tap. La mise en
+page est avant tout dessinée pour la **tablette**, en paysage comme en portrait.
+
+## Interface
+
+- **Palette « ardoise, laiton & sisal »** : fonds en ardoise chaude désaturée (au lieu du bleu
+  nuit), textes en blanc cassé tirant vers le sisal de la cible, accents en OKLCH à chroma
+  modéré — brique, sauge, laiton, crème — pour cohabiter sans jamais crier. Tous les textes
+  d'accent gardent un contraste ≥ 4,5:1 sur les surfaces (`src/style.css`, bloc `@theme`).
+- **Un sens par couleur** : le **laiton** (ambre) marque ce qui est actif ou à faire — joueur
+  dont c'est le tour, multiplicateur choisi, option sélectionnée, action principale ; la
+  **sauge** (vert) marque ce qui est acquis ; la **brique** (rouge) ce qui est perdu ou
+  interdit. Les pigments propres à chaque jeu (bleu des froids, violet des quartiers, crème
+  des portions…) restent inchangés.
+- **Deux colonnes en paysage tablette** (≥ 1024 px) : bandeau de joueurs en tête (une tuile
+  par joueur, score à droite), panneaux de suivi à gauche, pavé à droite — toujours visible,
+  et qui reste collé sous la barre d'actions quand la colonne de gauche défile. Les touches
+  s'étirent selon la hauteur d'écran (`--spacing-key`, `--spacing-key-sm`). Sur téléphone
+  et en portrait, tout s'empile dans l'ordre : bandeau, panneaux, pavé.
+- **Accueil** : catalogue en grille (1, 2 ou 3 colonnes selon la largeur), filtre et marque
+  épinglés ensemble en tête, cartes à tuile teintée (plus de halo), pastille « Partie en
+  cours » en laiton.
+- **Lisibilité** : plus aucun texte sous 11 px ; `ink-600`, trop sombre pour être lu, ne
+  sert plus de couleur de texte — les mentions discrètes passent par `ink-500`, remonté à
+  5,5:1 sur les cartes.
+
+### Sens conseillé par jeu
+
+Mesuré sur tablette Android (Chrome émulé, 4 joueurs) : **portrait 776×1019** et
+**paysage 1163×632**. Un sens est conseillé quand lui seul garde **tout le pavé visible
+au premier écran, sans défilement** ; « Les deux sens » quand les deux conviennent.
+
+| Jeu | Sens conseillé | Ce que disent les mesures |
+| --- | --- | --- |
+| 501 | Les deux | tout tient dans les deux sens |
+| Cricket | **Portrait** | grille plus large ; en paysage, cases à 46 px à 8 joueurs |
+| Conquête des 4 Territoires | Les deux | tout tient dans les deux sens |
+| Le Juste Palier | Les deux | tout tient dans les deux sens |
+| Le Caméléon | **Paysage** | en portrait, le pavé dépasse de 37 px |
+| La Roulette-Couleur | **Paysage** | en portrait, le pavé dépasse de 181 px |
+| Le Coffre-Fort | **Paysage** | en portrait, le pavé dépasse de 67 px |
+| Arc-en-Ciel | **Portrait** | en paysage, la rangée Manqué / Bulls dépasse de 29 px |
+| Halve-It | **Portrait** | en paysage, l'astuce sous le pavé dépasse de 13 px |
+| L'Onde de Choc | Les deux | pavé entier dans les deux sens |
+| Le Sablier Rouge & Vert | **Paysage** | en portrait, le pavé ne tient qu'à 4 px près |
+| Le Domino des Couleurs | **Paysage** | en portrait, le pavé dépasse de 55 px |
+| Le Grand Chelem | **Paysage** | en portrait, le pavé dépasse de 179 px |
+| L'Aimant Central | Les deux | zones sur une rangée : pavé entier dans les deux sens |
+| Noir ou Blanc | **Paysage** | en portrait, le pavé dépasse de 15 px |
+| Chaud & Froid | Les deux | tout tient dans les deux sens |
+| Pair ou Impair | **Paysage** | en portrait, le pavé dépasse de 7 px |
+| Trois Couleurs | **Paysage** | en portrait, le pavé dépasse de 69 px |
+| L'Échiquier Bicolore | Les deux | tout tient dans les deux sens |
+| La Traversée | **Paysage** | en portrait, le pavé dépasse de 221 px |
+| L'Entre-Deux | Les deux | tout tient dans les deux sens |
+
+Cette recommandation (`orientation` dans `GAMES` : `landscape`, `portrait` ou `both`) est
+affichée à trois endroits :
+
+- **Fiche du jeu** (écran de configuration) : encart en laiton en tête, « Format conseillé :
+  Paysage » ou « Portrait », avec « Vous êtes dans le bon sens » ou « Tablette à tourner »
+  selon le sens courant ; mention neutre « Confortable dans les deux sens » sinon. Le sens
+  courant est lu en CSS (`portrait:` / `landscape:`), donc l'encart suit la rotation sans
+  re-rendu.
+- **Accueil** : pastille « Paysage conseillé » / « Portrait conseillé » en laiton sur la
+  carte du jeu, « Les deux sens » en neutre.
+- **En jeu** : rappel compact « ⟳ Paysage » ou « ⟳ Portrait » dans la barre du haut quand
+  la tablette est tenue dans l'autre sens (masqué sous 700 px de large).
+
+En paysage, les jeux dont les deux panneaux de gauche étaient plus hauts que l'écran
+(Traversée, Roulette-Couleur, Grand Chelem, Trois Couleurs, Domino, Caméléon, Noir ou
+Blanc, Pair ou Impair, Coffre-Fort) les placent **côte à côte** (`panelsSplit: true` dans
+`playArea`) : plus rien à faire défiler. Les astuces statiques sous le pavé s'effacent en
+paysage tablette (`lg:hidden`) quand la volée dit déjà la même chose. Avec 5 joueurs ou
+plus, le bandeau **ramène la tuile du joueur actif** au centre (`revealActivePlayer`).
 
 ## Démarrage
 
@@ -380,9 +454,11 @@ traversee.html       Page de La Traversée
 entredeux.html       Page de L’Entre-Deux
 public/favicon.svg
 src/
-  style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
-  data/games.js      Catalogue des jeux + jeux à venir
-  pages/home.js      Rendu de l'accueil : catalogue filtrable
+  style.css          Thème Tailwind v4 (@theme, palette ardoise/laiton) + composants
+                     (.key, .btn, .card, .play-area, .player-strip, .dialog-card…)
+  data/games.js      Catalogue des jeux + jeux à venir + accents (tuile, bordure)
+                     + sens conseillé (orientation, ORIENTATIONS, orientationOf)
+  pages/home.js      Rendu de l'accueil : catalogue filtrable en grille + pastille de sens
   games/
     501.js           Moteur et vue du 501
     cricket.js       Moteur et vue du Cricket
@@ -416,22 +492,28 @@ src/
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage
-    ui.js            Composants partagés (barre, bandeau, dialogues, résultats)
-    setup.js         Écran de configuration d'une partie
+    ui.js            Composants partagés (barre + rappel de sens, bandeau des joueurs
+                     avec recentrage, zone de jeu playArea, dialogues, résultats)
+    setup.js         Écran de configuration d'une partie (deux colonnes en paysage,
+                     encart de sens conseillé en tête de fiche)
   rules/
     index.js         Règles détaillées de chaque jeu (RULES, par identifiant)
     commun.js        Utilitaires des écrans de règles (signes, pastilles)
     <jeu>.js         Contenu de la modale de règles d'un jeu
 tests/
   rules.test.mjs     Tests des règles (node --test)
+  catalogue.test.mjs Complétude du catalogue et sens conseillé par jeu
 ```
 
 ### Ajouter un jeu
 
 1. Ajouter une entrée dans `GAMES` (`src/data/games.js`) — `players` et `features` sont lus
-   sans valeur de repli par l'accueil.
+   sans valeur de repli par l'accueil ; `orientation` vaut `landscape`, `portrait` ou
+   `both` (mesurer le jeu sur les deux formats de tablette avant de trancher, et mettre à
+   jour `EXPECTED_ORIENTATIONS` dans `tests/catalogue.test.mjs`).
 2. Créer `monjeu.html` sur le modèle de `501.html`.
-3. Créer `src/games/monjeu.js`.
+3. Créer `src/games/monjeu.js` — son `setupView` passe `id: 'monjeu'` à `createSetupScreen`
+   pour que la fiche affiche le bon encart de sens conseillé.
 4. Créer `src/rules/monjeu.js` — les options d'un `infoDialog` (titre, sous-titre, contenu) —
    et l'inscrire dans `RULES` (`src/rules/index.js`) : la partie et le bouton « Règles » de
    l'accueil partagent ainsi la même modale.
@@ -462,6 +544,17 @@ tests/
   valeurs suivent les réglages en cours (objectif, tours, ordre des serrures…).
 - **Règles pures** : `src/lib/darts.js` ne contient que des fonctions pures, testées
   sans navigateur.
+- **Zone de jeu commune** : chaque vue de jeu passe par
+  `playArea({ header, panels, controls, panelsSplit })` (`src/lib/ui.js`), qui place
+  bandeau, panneaux et pavé dans la grille `.play-area` de `src/style.css`. La disposition
+  paysage / portrait ne tient qu'à cette grille et à une requête de conteneur sur le
+  bandeau : aucun jeu ne gère sa propre mise en page large. `panelsSplit: true` fait passer
+  les deux panneaux côte à côte en paysage (classe `.play-area-split`). La marge basse de
+  `.play-area` ne déborde que de 4 px sous la barre d'actions, pour éviter les faux
+  défilements.
+- **Boutons de choix** : les segments sélectionnés (multiplicateur, options, nombre de
+  joueurs) partagent la même teinte laiton ; toute nouvelle option doit réutiliser
+  `border-dart-amber bg-dart-amber/15 text-dart-amber`.
 
 ## Limites connues
 

@@ -63,6 +63,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -177,6 +178,7 @@ const newPlayer = (name, index) => ({
 
 function setupView() {
   return createSetupScreen({
+    id: 'halveit',
     title: 'Halve-It',
     subtitle: 'Réussissez la manche, ou perdez-en la moitié',
     options: [
@@ -331,14 +333,10 @@ function composeView() {
       actions: [iconButton('info', 'Règles du jeu', showRules)],
     }),
 
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-24' },
-      variantNameCard(),
-      roundsCard(),
-      composeTools(),
-      el('div', { class: 'flex-1' }),
-    ),
+    playArea({
+      panels: [variantNameCard(), composeTools()],
+      controls: roundsCard(),
+    }),
 
     actionBar([
       el(
@@ -382,7 +380,7 @@ function variantNameCard() {
       autocomplete: 'off',
       'aria-label': 'Nom de la variante',
       class:
-        'mt-2 h-11 w-full rounded-lg border border-ink-700 bg-ink-850 px-3 text-base font-semibold text-ink-100 outline-none placeholder:text-ink-500 focus:border-dart-green',
+        'mt-2 h-11 w-full rounded-lg border border-ink-700 bg-ink-850 px-3 text-base font-semibold text-ink-100 outline-none placeholder:text-ink-500 focus:border-dart-amber',
       placeholder: 'Ma variante',
       onInput: (event) => {
         state.variantName = event.target.value
@@ -592,7 +590,7 @@ function pickerLayer() {
     'aria-label': 'Chercher une cible',
     placeholder: 'Chercher — numéro, couleur, défi…',
     class:
-      'h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-base text-ink-100 outline-none placeholder:text-ink-500 focus:border-dart-green',
+      'h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-base text-ink-100 outline-none placeholder:text-ink-500 focus:border-dart-amber',
     onInput: () => draw(),
   })
 
@@ -663,7 +661,7 @@ function pickerLayer() {
       'main',
       { class: 'flex min-h-0 flex-1 flex-col gap-3 px-3 pt-3 pb-6' },
       search,
-      el('div', { class: 'min-h-0 flex-1 overflow-y-auto' }, list),
+      el('div', { class: 'min-h-0 flex-1 overflow-y-auto overscroll-contain' }, list),
     ),
   )
 
@@ -728,7 +726,7 @@ function libraryLayer() {
     ),
     el(
       'main',
-      { class: 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pt-3 pb-6' },
+      { class: 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 pt-3 pb-6' },
       variants.length
         ? variants.map((variant) => libraryRow(variant))
         : el(
@@ -933,16 +931,13 @@ function gameView() {
       ],
     }),
 
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-24' },
-      playerStrip(state.players, state.activeIndex, (player) => player.total, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (player) => player.total, {
         subFor: (player) => countLabel(player.halvedCount, 'manche perdue'),
       }),
-      roundPanel(),
-      volleyPanel(),
-      isTyped() ? typedPad() : keypad(),
-    ),
+      panels: [roundPanel(), volleyPanel()],
+      controls: isTyped() ? typedPad() : keypad(),
+    }),
 
     actionBar([
       el(
@@ -1040,14 +1035,14 @@ function dartSlot(dart, index, live, entry) {
           ? 'border-dart-amber bg-dart-amber/10 text-dart-amber'
           : dart
             ? 'border-ink-700 bg-ink-850 text-ink-200'
-            : 'border-dashed border-ink-800 text-ink-600'
+            : 'border-dashed border-ink-800 text-ink-500'
       }`,
     },
     el('span', { class: 'tabular-nums' }, dart ? dartZoneLabel(dart) : '—'),
     live && dart
       ? el(
           'span',
-          { class: `text-[0.625rem] ${entry?.counted ? 'text-dart-green' : 'text-ink-500'}` },
+          { class: `text-xs ${entry?.counted ? 'text-dart-green' : 'text-ink-500'}` },
           entry?.counted ? 'compte' : 'ne compte pas',
         )
       : null,
@@ -1158,7 +1153,7 @@ function numberKey(number, locked, round) {
       'aria-label': `${number}${factor > 1 ? (factor === 2 ? ' double' : ' triple') : ''}, ${colorLabel(color)}${
         leads ? ' — compte sur cette manche' : ''
       }`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${leads ? ' ring-2 ring-dart-amber ring-inset' : ''}`,
       onClick: () => throwDart(dart),
@@ -1182,13 +1177,13 @@ function bullKey(value, locked, round) {
       'aria-label': `${value === 25 ? 'Bull extérieur 25' : 'Bullseye 50'}, ${colorLabel(color).toLowerCase()}${
         leads ? ' — compte sur cette manche' : ''
       }`,
-      class: `flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${leads ? ' ring-2 ring-dart-amber ring-inset' : ''}`,
       onClick: () => throwDart(dart),
     },
     el('span', { class: 'text-lg leading-none font-extrabold tabular-nums' }, value === 25 ? '25' : 'Bull'),
-    el('span', { class: 'text-[0.5625rem] leading-none font-bold opacity-80' }, value === 25 ? 'vert' : 'rouge'),
+    el('span', { class: 'text-[0.6875rem] leading-none font-bold opacity-80' }, value === 25 ? 'vert' : 'rouge'),
   )
 }
 
@@ -1344,7 +1339,7 @@ function roundsDetail() {
                 'span',
                 {
                   class: `flex h-7 min-w-9 items-center justify-center rounded-md px-1.5 text-xs font-bold tabular-nums ${
-                    played ? `${tone.bg} ${tone.text}` : 'bg-ink-800 text-ink-600'
+                    played ? `${tone.bg} ${tone.text}` : 'bg-ink-800 text-ink-500'
                   }`,
                   title: `${roundLabel(round)} · ${played ? `${played.points} points` : 'à jouer'}${
                     played?.halved ? ' (total divisé par deux)' : ''

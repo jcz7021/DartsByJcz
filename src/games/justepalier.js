@@ -35,6 +35,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -222,6 +223,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'justepalier',
     title: 'Le Juste Palier',
     subtitle: 'Dosez la force de vos volées',
     onStart: (names) => newGame(names),
@@ -252,15 +254,13 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(state.players, state.activeIndex, (other) => other.points, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => other.points, {
         subFor: (other) => `${other.volleys.length}/${PALIER_ROUNDS} volées`,
       }),
-      palierPanel(player, total, graded),
-      keypad(locked),
-    ),
+      panels: palierPanel(player, total, graded),
+      controls: keypad(locked),
+    }),
     actionBar([
       el(
         'button',
@@ -350,7 +350,7 @@ function gauge(round, total, tone) {
     el(
       'span',
       {
-        class: 'absolute top-[3.25rem] text-[0.625rem] font-bold tabular-nums text-ink-500',
+        class: 'absolute top-[3.25rem] text-xs font-bold tabular-nums text-ink-500',
         style,
       },
       value,
@@ -534,7 +534,7 @@ function numberKey(segment, locked) {
       'aria-label': `${dartLabel(value)} — total ${projected}${
         graded.points === PALIER_EXACT_POINTS ? ' — dans le palier' : graded.points === PALIER_NEAR_POINTS ? ' — presque' : ''
       }`,
-      class: `relative flex h-14 items-center justify-center rounded-xl border text-xl font-extrabold tabular-nums transition active:scale-95 disabled:opacity-40 ${
+      class: `relative flex h-key-sm items-center justify-center rounded-xl border text-xl font-extrabold tabular-nums transition active:scale-95 disabled:opacity-40 ${
         hit ? `${tone.border} ${tone.bg} ${tone.text}` : 'border-ink-700 bg-ink-850 text-ink-100'
       }`,
       onClick: () => throwDart(value, dartLabel(value)),
@@ -545,7 +545,7 @@ function numberKey(segment, locked) {
           'span',
           {
             'aria-hidden': 'true',
-            class: `absolute right-1.5 bottom-0.5 text-[0.625rem] font-bold tabular-nums ${
+            class: `absolute right-1.5 bottom-0.5 text-xs font-bold tabular-nums ${
               hit ? tone.text : 'text-ink-500'
             }`,
           },

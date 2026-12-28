@@ -65,6 +65,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -296,6 +297,7 @@ function rematch() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'coffrefort',
     title: 'Le Coffre-Fort',
     subtitle: 'Composez le code, ouvrez-le le premier',
     options: [
@@ -333,12 +335,11 @@ function composeView() {
       onBack: requestComposeBack,
       actions: [iconButton('info', 'Règles du jeu', showRules)],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-52' },
-      codePanel(),
-      lockEditor(),
-    ),
+    playArea({
+      panels: codePanel(),
+      controls: lockEditor(),
+      tallBar: true,
+    }),
     actionBar([
       el(
         'div',
@@ -433,8 +434,8 @@ function composeSlot(lock, index) {
     el(
       'span',
       {
-        class: `absolute top-1 left-1.5 text-[0.5625rem] leading-none font-bold tabular-nums ${
-          current ? 'text-dart-amber' : 'text-ink-600'
+        class: `absolute top-1 left-1.5 text-[0.6875rem] leading-none font-bold tabular-nums ${
+          current ? 'text-dart-amber' : 'text-ink-500'
         }`,
       },
       index + 1,
@@ -445,14 +446,14 @@ function composeSlot(lock, index) {
 
 /** Le dessin d'une serrure : pastille et nom de couleur, ou libellé du jet. */
 function lockFigures(lock) {
-  if (!lock) return el('span', { class: 'text-xs font-bold text-ink-600' }, '—')
+  if (!lock) return el('span', { class: 'text-xs font-bold text-ink-500' }, '—')
 
   if (lock.kind === 'color') {
     return el(
       'span',
       { class: 'flex flex-col items-center gap-1' },
       swatch(lock.color, 14),
-      el('span', { class: 'text-[0.625rem] leading-none font-bold text-ink-200' }, lockLabel(lock)),
+      el('span', { class: 'text-xs leading-none font-bold text-ink-200' }, lockLabel(lock)),
     )
   }
 
@@ -616,7 +617,7 @@ function composeNumberKey(number) {
       'aria-label': `${number}${factor > 1 ? (factor === 2 ? ' double' : ' triple') : ''}, ${colorLabel(
         color,
       ).toLowerCase()}`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 ${
         COLORS[color].key
       }`,
       onClick: () => setLock(zoneLock(sectorDart(number, factor))),
@@ -635,7 +636,7 @@ function composeBullKey(value) {
       type: 'button',
       dataset: { action: value === 25 ? 'bull25' : 'bull50' },
       'aria-label': `${value === 25 ? 'Bull extérieur 25' : 'Bullseye 50'}, ${colorLabel(color).toLowerCase()}`,
-      class: `flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 ${
+      class: `flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 ${
         COLORS[color].key
       }`,
       onClick: () => setLock(zoneLock(bullDart(value))),
@@ -643,7 +644,7 @@ function composeBullKey(value) {
     el('span', { class: 'text-lg leading-none font-extrabold tabular-nums' }, value === 25 ? '25' : 'Bull'),
     el(
       'span',
-      { class: 'text-[0.5625rem] leading-none font-bold opacity-80' },
+      { class: 'text-[0.6875rem] leading-none font-bold opacity-80' },
       value === 25 ? 'vert' : 'rouge',
     ),
   )
@@ -833,19 +834,18 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(
+    playArea({
+      header: playerStrip(
         state.players,
         state.activeIndex,
         (other) => `${openedCount(other.open)}/${state.combination.length}`,
         { subFor: (other) => `volée ${other.volleys.length + 1}` },
       ),
-      chestPanel(player),
-      volleyPanel(),
-      keypad(),
-    ),
+      panels: [chestPanel(player), volleyPanel()],
+      controls: keypad(),
+      // Paysage : le coffre et la volée côte à côte.
+      panelsSplit: true,
+    }),
     actionBar([
       el(
         'button',
@@ -945,8 +945,8 @@ function lockTile(lock, index, open, targets) {
     el(
       'span',
       {
-        class: `text-[0.5625rem] leading-none font-bold tabular-nums ${
-          open ? 'text-dart-green' : target ? 'text-dart-amber' : 'text-ink-600'
+        class: `text-[0.6875rem] leading-none font-bold tabular-nums ${
+          open ? 'text-dart-green' : target ? 'text-dart-amber' : 'text-ink-500'
         }`,
       },
       index + 1,
@@ -956,7 +956,7 @@ function lockTile(lock, index, open, targets) {
           'span',
           { class: 'flex flex-col items-center gap-1' },
           icon('unlock', { size: 16, className: 'text-dart-green' }),
-          el('span', { class: 'text-[0.625rem] leading-none font-bold text-ink-500' }, lockLabel(lock)),
+          el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, lockLabel(lock)),
         )
       : lockFigures(lock),
   )
@@ -1038,7 +1038,7 @@ function dartSlot(entry, index, next) {
     },
     el(
       'p',
-      { class: 'text-center text-[0.625rem] font-semibold text-ink-500' },
+      { class: 'text-center text-xs font-semibold text-ink-500' },
       `Fléchette ${index + 1}`,
     ),
     el(
@@ -1049,7 +1049,7 @@ function dartSlot(entry, index, next) {
         'span',
         {
           class: `truncate text-sm font-extrabold tabular-nums ${
-            entry ? (opened === null ? 'text-ink-400' : 'text-ink-100') : 'text-ink-600'
+            entry ? (opened === null ? 'text-ink-400' : 'text-ink-100') : 'text-ink-500'
           }`,
         },
         label,
@@ -1135,10 +1135,12 @@ function keypad() {
 
   return el(
     'section',
-    { class: 'card p-3' },
+    // Paysage tablette : la carte se resserre de quelques pixels pour garder
+    // l'astuce de la serrure visée sous le pavé, sans défilement.
+    { class: 'card p-3 lg:py-1.5' },
     el(
       'div',
-      { class: 'mb-3' },
+      { class: 'mb-3 lg:mb-1.5' },
       multiplierBar(
         multiplier,
         (value) => {
@@ -1150,12 +1152,12 @@ function keypad() {
     ),
     el(
       'div',
-      { class: 'grid grid-cols-5 gap-2' },
+      { class: 'grid grid-cols-5 gap-2 lg:gap-1.5' },
       SEGMENTS.map((number) => numberKey(number, locked)),
     ),
     el(
       'div',
-      { class: 'mt-2 grid grid-cols-3 gap-2' },
+      { class: 'mt-2 grid grid-cols-3 gap-2 lg:mt-1.5' },
       el(
         'button',
         {
@@ -1170,7 +1172,7 @@ function keypad() {
       bullKey(25, locked),
       bullKey(50, locked),
     ),
-    el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint()),
+    el('p', { class: 'mt-2 text-center text-xs text-ink-500 lg:mt-1' }, padHint()),
   )
 }
 
@@ -1196,7 +1198,7 @@ function numberKey(number, locked) {
       'aria-label': `${number}${factor > 1 ? (factor === 2 ? ' double' : ' triple') : ''}, ${colorLabel(
         color,
       ).toLowerCase()}${opens ? ' — ouvre une serrure' : ''}`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${opens ? ' ring-2 ring-dart-amber ring-inset' : ''}`,
       onClick: () => throwDart(sectorDart(number, factor)),
@@ -1223,7 +1225,7 @@ function bullKey(value, locked) {
       'aria-label': `${value === 25 ? 'Bull extérieur 25' : 'Bullseye 50'}, ${colorLabel(
         color,
       ).toLowerCase()}${opens ? ' — ouvre une serrure' : ''}`,
-      class: `flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${opens ? ' ring-2 ring-dart-amber ring-inset' : ''}`,
       onClick: () => throwDart(bullDart(value)),
@@ -1231,7 +1233,7 @@ function bullKey(value, locked) {
     el('span', { class: 'text-lg leading-none font-extrabold tabular-nums' }, value === 25 ? '25' : 'Bull'),
     el(
       'span',
-      { class: 'text-[0.5625rem] leading-none font-bold opacity-80' },
+      { class: 'text-[0.6875rem] leading-none font-bold opacity-80' },
       value === 25 ? 'vert' : 'rouge',
     ),
   )

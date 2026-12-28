@@ -60,7 +60,9 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   resultView,
+  revealActivePlayer,
   statCard,
   topBar,
 } from '../lib/ui.js'
@@ -314,6 +316,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'traversee',
     title: 'La Traversée',
     subtitle: `De ${TRAVERSEE_START} à ${TRAVERSEE_GOAL} · S = 1 pas, D = 2 pas, T = 3 pas`,
     minPlayers: MIN_PLAYERS,
@@ -342,14 +345,14 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-28' },
-      ringPanel(),
-      playersStrip(),
-      volleyPanel(),
-      keypad(),
-    ),
+    playArea({
+      header: playersStrip(),
+      panels: [ringPanel(), volleyPanel()],
+      controls: keypad(),
+      // Paysage : l'anneau et la volée côte à côte, pour que la volée reste
+      // sous les yeux sans faire défiler la colonne de gauche.
+      panelsSplit: true,
+    }),
     actionBar([
       el(
         'button',
@@ -391,7 +394,7 @@ function ringPanel() {
     el(
       'div',
       {
-        class: 'relative mx-auto aspect-square w-full max-w-[340px]',
+        class: 'relative mx-auto aspect-square w-full max-w-[280px] sm:max-w-[320px] lg:max-w-[296px]',
         role: 'group',
         'aria-label': ringLabel(player),
       },
@@ -459,11 +462,11 @@ function ringCenter(player) {
     },
     el(
       'p',
-      { class: 'max-w-[86%] truncate text-[0.5625rem] font-bold tracking-wider text-ink-400 uppercase' },
+      { class: 'max-w-[86%] truncate text-[0.6875rem] font-bold tracking-wider text-ink-400 uppercase' },
       player.name,
     ),
     el('p', { class: 'text-3xl leading-none font-extrabold tabular-nums text-ink-100' }, String(player.position)),
-    el('p', { class: 'mt-0.5 text-[0.625rem] font-bold text-dart-amber' }, `but : ${TRAVERSEE_GOAL}`),
+    el('p', { class: 'mt-0.5 text-xs font-bold text-dart-amber' }, `but : ${TRAVERSEE_GOAL}`),
   )
 }
 
@@ -472,7 +475,7 @@ function ringLegend() {
     'div',
     {
       class:
-        'mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.625rem] font-semibold text-ink-400',
+        'mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-semibold text-ink-400',
     },
     el(
       'span',
@@ -502,47 +505,37 @@ function pawnDot(color, size) {
 }
 
 function playersStrip() {
-  return el(
+  const strip = el(
     'div',
-    { class: '-mx-3 flex gap-2 overflow-x-auto px-3 pb-1' },
+    { class: 'player-strip' },
     state.players.map((player, index) => {
       const active = index === state.activeIndex
       const distance = traverseeDistance(player.position)
 
       return el(
         'div',
-        {
-          class: `flex min-w-[6.75rem] shrink-0 flex-col rounded-xl border px-3 py-2 transition ${
-            active ? 'border-dart-green bg-dart-green/10' : 'border-ink-800 bg-ink-900/60'
-          }`,
-        },
+        { class: `player-card ${active ? 'player-card-active' : ''}` },
         el(
           'span',
-          { class: 'flex items-center gap-1.5' },
+          { class: `player-name flex items-center gap-1.5 ${active ? 'text-dart-amber' : 'text-ink-300'}` },
           pawnDot(player.color, 10),
-          el(
-            'span',
-            { class: `truncate text-xs font-semibold ${active ? 'text-dart-green' : 'text-ink-400'}` },
-            player.name,
-          ),
+          el('span', { class: 'truncate' }, player.name),
         ),
         el(
           'span',
-          {
-            class: `mt-1 text-2xl leading-none font-extrabold tabular-nums ${
-              active ? 'text-dart-green' : 'text-ink-200'
-            }`,
-          },
+          { class: `player-value ${active ? 'text-dart-amber' : 'text-ink-100'}` },
           String(player.position),
         ),
         el(
           'span',
-          { class: 'mt-1 text-[0.6875rem] tabular-nums text-ink-400' },
+          { class: 'player-sub' },
           distance === 0 ? `sur le ${TRAVERSEE_GOAL}` : `à ${distance} pas du ${TRAVERSEE_GOAL}`,
         ),
       )
     }),
   )
+  revealActivePlayer(strip)
+  return strip
 }
 
 /* ------------------------------------------------------------------ */
@@ -609,7 +602,7 @@ function slot(index, shown, isNext) {
             : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
@@ -630,7 +623,7 @@ function slot(index, shown, isNext) {
     ),
     el(
       'p',
-      { class: 'mt-0.5 truncate text-center text-[0.625rem] font-semibold text-ink-500' },
+      { class: 'mt-0.5 truncate text-center text-xs font-semibold text-ink-500' },
       detail,
     ),
   )
@@ -645,26 +638,26 @@ function emptySlot(index, isNext) {
         isNext ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
-      { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
+      { class: 'mt-1.5 flex items-center justify-center gap-1' },
       el('span', {
         'aria-hidden': 'true',
         class: 'h-3 w-3 shrink-0 rounded-full border border-ink-700 bg-ink-800',
       }),
       el(
         'span',
-        { class: `truncate text-sm font-extrabold ${isNext ? 'text-dart-amber' : 'text-ink-600'}` },
-        isNext ? 'à lancer' : '—',
+        { class: `truncate text-sm font-extrabold ${isNext ? 'text-dart-amber' : 'text-ink-500'}` },
+        isNext ? 'à jouer' : '—',
       ),
     ),
     el(
       'p',
-      { class: `mt-1 text-center text-xs font-bold ${isNext ? 'text-dart-amber/60' : 'text-ink-700'}` },
+      { class: `mt-1 text-center text-xs font-bold ${isNext ? 'text-dart-amber/60' : 'text-ink-500'}` },
       isNext ? '…' : '—',
     ),
-    el('p', { class: 'mt-0.5 truncate text-center text-[0.625rem] font-semibold text-ink-500' }, '—'),
+    el('p', { class: 'mt-0.5 truncate text-center text-xs font-semibold text-ink-500' }, '—'),
   )
 }
 
@@ -805,12 +798,13 @@ function keypad() {
           onClick: () => throwDart(missDart()),
         },
         el('span', { class: 'leading-none' }, 'Manqué'),
-        el('span', { class: 'text-[0.5625rem] leading-none font-bold text-ink-500' }, 'sans effet'),
+        el('span', { class: 'text-[0.6875rem] leading-none font-bold text-ink-500' }, 'sans effet'),
       ),
       bullKey(TRAVERSEE_CCW, locked, position),
       bullKey(TRAVERSEE_CW, locked, position),
     ),
-    el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint(player)),
+    // Paysage : la volée affiche déjà le rappel des pas, l'astuce s'efface.
+    el('p', { class: 'mt-2 text-center text-xs text-ink-500 lg:hidden' }, padHint(player)),
   )
 }
 
@@ -853,7 +847,7 @@ function numberKey(number, locked, target) {
           ? ` — à ${target.steps} pas, ${RING_WORD[target.factor - 1].toLowerCase()} pour y aller`
           : ''
       }${wins ? ', tombe sur le 3 et gagne' : ''}`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       } ${highlight}`,
       onClick: () => throwDart(dart),
@@ -863,7 +857,7 @@ function numberKey(number, locked, target) {
       ? el(
           'span',
           {
-            class: `rounded-full px-1.5 py-0.5 text-[0.5625rem] leading-none font-bold tabular-nums ${badgeClass}`,
+            class: `rounded-full px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold tabular-nums ${badgeClass}`,
           },
           badge,
         )
@@ -900,7 +894,7 @@ function bullKey(direction, locked, position) {
     ),
     el(
       'span',
-      { class: `text-[0.5625rem] leading-none font-bold ${wins ? 'text-dart-green' : 'opacity-80'}` },
+      { class: `text-[0.6875rem] leading-none font-bold ${wins ? 'text-dart-green' : 'opacity-80'}` },
       wins ? 'Bull +1 · gagne' : 'Bull +1',
     ),
   )

@@ -49,6 +49,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -288,6 +289,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'troiscouleurs',
     title: 'Trois Couleurs',
     subtitle: 'Noir, blanc et bull : trois objectifs à valider',
     minPlayers: 1,
@@ -316,10 +318,8 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-40' },
-      playerStrip(
+    playArea({
+      header: playerStrip(
         state.players,
         state.activeIndex,
         (other) => `${troisCouleursObjectivesDone(other)}/3`,
@@ -330,10 +330,11 @@ function gameView() {
               : `${other.blacks.length}/3 noirs · ${other.whites.length}/3 blancs · ${other.bulls.length}/2 bull`,
         },
       ),
-      objectivesCard(player),
-      volleyCard(),
-      keypad(player),
-    ),
+      panels: [objectivesCard(player), volleyCard()],
+      controls: keypad(player),
+      // Paysage : objectifs et volée côte à côte.
+      panelsSplit: true,
+    }),
     actionBar([
       el(
         'button',
@@ -436,10 +437,10 @@ function objectiveRow(player, objective) {
           return el(
             'span',
             {
-              class: `flex h-5 min-w-6 items-center justify-center rounded-md px-1 text-[0.625rem] font-bold tabular-nums ${
+              class: `flex h-5 min-w-6 items-center justify-center rounded-md px-1 text-xs font-bold tabular-nums ${
                 mark
                   ? 'border border-dart-green/40 bg-dart-green/15 text-dart-green'
-                  : 'border border-dashed border-ink-700 text-ink-600'
+                  : 'border border-dashed border-ink-700 text-ink-500'
               }`,
             },
             mark ?? '—',
@@ -494,14 +495,14 @@ function slot(index, entry, isNext) {
             : 'border-ink-800/60 bg-ink-900/40'
       }`,
     },
-    el('span', { class: 'text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('span', { class: 'text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     entry
       ? el('span', { class: `text-base font-extrabold tabular-nums ${tone.text}` }, dartZoneLabel(entry.dart))
       : isNext
         ? el('span', { class: 'text-xs font-bold text-dart-amber animate-pulse' }, 'À lancer')
-        : el('span', { class: 'text-xs text-ink-600' }, '—'),
+        : el('span', { class: 'text-xs text-ink-500' }, '—'),
     entry
-      ? el('span', { class: `mt-0.5 text-center text-[0.5625rem] font-bold ${tone.note}` }, note)
+      ? el('span', { class: `mt-0.5 text-center text-[0.6875rem] font-bold ${tone.note}` }, note)
       : null,
   )
 }
@@ -633,11 +634,11 @@ function keypad(player) {
           disabled: locked,
           dataset: { action: 'miss' },
           class:
-            'flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border border-ink-700 bg-ink-850 text-ink-300 transition active:scale-95 disabled:scale-100 disabled:opacity-25',
+            'flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border border-ink-700 bg-ink-850 text-ink-300 transition active:scale-95 disabled:scale-100 disabled:opacity-25',
           onClick: () => throwDart(missDart()),
         },
         el('span', { class: 'text-sm leading-none font-bold' }, 'Manqué'),
-        el('span', { class: 'text-[0.625rem] leading-none font-bold text-ink-500' }, 'hors cible'),
+        el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, 'hors cible'),
       ),
       bullKey(25, player, locked),
       bullKey(50, player, locked),
@@ -671,7 +672,7 @@ function numberKey(number, player, locked) {
       'aria-label': `${prefix}${number}, ${COLORS[color].label.toLowerCase()}${
         collected ? ', déjà coché' : leads ? ', fait avancer l’objectif' : ''
       }`,
-      class: `relative flex h-14 flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
+      class: `relative flex h-key-sm flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
         leads ? 'ring-2 ring-dart-amber border-dart-amber shadow-sm shadow-dart-amber/30' : ''
       } ${COLORS[color].key}`,
       onClick: () => throwDart(dart),
@@ -680,7 +681,7 @@ function numberKey(number, player, locked) {
     el(
       'span',
       {
-        class: `mt-0.5 rounded-full px-1.5 text-[0.5625rem] font-bold uppercase leading-tight ${
+        class: `mt-0.5 rounded-full px-1.5 text-[0.6875rem] font-bold uppercase leading-tight ${
           collected
             ? 'bg-dart-green/20 text-dart-green'
             : leads
@@ -708,7 +709,7 @@ function bullKey(value, player, locked) {
       'aria-label': `${value === 50 ? 'Bullseye 50' : 'Bull extérieur 25'}${
         leads ? ', fait avancer l’objectif' : ''
       }`,
-      class: `relative flex h-14 flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
+      class: `relative flex h-key-sm flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
         leads
           ? 'ring-2 ring-dart-amber border-dart-amber shadow-sm shadow-dart-amber/30 bg-ink-800'
           : 'border-ink-700 bg-ink-850'
@@ -727,7 +728,7 @@ function bullKey(value, player, locked) {
     el(
       'span',
       {
-        class: `mt-0.5 rounded-full px-1.5 text-[0.5625rem] font-bold uppercase leading-tight ${
+        class: `mt-0.5 rounded-full px-1.5 text-[0.6875rem] font-bold uppercase leading-tight ${
           leads ? 'bg-dart-amber text-ink-950' : 'text-ink-400'
         }`,
       },
@@ -841,7 +842,7 @@ function detailCard() {
                       { class: 'shrink-0 font-bold tabular-nums text-dart-green' },
                       marks.join(' · '),
                     )
-                  : el('span', { class: 'shrink-0 text-ink-600' }, 'Non validé'),
+                  : el('span', { class: 'shrink-0 text-ink-500' }, 'Non validé'),
               )
             }),
           ),

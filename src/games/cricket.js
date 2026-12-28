@@ -26,6 +26,7 @@ import {
   dartsDots,
   iconButton,
   infoDialog,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -253,6 +254,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'cricket',
     title: 'Cricket',
     subtitle: 'Fermez les cibles, puis marquez',
     options: [
@@ -291,19 +293,16 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(
+    playArea({
+      header: playerStrip(
         state.players,
         state.activeIndex,
         (player) => player.score,
         { subFor: (player) => `${closedCount(player)}/${CRICKET_TARGETS.length} fermées` },
       ),
-      statusPanel(),
-      marksGrid(),
-      controlPanel(),
-    ),
+      panels: [statusPanel(), controlPanel()],
+      controls: marksGrid(),
+    }),
     actionBar([
       el(
         'button',
@@ -377,7 +376,7 @@ function marksGrid() {
     el(
       'div',
       {
-        class: 'grid gap-1.5',
+        class: 'grid gap-1.5 lg:gap-1',
         style: { gridTemplateColumns: `3rem repeat(${players.length}, minmax(0, 1fr))` },
       },
       // En-tête : numéro de colonne par joueur
@@ -387,7 +386,7 @@ function marksGrid() {
           'div',
           {
             class: `truncate px-0.5 pb-1 text-center text-xs font-bold ${
-              index === state.activeIndex ? 'text-dart-green' : 'text-ink-400'
+              index === state.activeIndex ? 'text-dart-amber' : 'text-ink-400'
             }`,
           },
           player.name,
@@ -418,11 +417,11 @@ function markCell(target, player, index) {
       disabled: !isActive,
       dataset: { target: String(target), player: player.id },
       'aria-label': `${player.name} — ${targetLabel(target)} — ${marks} marque(s)`,
-      class: `flex h-14 items-center justify-center rounded-lg border text-2xl font-black transition ${
+      class: `flex h-key-sm items-center justify-center rounded-lg border text-2xl font-black transition ${
         closed
           ? 'border-dart-green/50 bg-dart-green/10 text-dart-green'
           : marks === 0
-            ? 'border-ink-700 bg-ink-850 text-ink-600'
+            ? 'border-ink-700 bg-ink-850 text-ink-500'
             : 'border-ink-700 bg-ink-850 text-ink-100'
       } ${isActive ? 'active:scale-95 active:border-dart-amber' : 'opacity-40'}`,
       onClick: () => tapTarget(target),

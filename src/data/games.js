@@ -15,6 +15,7 @@ export const GAMES = [
     features: ['Sortie suggérée', 'Détection des busts', 'Statistiques de fin de partie'],
     accent: 'green',
     storageKey: 'game:501',
+    orientation: 'both',
     available: true,
   },
   {
@@ -28,6 +29,7 @@ export const GAMES = [
     features: ['Grille tactile', 'Standard ou Cut-throat', 'Marques ½ ⅓'],
     accent: 'amber',
     storageKey: 'game:cricket',
+    orientation: 'portrait',
     available: true,
   },
   {
@@ -41,6 +43,7 @@ export const GAMES = [
     features: ['4 quartiers cardinaux', 'Bullseye joker', 'Objectif réglable'],
     accent: 'violet',
     storageKey: 'game:conquete',
+    orientation: 'both',
     available: true,
   },
   {
@@ -55,6 +58,7 @@ export const GAMES = [
     accent: 'sky',
     icon: 'gauge',
     storageKey: 'game:justepalier',
+    orientation: 'both',
     available: true,
   },
   {
@@ -69,6 +73,7 @@ export const GAMES = [
     accent: 'red',
     icon: 'palette',
     storageKey: 'game:cameleon',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -83,6 +88,7 @@ export const GAMES = [
     accent: 'pink',
     icon: 'roulette',
     storageKey: 'game:roulettecouleur',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -97,6 +103,7 @@ export const GAMES = [
     accent: 'teal',
     icon: 'vault',
     storageKey: 'game:coffrefort',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -111,6 +118,7 @@ export const GAMES = [
     accent: 'lime',
     icon: 'rainbow',
     storageKey: 'game:arcenciel',
+    orientation: 'portrait',
     available: true,
   },
   {
@@ -125,6 +133,7 @@ export const GAMES = [
     accent: 'orange',
     icon: 'half',
     storageKey: 'game:halveit',
+    orientation: 'portrait',
     available: true,
   },
   {
@@ -139,6 +148,7 @@ export const GAMES = [
     accent: 'violet',
     icon: 'onde',
     storageKey: 'game:ondedechoc',
+    orientation: 'both',
     available: true,
   },
   {
@@ -153,6 +163,7 @@ export const GAMES = [
     accent: 'sablier',
     icon: 'hourglass',
     storageKey: 'game:sablier',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -167,6 +178,7 @@ export const GAMES = [
     accent: 'domino',
     icon: 'domino',
     storageKey: 'game:domino',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -181,6 +193,7 @@ export const GAMES = [
     accent: 'amber',
     icon: 'trophy',
     storageKey: 'game:grandchelem',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -195,6 +208,7 @@ export const GAMES = [
     accent: 'red',
     icon: 'target',
     storageKey: 'game:aimantcentral',
+    orientation: 'both',
     available: true,
   },
   {
@@ -209,6 +223,7 @@ export const GAMES = [
     accent: 'noirblanc',
     icon: 'contrast',
     storageKey: 'game:noiroublanc',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -223,6 +238,7 @@ export const GAMES = [
     accent: 'temperature',
     icon: 'thermometer',
     storageKey: 'game:chaudfroid',
+    orientation: 'both',
     available: true,
   },
   {
@@ -237,6 +253,7 @@ export const GAMES = [
     accent: 'parite',
     icon: 'parity',
     storageKey: 'game:pairouimpair',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -251,6 +268,7 @@ export const GAMES = [
     accent: 'troiscouleurs',
     icon: 'triad',
     storageKey: 'game:troiscouleurs',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -265,6 +283,7 @@ export const GAMES = [
     accent: 'echiquier',
     icon: 'checker',
     storageKey: 'game:echiquier',
+    orientation: 'both',
     available: true,
   },
   {
@@ -279,6 +298,7 @@ export const GAMES = [
     accent: 'traversee',
     icon: 'ring',
     storageKey: 'game:traversee',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -293,6 +313,7 @@ export const GAMES = [
     accent: 'entredeux',
     icon: 'between',
     storageKey: 'game:entredeux',
+    orientation: 'both',
     available: true,
   },
 ]
@@ -304,132 +325,124 @@ export const UPCOMING = [
   { name: 'Bob’s 27', description: 'Défi de précision sur les doubles, à partir de 27 points.' },
 ]
 
-/** Classes Tailwind littérales par accent (nécessaire pour la détection du scanner). */
+/**
+ * Sens de la tablette conseillé pour chaque jeu, mesuré sur tablette Android
+ * (776×1019 en portrait, 1163×632 en paysage) : 'landscape' ou 'portrait'
+ * quand un seul sens garde tout le pavé à l'écran, 'both' quand les deux
+ * conviennent. Affiché dans la fiche du jeu, sur l'accueil et rappelé dans la
+ * barre du haut quand l'appareil est tenu dans l'autre sens.
+ */
+export const ORIENTATIONS = {
+  landscape: {
+    label: 'Paysage',
+    icon: 'tablet-landscape',
+    advice: 'Tournez la tablette à l’horizontale : le pavé restera entièrement visible à droite.',
+  },
+  portrait: {
+    label: 'Portrait',
+    icon: 'tablet-portrait',
+    advice: 'Tenez la tablette à la verticale : c’est dans ce sens que le jeu profite le mieux de l’écran.',
+  },
+  both: {
+    label: 'Les deux sens',
+    icon: 'rotate',
+    advice: 'Paysage ou portrait : le jeu tient entièrement dans les deux orientations.',
+  },
+}
+
+/** Orientation conseillée d'un jeu ('both' par défaut, pour un jeu inconnu). */
+export const orientationOf = (id) => GAMES.find((game) => game.id === id)?.orientation ?? 'both'
+
+/** Classes Tailwind littérales par accent (nécessaire pour la détection du scanner) :\n *  la bordure au survol et la tuile du pictogramme, teintée du pigment du jeu. */
 export const ACCENTS = {
   green: {
-    ring: 'hover:border-dart-green/60',
-    badge: 'bg-dart-green/15 text-dart-green',
-    icon: 'text-dart-green',
-    glow: 'from-dart-green/10',
+    border: 'hover:border-dart-green/50',
+    tile: 'bg-dart-green/15 text-dart-green',
   },
   amber: {
-    ring: 'hover:border-dart-amber/60',
-    badge: 'bg-dart-amber/15 text-dart-amber',
-    icon: 'text-dart-amber',
-    glow: 'from-dart-amber/10',
+    border: 'hover:border-dart-amber/50',
+    tile: 'bg-dart-amber/15 text-dart-amber',
   },
   violet: {
-    ring: 'hover:border-dart-violet/60',
-    badge: 'bg-dart-violet/15 text-dart-violet',
-    icon: 'text-dart-violet',
-    glow: 'from-dart-violet/10',
+    border: 'hover:border-dart-violet/50',
+    tile: 'bg-dart-violet/15 text-dart-violet',
   },
   sky: {
-    ring: 'hover:border-dart-sky/60',
-    badge: 'bg-dart-sky/15 text-dart-sky',
-    icon: 'text-dart-sky',
-    glow: 'from-dart-sky/10',
+    border: 'hover:border-dart-sky/50',
+    tile: 'bg-dart-sky/15 text-dart-sky',
   },
   red: {
-    ring: 'hover:border-dart-red/60',
-    badge: 'bg-dart-red/15 text-dart-red',
-    icon: 'text-dart-red',
-    glow: 'from-dart-red/10',
+    border: 'hover:border-dart-red/50',
+    tile: 'bg-dart-red/15 text-dart-red',
   },
   pink: {
-    ring: 'hover:border-dart-pink/60',
-    badge: 'bg-dart-pink/15 text-dart-pink',
-    icon: 'text-dart-pink',
-    glow: 'from-dart-pink/10',
+    border: 'hover:border-dart-pink/50',
+    tile: 'bg-dart-pink/15 text-dart-pink',
   },
   teal: {
-    ring: 'hover:border-dart-teal/60',
-    badge: 'bg-dart-teal/15 text-dart-teal',
-    icon: 'text-dart-teal',
-    glow: 'from-dart-teal/10',
+    border: 'hover:border-dart-teal/50',
+    tile: 'bg-dart-teal/15 text-dart-teal',
   },
   lime: {
-    ring: 'hover:border-dart-lime/60',
-    badge: 'bg-dart-lime/15 text-dart-lime',
-    icon: 'text-dart-lime',
-    glow: 'from-dart-lime/10',
+    border: 'hover:border-dart-lime/50',
+    tile: 'bg-dart-lime/15 text-dart-lime',
   },
   orange: {
-    ring: 'hover:border-dart-orange/60',
-    badge: 'bg-dart-orange/15 text-dart-orange',
-    icon: 'text-dart-orange',
-    glow: 'from-dart-orange/10',
+    border: 'hover:border-dart-orange/50',
+    tile: 'bg-dart-orange/15 text-dart-orange',
   },
   // L'accent du Sablier mêle les deux couleurs du jeu : le rouge du sablier,
   // le vert des anneaux qui remplissent.
   sablier: {
-    ring: 'hover:border-dart-red/60',
-    badge: 'bg-dart-green/15 text-dart-green',
-    icon: 'text-dart-red',
-    glow: 'from-dart-green/10',
+    border: 'hover:border-dart-red/50',
+    tile: 'bg-dart-red/15 text-dart-red',
   },
   // L'accent du Domino est celui de ses tuiles : le crème de la cible.
   domino: {
-    ring: 'hover:border-dart-cream/60',
-    badge: 'bg-dart-cream/15 text-dart-cream',
-    icon: 'text-dart-cream',
-    glow: 'from-dart-cream/10',
+    border: 'hover:border-dart-cream/50',
+    tile: 'bg-dart-cream/15 text-dart-cream',
   },
   // L'accent de Noir ou Blanc est le crème de la cible — sa moitié claire —,
   // l'autre moitié restant le noir des surfaces.
   noirblanc: {
-    ring: 'hover:border-dart-cream/60',
-    badge: 'bg-dart-cream/15 text-dart-cream',
-    icon: 'text-dart-cream',
-    glow: 'from-dart-cream/10',
+    border: 'hover:border-dart-cream/50',
+    tile: 'bg-dart-cream/15 text-dart-cream',
   },
   // L'accent de Chaud & Froid traverse le barème : le rouge du Bull, l'ambre
   // des numéros tièdes et le bleu des froids.
   temperature: {
-    ring: 'hover:border-dart-orange/60',
-    badge: 'bg-dart-red/15 text-dart-red',
-    icon: 'text-dart-orange',
-    glow: 'from-dart-red/10',
+    border: 'hover:border-dart-orange/50',
+    tile: 'bg-dart-orange/15 text-dart-orange',
   },
   // L'accent de Pair ou Impair reprend les deux parités du pavé : le bleu des
   // pairs et le violet des impairs.
   parite: {
-    ring: 'hover:border-dart-sky/60',
-    badge: 'bg-dart-violet/15 text-dart-violet',
-    icon: 'text-dart-sky',
-    glow: 'from-dart-violet/10',
+    border: 'hover:border-dart-sky/50',
+    tile: 'bg-dart-sky/15 text-dart-sky',
   },
   // L'accent de Trois Couleurs reprend les trois camps du jeu : le crème de la
   // cible, le noir des surfaces et le rouge du bull.
   troiscouleurs: {
-    ring: 'hover:border-dart-cream/60',
-    badge: 'bg-dart-red/15 text-dart-red',
-    icon: 'text-dart-cream',
-    glow: 'from-dart-cream/10',
+    border: 'hover:border-dart-cream/50',
+    tile: 'bg-dart-cream/15 text-dart-cream',
   },
   // L'accent de L'Échiquier Bicolore oppose le crème de la cible à l'ambre du
   // Bull, seule zone neutre du jeu.
   echiquier: {
-    ring: 'hover:border-dart-cream/60',
-    badge: 'bg-dart-amber/15 text-dart-amber',
-    icon: 'text-dart-cream',
-    glow: 'from-dart-cream/10',
+    border: 'hover:border-dart-cream/50',
+    tile: 'bg-dart-cream/15 text-dart-cream',
   },
   // L'accent de La Traversée est celui de l'anneau qui porte le jeu : le teal
   // des secteurs utiles, sur le fond sombre de la cible.
   traversee: {
-    ring: 'hover:border-dart-teal/60',
-    badge: 'bg-dart-teal/15 text-dart-teal',
-    icon: 'text-dart-teal',
-    glow: 'from-dart-teal/10',
+    border: 'hover:border-dart-teal/50',
+    tile: 'bg-dart-teal/15 text-dart-teal',
   },
   // L'accent de L'Entre-Deux est le vert du couloir refermé, entre ses deux
   // bornes.
   entredeux: {
-    ring: 'hover:border-dart-green/60',
-    badge: 'bg-dart-green/15 text-dart-green',
-    icon: 'text-dart-green',
-    glow: 'from-dart-green/10',
+    border: 'hover:border-dart-green/50',
+    tile: 'bg-dart-green/15 text-dart-green',
   },
 }
 

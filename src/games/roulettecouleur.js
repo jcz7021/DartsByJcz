@@ -53,6 +53,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -386,6 +387,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'roulettecouleur',
     title: 'La Roulette-Couleur',
     subtitle: 'Évitez la couleur interdite',
     options: [
@@ -428,17 +430,16 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(state.players, state.activeIndex, (other) => shown(other.score), {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => shown(other.score), {
         subFor: (other) =>
           `tour ${Math.min(other.volleys.length + 1, state.rounds)}/${state.rounds}`,
       }),
-      statusPanel(player),
-      volleyPanel(currentVolley()),
-      keypad(),
-    ),
+      panels: [statusPanel(player), volleyPanel(currentVolley())],
+      controls: keypad(),
+      // Paysage : statut et volée côte à côte, la volée reste visible.
+      panelsSplit: true,
+    }),
     actionBar([
       el(
         'button',
@@ -511,7 +512,7 @@ function forbiddenPicker() {
       'div',
       { class: 'mb-2 flex items-baseline justify-between gap-3' },
       el('p', { class: 'label-xs' }, 'Couleur interdite'),
-      el('p', { class: 'truncate text-xs font-semibold text-ink-400' }, `annoncée par ${announcerOf().name}`),
+      el('p', { class: 'truncate text-xs font-semibold text-ink-400' }, `par ${announcerOf().name}`),
     ),
     el(
       'div',
@@ -620,7 +621,7 @@ function slot(index, shownVolley, live) {
         live ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
@@ -642,7 +643,7 @@ function outcome(entry, live) {
   if (!entry) {
     return live
       ? { label: 'à jouer', text: 'text-dart-amber' }
-      : { label: '—', text: 'text-ink-600' }
+      : { label: '—', text: 'text-ink-500' }
   }
 
   const label = `${dartZoneLabel(entry.dart)} ${signed(entry.points)}`
@@ -731,7 +732,9 @@ function keypad() {
       bullKey(25, locked),
       bullKey(50, locked),
     ),
-    el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint()),
+    // En paysage tablette, la ligne de retour de la volée dit déjà la même
+    // chose : l'astuce s'efface pour que le pavé tienne sans défilement.
+    el('p', { class: 'mt-2 text-center text-xs text-ink-500 lg:hidden' }, padHint()),
   )
 }
 
@@ -761,7 +764,7 @@ function numberKey(number, locked) {
       'aria-label': `${number}${factor > 1 ? (factor === 2 ? ' double' : ' triple') : ''}, ${
         COLORS[color].label.toLowerCase()
       }${forbidden ? ' — couleur interdite' : ''}`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${forbidden ? ' key-forbidden' : ''}`,
       onClick: () => throwDart(sectorDart(number, factor)),
@@ -788,13 +791,13 @@ function bullKey(value, locked) {
       'aria-label': `${value === 25 ? 'Bull extérieur 25' : 'Bullseye 50'}, ${COLORS[color].label.toLowerCase()}${
         forbidden ? ' — couleur interdite' : ''
       }`,
-      class: `relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${forbidden ? ' key-forbidden' : ''}`,
       onClick: () => throwDart(bullDart(value)),
     },
     el('span', { class: 'text-lg leading-none font-extrabold tabular-nums' }, value === 25 ? '25' : 'Bull'),
-    el('span', { class: 'text-[0.5625rem] leading-none font-bold opacity-80' }, value === 25 ? 'vert' : 'rouge'),
+    el('span', { class: 'text-[0.6875rem] leading-none font-bold opacity-80' }, value === 25 ? 'vert' : 'rouge'),
   )
 }
 
