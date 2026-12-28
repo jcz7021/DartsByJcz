@@ -51,6 +51,7 @@ const PATHS = {
     'M6.5 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6' +
     'M17.5 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
   checker: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  ring: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v.01M16.3 9.5v.01M16.3 14.5v.01M12 17v.01M7.7 14.5v.01M7.7 9.5v.01',
 }
 
 export function icon(name, { size = 20, strokeWidth = 2, className = '' } = {}) {

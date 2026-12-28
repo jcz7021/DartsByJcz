@@ -34,6 +34,7 @@ export default defineConfig({
         pairOuImpair: resolve(root, 'pairouimpair.html'),
         troisCouleurs: resolve(root, 'troiscouleurs.html'),
         echiquier: resolve(root, 'echiquier.html'),
+        traversee: resolve(root, 'traversee.html'),
       },
     },
   },

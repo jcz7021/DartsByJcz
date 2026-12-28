@@ -315,6 +315,23 @@ npm run dev      # http://localhost:5173
 - Le panneau de volée montre le total **en attente** tant que la volée reste propre, puis le
   verdict : points acquis, points donnés à l’adversaire, ou fléchette barrée par le Bull.
 
+### La Traversée
+
+- Tous les pions partent du **20** ; il faut atterrir pile sur le **3**, son opposé sur la cible.
+- Une fléchette ne déplace le pion que si son secteur se trouve à exactement **1, 2 ou 3 pas**
+  du pion sur le pourtour : **Simple = 1 pas, Double = 2 pas, Triple = 3 pas**. Le secteur
+  touché fixe la destination, dans un sens ou dans l’autre — un mauvais anneau ou un secteur
+  trop loin est enregistré sans effet.
+- Le **Bull (25 ou 50)** est un joker : **+1 pas** dans le sens choisi. Deux touches
+  directionnelles ↺ et ↻ affichent leur destination réelle depuis le pion ; un seul appui
+  déplace le pion.
+- **Trois fléchettes par tour** ; le pion avance après chaque fléchette. Le premier à tomber
+  pile sur le 3 gagne **sur-le-champ**, même au milieu de sa volée. Sauter par-dessus le 3 ne
+  gagne pas, et les pions peuvent se partager un secteur.
+- **L’anneau des vingt secteurs** montre les pions, le but en ambre et les six secteurs utiles
+  depuis le pion ; le **pavé** les allume avec leur pas (`S +1`, `D +2`, `T +3`), au fond réel
+  de la cible. Détail des déplacements et statistiques en fin de partie.
+
 ## Structure
 
 ```
@@ -338,6 +355,7 @@ chaudfroid.html      Page de Chaud & Froid
 pairouimpair.html    Page de Pair ou Impair
 troiscouleurs.html   Page de Trois Couleurs
 echiquier.html       Page de L’Échiquier Bicolore
+traversee.html       Page de La Traversée
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
@@ -363,14 +381,15 @@ src/
     pairouimpair.js  Moteur et vue de Pair ou Impair
     troiscouleurs.js Moteur et vue de Trois Couleurs
     echiquier.js     Moteur et vue de L’Échiquier Bicolore
+    traversee.js     Moteur et vue de La Traversée
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
                      ondes de choc, réservoirs du Sablier, chaîne du Domino,
                      zones de L'Aimant Central, règles de Noir ou Blanc,
                      températures de Chaud & Froid, parités de Pair ou Impair,
-                     objectifs de Trois Couleurs, volées de L’Échiquier Bicolore
-                     (testé)
+                     objectifs de Trois Couleurs, volées de L’Échiquier Bicolore,
+                     pas de La Traversée (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage
