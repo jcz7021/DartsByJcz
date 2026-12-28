@@ -611,3 +611,13 @@ tests/
 - Une partie repérée dans `localStorage` après un changement de format de données
   n'est pas migrée : repartir d'une nouvelle partie.
 - Les statistiques sont locales à une partie (pas d'historique multi-parties).
+
+## Licence
+
+Le code de Darts by JCZ est distribué sous **GNU Affero General Public License v3.0**
+(`AGPL-3.0-only`) — voir [LICENSE](LICENSE). Toute version modifiée distribuée ou mise
+en ligne doit rester sous cette licence et publier son code source.
+
+Dépendances : Vite, Tailwind CSS et Capacitor sont sous licence MIT. La police
+**Inter** est embarquée sous SIL Open Font License 1.1 (texte dans
+[`public/LICENCE-Inter-OFL-1.1.txt`](public/LICENCE-Inter-OFL-1.1.txt)).

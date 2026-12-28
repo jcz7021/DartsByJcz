@@ -2,6 +2,7 @@
   "name": "darts-by-jcz",
   "private": true,
   "version": "0.1.0",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "Application web de fléchettes — 501, Cricket et autres jeux, pensée pour le tactile.",
   "scripts": {
