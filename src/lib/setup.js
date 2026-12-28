@@ -72,10 +72,11 @@ function orientationCallout(orientation) {
         'div',
         { class: 'flex flex-wrap items-center gap-x-2 gap-y-1' },
         el('p', { class: 'text-sm font-bold text-dart-amber' }, `Format conseillé : ${info.label}`),
+        // Bon sens = sauge, mauvais sens = brique : le statut se lit d'un coup d'œil.
         el(
           'span',
           {
-            class: `inline-flex items-center gap-1 rounded-full bg-dart-green/15 px-2 py-0.5 text-xs font-bold text-dart-green ${show.match}`,
+            class: `inline-flex items-center gap-1 rounded-full border border-dart-green/35 bg-dart-green/15 px-2 py-0.5 text-xs font-bold text-dart-green ${show.match}`,
           },
           icon('check', { size: 12 }),
           'Vous êtes dans le bon sens',
@@ -83,7 +84,9 @@ function orientationCallout(orientation) {
         el(
           'span',
           {
-            class: `inline-flex items-center gap-1 rounded-full bg-ink-950/50 px-2 py-0.5 text-xs font-bold text-dart-amber ${show.mismatch}`,
+            // Fond sombre plutôt que rouge teinté : sur la carte ambre, le rouge
+            // garde ainsi 5,8:1 de contraste (contre 4,2:1 sur un fond rouge/15).
+            class: `inline-flex items-center gap-1 rounded-full border border-dart-red/50 bg-ink-950/45 px-2 py-0.5 text-xs font-bold text-dart-red ${show.mismatch}`,
           },
           icon('rotate', { size: 12 }),
           'Tablette à tourner',

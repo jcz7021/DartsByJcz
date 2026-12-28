@@ -26,7 +26,9 @@ function orientationReminder() {
   return el(
     'span',
     {
-      class: `hidden h-8 shrink-0 items-center gap-1.5 rounded-full border border-dart-amber/45 bg-dart-amber/10 px-2.5 text-xs font-bold text-dart-amber ${REMINDER_VISIBILITY[orientation]}`,
+      // Brique, comme le statut « Tablette à tourner » de la fiche : ce rappel
+      // ne s'affiche que dans le mauvais sens.
+      class: `hidden h-8 shrink-0 items-center gap-1.5 rounded-full border border-dart-red/45 bg-dart-red/10 px-2.5 text-xs font-bold text-dart-red ${REMINDER_VISIBILITY[orientation]}`,
       title: info.advice,
     },
     icon('rotate', { size: 14 }),
