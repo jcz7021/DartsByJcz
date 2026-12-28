@@ -304,132 +304,96 @@ export const UPCOMING = [
   { name: 'Bob’s 27', description: 'Défi de précision sur les doubles, à partir de 27 points.' },
 ]
 
-/** Classes Tailwind littérales par accent (nécessaire pour la détection du scanner). */
+/** Classes Tailwind littérales par accent (nécessaire pour la détection du scanner) :\n *  la bordure au survol et la tuile du pictogramme, teintée du pigment du jeu. */
 export const ACCENTS = {
   green: {
-    ring: 'hover:border-dart-green/60',
-    badge: 'bg-dart-green/15 text-dart-green',
-    icon: 'text-dart-green',
-    glow: 'from-dart-green/10',
+    border: 'hover:border-dart-green/50',
+    tile: 'bg-dart-green/15 text-dart-green',
   },
   amber: {
-    ring: 'hover:border-dart-amber/60',
-    badge: 'bg-dart-amber/15 text-dart-amber',
-    icon: 'text-dart-amber',
-    glow: 'from-dart-amber/10',
+    border: 'hover:border-dart-amber/50',
+    tile: 'bg-dart-amber/15 text-dart-amber',
   },
   violet: {
-    ring: 'hover:border-dart-violet/60',
-    badge: 'bg-dart-violet/15 text-dart-violet',
-    icon: 'text-dart-violet',
-    glow: 'from-dart-violet/10',
+    border: 'hover:border-dart-violet/50',
+    tile: 'bg-dart-violet/15 text-dart-violet',
   },
   sky: {
-    ring: 'hover:border-dart-sky/60',
-    badge: 'bg-dart-sky/15 text-dart-sky',
-    icon: 'text-dart-sky',
-    glow: 'from-dart-sky/10',
+    border: 'hover:border-dart-sky/50',
+    tile: 'bg-dart-sky/15 text-dart-sky',
   },
   red: {
-    ring: 'hover:border-dart-red/60',
-    badge: 'bg-dart-red/15 text-dart-red',
-    icon: 'text-dart-red',
-    glow: 'from-dart-red/10',
+    border: 'hover:border-dart-red/50',
+    tile: 'bg-dart-red/15 text-dart-red',
   },
   pink: {
-    ring: 'hover:border-dart-pink/60',
-    badge: 'bg-dart-pink/15 text-dart-pink',
-    icon: 'text-dart-pink',
-    glow: 'from-dart-pink/10',
+    border: 'hover:border-dart-pink/50',
+    tile: 'bg-dart-pink/15 text-dart-pink',
   },
   teal: {
-    ring: 'hover:border-dart-teal/60',
-    badge: 'bg-dart-teal/15 text-dart-teal',
-    icon: 'text-dart-teal',
-    glow: 'from-dart-teal/10',
+    border: 'hover:border-dart-teal/50',
+    tile: 'bg-dart-teal/15 text-dart-teal',
   },
   lime: {
-    ring: 'hover:border-dart-lime/60',
-    badge: 'bg-dart-lime/15 text-dart-lime',
-    icon: 'text-dart-lime',
-    glow: 'from-dart-lime/10',
+    border: 'hover:border-dart-lime/50',
+    tile: 'bg-dart-lime/15 text-dart-lime',
   },
   orange: {
-    ring: 'hover:border-dart-orange/60',
-    badge: 'bg-dart-orange/15 text-dart-orange',
-    icon: 'text-dart-orange',
-    glow: 'from-dart-orange/10',
+    border: 'hover:border-dart-orange/50',
+    tile: 'bg-dart-orange/15 text-dart-orange',
   },
   // L'accent du Sablier mêle les deux couleurs du jeu : le rouge du sablier,
   // le vert des anneaux qui remplissent.
   sablier: {
-    ring: 'hover:border-dart-red/60',
-    badge: 'bg-dart-green/15 text-dart-green',
-    icon: 'text-dart-red',
-    glow: 'from-dart-green/10',
+    border: 'hover:border-dart-red/50',
+    tile: 'bg-dart-red/15 text-dart-red',
   },
   // L'accent du Domino est celui de ses tuiles : le crème de la cible.
   domino: {
-    ring: 'hover:border-dart-cream/60',
-    badge: 'bg-dart-cream/15 text-dart-cream',
-    icon: 'text-dart-cream',
-    glow: 'from-dart-cream/10',
+    border: 'hover:border-dart-cream/50',
+    tile: 'bg-dart-cream/15 text-dart-cream',
   },
   // L'accent de Noir ou Blanc est le crème de la cible — sa moitié claire —,
   // l'autre moitié restant le noir des surfaces.
   noirblanc: {
-    ring: 'hover:border-dart-cream/60',
-    badge: 'bg-dart-cream/15 text-dart-cream',
-    icon: 'text-dart-cream',
-    glow: 'from-dart-cream/10',
+    border: 'hover:border-dart-cream/50',
+    tile: 'bg-dart-cream/15 text-dart-cream',
   },
   // L'accent de Chaud & Froid traverse le barème : le rouge du Bull, l'ambre
   // des numéros tièdes et le bleu des froids.
   temperature: {
-    ring: 'hover:border-dart-orange/60',
-    badge: 'bg-dart-red/15 text-dart-red',
-    icon: 'text-dart-orange',
-    glow: 'from-dart-red/10',
+    border: 'hover:border-dart-orange/50',
+    tile: 'bg-dart-orange/15 text-dart-orange',
   },
   // L'accent de Pair ou Impair reprend les deux parités du pavé : le bleu des
   // pairs et le violet des impairs.
   parite: {
-    ring: 'hover:border-dart-sky/60',
-    badge: 'bg-dart-violet/15 text-dart-violet',
-    icon: 'text-dart-sky',
-    glow: 'from-dart-violet/10',
+    border: 'hover:border-dart-sky/50',
+    tile: 'bg-dart-sky/15 text-dart-sky',
   },
   // L'accent de Trois Couleurs reprend les trois camps du jeu : le crème de la
   // cible, le noir des surfaces et le rouge du bull.
   troiscouleurs: {
-    ring: 'hover:border-dart-cream/60',
-    badge: 'bg-dart-red/15 text-dart-red',
-    icon: 'text-dart-cream',
-    glow: 'from-dart-cream/10',
+    border: 'hover:border-dart-cream/50',
+    tile: 'bg-dart-cream/15 text-dart-cream',
   },
   // L'accent de L'Échiquier Bicolore oppose le crème de la cible à l'ambre du
   // Bull, seule zone neutre du jeu.
   echiquier: {
-    ring: 'hover:border-dart-cream/60',
-    badge: 'bg-dart-amber/15 text-dart-amber',
-    icon: 'text-dart-cream',
-    glow: 'from-dart-cream/10',
+    border: 'hover:border-dart-cream/50',
+    tile: 'bg-dart-cream/15 text-dart-cream',
   },
   // L'accent de La Traversée est celui de l'anneau qui porte le jeu : le teal
   // des secteurs utiles, sur le fond sombre de la cible.
   traversee: {
-    ring: 'hover:border-dart-teal/60',
-    badge: 'bg-dart-teal/15 text-dart-teal',
-    icon: 'text-dart-teal',
-    glow: 'from-dart-teal/10',
+    border: 'hover:border-dart-teal/50',
+    tile: 'bg-dart-teal/15 text-dart-teal',
   },
   // L'accent de L'Entre-Deux est le vert du couloir refermé, entre ses deux
   // bornes.
   entredeux: {
-    ring: 'hover:border-dart-green/60',
-    badge: 'bg-dart-green/15 text-dart-green',
-    icon: 'text-dart-green',
-    glow: 'from-dart-green/10',
+    border: 'hover:border-dart-green/50',
+    tile: 'bg-dart-green/15 text-dart-green',
   },
 }
 

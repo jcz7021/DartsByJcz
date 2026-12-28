@@ -36,6 +36,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -352,19 +353,16 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(
+    playArea({
+      header: playerStrip(
         state.players,
         state.activeIndex,
         (other) => `${validatedCount(other)}/${TERRITORIES.length}`,
         { subFor: (other) => `${totalPoints(other)} pts` },
       ),
-      statusPanel(player),
-      board(),
-      controlPanel(),
-    ),
+      panels: [statusPanel(player), controlPanel()],
+      controls: board(),
+    }),
     actionBar([
       el(
         'button',
@@ -616,7 +614,7 @@ function numberKey(territory, number, validated) {
       'aria-label': validated
         ? `${territory.name} — ${number} — quartier validé`
         : `${territory.name} — ${dartLabel(number, factor)} — ${points} points`,
-      class: `flex h-14 flex-col items-center justify-center rounded-lg border leading-none transition ${
+      class: `flex h-key-sm flex-col items-center justify-center rounded-lg border leading-none transition ${
         validated
           ? 'border-ink-700 bg-ink-850 opacity-40'
           : factor > 1

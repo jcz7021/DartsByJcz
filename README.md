@@ -4,7 +4,31 @@ Application web de comptage de scores pour jeux de fléchettes.
 **Vanilla JS + Vite + Tailwind CSS v4** — aucune dépendance de runtime, aucun framework.
 
 Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
-d'actions fixée dans la zone du pouce, pas de zoom involontaire au double-tap.
+d'actions fixée dans la zone du pouce, pas de zoom involontaire au double-tap. La mise en
+page est avant tout dessinée pour la **tablette**, en paysage comme en portrait.
+
+## Interface
+
+- **Palette « ardoise, laiton & sisal »** : fonds en ardoise chaude désaturée (au lieu du bleu
+  nuit), textes en blanc cassé tirant vers le sisal de la cible, accents en OKLCH à chroma
+  modéré — brique, sauge, laiton, crème — pour cohabiter sans jamais crier. Tous les textes
+  d'accent gardent un contraste ≥ 4,5:1 sur les surfaces (`src/style.css`, bloc `@theme`).
+- **Un sens par couleur** : le **laiton** (ambre) marque ce qui est actif ou à faire — joueur
+  dont c'est le tour, multiplicateur choisi, option sélectionnée, action principale ; la
+  **sauge** (vert) marque ce qui est acquis ; la **brique** (rouge) ce qui est perdu ou
+  interdit. Les pigments propres à chaque jeu (bleu des froids, violet des quartiers, crème
+  des portions…) restent inchangés.
+- **Deux colonnes en paysage tablette** (≥ 1024 px) : bandeau de joueurs en tête (une tuile
+  par joueur, score à droite), panneaux de suivi à gauche, pavé à droite — toujours visible,
+  et qui reste collé sous la barre d'actions quand la colonne de gauche défile. Les touches
+  s'étirent selon la hauteur d'écran (`--spacing-key`, `--spacing-key-sm`). Sur téléphone
+  et en portrait, tout s'empile dans l'ordre : bandeau, panneaux, pavé.
+- **Accueil** : catalogue en grille (1, 2 ou 3 colonnes selon la largeur), filtre et marque
+  épinglés ensemble en tête, cartes à tuile teintée (plus de halo), pastille « Partie en
+  cours » en laiton.
+- **Lisibilité** : plus aucun texte sous 11 px ; `ink-600`, trop sombre pour être lu, ne
+  sert plus de couleur de texte — les mentions discrètes passent par `ink-500`, remonté à
+  5,5:1 sur les cartes.
 
 ## Démarrage
 
@@ -380,9 +404,10 @@ traversee.html       Page de La Traversée
 entredeux.html       Page de L’Entre-Deux
 public/favicon.svg
 src/
-  style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
-  data/games.js      Catalogue des jeux + jeux à venir
-  pages/home.js      Rendu de l'accueil : catalogue filtrable
+  style.css          Thème Tailwind v4 (@theme, palette ardoise/laiton) + composants
+                     (.key, .btn, .card, .play-area, .player-strip, .dialog-card…)
+  data/games.js      Catalogue des jeux + jeux à venir + accents (tuile, bordure)
+  pages/home.js      Rendu de l'accueil : catalogue filtrable en grille
   games/
     501.js           Moteur et vue du 501
     cricket.js       Moteur et vue du Cricket
@@ -416,8 +441,9 @@ src/
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage
-    ui.js            Composants partagés (barre, bandeau, dialogues, résultats)
-    setup.js         Écran de configuration d'une partie
+    ui.js            Composants partagés (barre, bandeau, zone de jeu playArea,
+                     dialogues, résultats)
+    setup.js         Écran de configuration d'une partie (deux colonnes en paysage)
   rules/
     index.js         Règles détaillées de chaque jeu (RULES, par identifiant)
     commun.js        Utilitaires des écrans de règles (signes, pastilles)
@@ -462,6 +488,13 @@ tests/
   valeurs suivent les réglages en cours (objectif, tours, ordre des serrures…).
 - **Règles pures** : `src/lib/darts.js` ne contient que des fonctions pures, testées
   sans navigateur.
+- **Zone de jeu commune** : chaque vue de jeu passe par `playArea({ header, panels, controls })`
+  (`src/lib/ui.js`), qui place bandeau, panneaux et pavé dans la grille `.play-area` de
+  `src/style.css`. La disposition paysage / portrait ne tient qu'à cette grille et à une
+  requête de conteneur sur le bandeau : aucun jeu ne gère sa propre mise en page large.
+- **Boutons de choix** : les segments sélectionnés (multiplicateur, options, nombre de
+  joueurs) partagent la même teinte laiton ; toute nouvelle option doit réutiliser
+  `border-dart-amber bg-dart-amber/15 text-dart-amber`.
 
 ## Limites connues
 

@@ -50,6 +50,7 @@ import {
   dartsDots,
   iconButton,
   infoDialog,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -310,15 +311,13 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-28' },
-      playerStrip(state.players, state.activeIndex, (other) => `${other.score}/${state.goal}`, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => `${other.score}/${state.goal}`, {
         subFor: remainingLabel,
       }),
-      volleyPanel(),
-      keypad(),
-    ),
+      panels: volleyPanel(),
+      controls: keypad(),
+    }),
     actionBar([
       el(
         'button',
@@ -461,7 +460,7 @@ function slot(index, shown, outcome, isNext) {
             : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'p',
       {
@@ -472,7 +471,7 @@ function slot(index, shown, outcome, isNext) {
       label,
     ),
     el('p', { class: `mt-1 truncate text-center text-xs font-bold tabular-nums ${tone}` }, headline),
-    el('p', { class: 'mt-0.5 truncate text-center text-[0.625rem] font-semibold text-ink-500' }, detail),
+    el('p', { class: 'mt-0.5 truncate text-center text-xs font-semibold text-ink-500' }, detail),
   )
 }
 
@@ -485,7 +484,7 @@ function emptySlot(index, isNext) {
         isNext ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
@@ -495,16 +494,16 @@ function emptySlot(index, isNext) {
       }),
       el(
         'span',
-        { class: `truncate text-sm font-extrabold ${isNext ? 'text-dart-amber' : 'text-ink-600'}` },
+        { class: `truncate text-sm font-extrabold ${isNext ? 'text-dart-amber' : 'text-ink-500'}` },
         isNext ? 'à lancer' : '—',
       ),
     ),
     el(
       'p',
-      { class: `mt-1 text-center text-xs font-bold ${isNext ? 'text-dart-amber/60' : 'text-ink-700'}` },
+      { class: `mt-1 text-center text-xs font-bold ${isNext ? 'text-dart-amber/60' : 'text-ink-500'}` },
       isNext ? '…' : '—',
     ),
-    el('p', { class: 'mt-0.5 truncate text-center text-[0.625rem] font-semibold text-ink-500' }, '—'),
+    el('p', { class: 'mt-0.5 truncate text-center text-xs font-semibold text-ink-500' }, '—'),
   )
 }
 
@@ -546,7 +545,7 @@ function corridorBand(outcome) {
         el('p', { class: 'text-sm leading-none font-extrabold tabular-nums text-dart-green' }, `+${points} pts`),
         el(
           'p',
-          { class: 'mt-0.5 text-[0.625rem] leading-none font-semibold tabular-nums text-dart-green/80' },
+          { class: 'mt-0.5 text-xs leading-none font-semibold tabular-nums text-dart-green/80' },
           `21 moins ${corridor.gap}`,
         ),
       ),
@@ -580,7 +579,7 @@ function boundChip(number, fromBull) {
       }`,
     },
     el('span', { class: 'text-lg leading-none font-extrabold tabular-nums' }, String(number)),
-    fromBull ? el('span', { class: 'mt-0.5 text-[0.5625rem] leading-none font-bold' }, 'Bull') : null,
+    fromBull ? el('span', { class: 'mt-0.5 text-[0.6875rem] leading-none font-bold' }, 'Bull') : null,
   )
 }
 
@@ -732,7 +731,7 @@ function keypad() {
         el('span', { class: 'leading-none' }, 'Manqué'),
         el(
           'span',
-          { class: 'text-[0.5625rem] leading-none font-bold text-ink-500' },
+          { class: 'text-[0.6875rem] leading-none font-bold text-ink-500' },
           announce ? '0 pt' : 'hors cible',
         ),
       ),
@@ -782,7 +781,7 @@ function numberKey(number, locked, corridor, announce, canWin) {
       disabled: locked,
       dataset: { segment: String(number) },
       'aria-label': aria,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       } ${highlight}`,
       onClick: () => throwDart(dart),
@@ -792,7 +791,7 @@ function numberKey(number, locked, corridor, announce, canWin) {
       ? el(
           'span',
           {
-            class: `rounded-full px-1.5 py-0.5 text-[0.5625rem] leading-none font-bold tabular-nums ${badgeClass}`,
+            class: `rounded-full px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold tabular-nums ${badgeClass}`,
           },
           badge,
         )
@@ -835,7 +834,7 @@ function bullKey(locked, corridor, announce, canWin) {
     el(
       'span',
       {
-        class: `text-[0.625rem] leading-none font-bold tabular-nums ${
+        class: `text-xs leading-none font-bold tabular-nums ${
           announce
             ? hits
               ? wins

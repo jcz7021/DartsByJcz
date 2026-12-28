@@ -36,37 +36,47 @@ export function iconButton(name, label, onClick, { variant = 'ghost' } = {}) {
   )
 }
 
-/** Bandeau de joueurs défilant horizontalement (scores en direct). */
+/**
+ * Zone de jeu commune : bandeau de joueurs en tête, puis deux colonnes.
+ * Sur téléphone, tout s'empile (panneaux puis pavé). Dès qu'il y a la place —
+ * tablette en paysage —, les panneaux de suivi restent à gauche et le pavé,
+ * toujours sous les yeux et sous le pouce, occupe la colonne de droite.
+ */
+export function playArea({ header = null, panels, controls, tallBar = false }) {
+  const list = (content) => (Array.isArray(content) ? content : [content])
+  return el(
+    'main',
+    { class: `play-area${tallBar ? ' play-area-tall' : ''}` },
+    header ? el('div', { class: 'play-head' }, header) : null,
+    el('div', { class: 'play-panels' }, list(panels)),
+    el('div', { class: 'play-controls' }, list(controls)),
+  )
+}
+
+/**
+ * Bandeau des joueurs (scores en direct). Il défile sur téléphone ; sur
+ * tablette, chaque joueur a sa tuile et le joueur actif passe à l'ambre.
+ */
 export function playerStrip(players, activeIndex, valueFor, { subFor = null } = {}) {
   return el(
     'div',
-    { class: '-mx-3 flex gap-2 overflow-x-auto px-3 pb-1' },
+    { class: 'player-strip' },
     players.map((player, index) => {
       const active = index === activeIndex
       return el(
         'div',
         {
-          class: `flex min-w-[6.75rem] shrink-0 flex-col rounded-xl border px-3 py-2 transition ${
-            active ? 'border-dart-green bg-dart-green/10' : 'border-ink-800 bg-ink-900/60'
-          }`,
+          class: `player-card ${active ? 'player-card-active' : ''}`,
         },
         el(
           'span',
           {
-            class: `truncate text-xs font-semibold ${active ? 'text-dart-green' : 'text-ink-400'}`,
+            class: `player-name ${active ? 'text-dart-amber' : 'text-ink-300'}`,
           },
           player.name,
         ),
-        el(
-          'span',
-          {
-            class: `text-2xl font-extrabold tabular-nums ${
-              active ? 'text-dart-green' : 'text-ink-200'
-            }`,
-          },
-          valueFor(player),
-        ),
-        subFor ? el('span', { class: 'text-[0.6875rem] tabular-nums text-ink-400' }, subFor(player)) : null,
+        el('span', { class: `player-value ${active ? 'text-dart-amber' : 'text-ink-100'}` }, valueFor(player)),
+        subFor ? el('span', { class: 'player-sub' }, subFor(player)) : null,
       )
     }),
   )
@@ -80,7 +90,7 @@ export function dartsDots(remaining, total = 3) {
     Array.from({ length: total }, (_, index) =>
       el('span', {
         class: `h-2.5 w-2.5 rounded-full transition ${
-          index < remaining ? 'bg-dart-green' : 'bg-ink-700'
+          index < remaining ? 'bg-dart-amber' : 'bg-ink-600'
         }`,
       }),
     ),
@@ -109,7 +119,7 @@ export function multiplierBar(value, onSelect, { disabled = false, options = nul
           class: `btn h-12 border text-sm font-bold ${
             value === choice.value
               ? 'border-dart-amber bg-dart-amber/20 text-dart-amber'
-              : 'border-ink-700 bg-ink-900/60 text-ink-300'
+              : 'border-ink-700 bg-ink-900 text-ink-300'
           }`,
           onClick: () => onSelect(choice.value),
         },
@@ -124,10 +134,9 @@ export function actionBar(children) {
   return el(
     'footer',
     {
-      class:
-        'safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950/95 px-3 pt-3 backdrop-blur',
+      class: 'action-bar',
     },
-    el('div', { class: 'mx-auto flex w-full max-w-3xl gap-2' }, children),
+    el('div', { class: 'action-bar-inner' }, children),
   )
 }
 
@@ -154,15 +163,14 @@ export function confirmDialog({
     overlay = el(
       'div',
       {
-        class:
-          'fixed inset-0 z-50 flex items-end justify-center bg-ink-950/80 p-4 backdrop-blur-sm sm:items-center',
+        class: 'dialog-overlay',
         onClick: (event) => {
           if (event.target === overlay) close(false)
         },
       },
       el(
         'div',
-        { class: 'card w-full max-w-sm bg-ink-900 p-5', role: 'dialog', 'aria-modal': 'true' },
+        { class: 'dialog-card', role: 'dialog', 'aria-modal': 'true' },
         el('h2', { class: 'text-lg font-bold text-ink-100' }, title),
         message ? el('p', { class: 'mt-2 text-sm text-ink-400' }, message) : null,
         el(
@@ -205,8 +213,7 @@ export function infoDialog({ title, subtitle = null, children = [], closeLabel =
     overlay = el(
       'div',
       {
-        class:
-          'fixed inset-0 z-50 flex items-end justify-center bg-ink-950/80 p-4 backdrop-blur-sm sm:items-center',
+        class: 'dialog-overlay',
         onClick: (event) => {
           if (event.target === overlay) close()
         },
@@ -214,7 +221,7 @@ export function infoDialog({ title, subtitle = null, children = [], closeLabel =
       el(
         'div',
         {
-          class: 'card max-h-[85vh] w-full max-w-sm overflow-y-auto bg-ink-900 p-5',
+          class: 'dialog-card max-h-[85vh] overflow-y-auto',
           role: 'dialog',
           'aria-modal': 'true',
         },
@@ -242,7 +249,7 @@ export function resultView({ eyebrow, headline, subtitle, children = [], onResta
     { class: 'screen' },
     el(
       'main',
-      { class: 'flex flex-1 flex-col items-center justify-center gap-6 px-4 py-8' },
+      { class: 'mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-6 px-4 py-8' },
       el(
         'div',
         { class: 'flex h-20 w-20 items-center justify-center rounded-full bg-dart-amber/15 text-dart-amber' },
@@ -252,15 +259,21 @@ export function resultView({ eyebrow, headline, subtitle, children = [], onResta
         'div',
         { class: 'text-center' },
         el('p', { class: 'label-xs' }, eyebrow),
-        el('h1', { class: 'mt-1 text-3xl font-extrabold text-ink-100' }, headline),
+        el('h1', { class: 'mt-1 text-3xl font-extrabold tracking-tight text-ink-100 sm:text-4xl' }, headline),
         subtitle ? el('p', { class: 'mt-1 text-sm text-ink-400' }, subtitle) : null,
       ),
-      el('div', { class: 'flex w-full max-w-md flex-col gap-2' }, children),
       el(
         'div',
-        { class: 'flex w-full max-w-md flex-col gap-2 pt-2' },
-        el('button', { type: 'button', class: 'btn btn-primary btn-lg w-full', onClick: onRestart }, icon('refresh'), restartLabel),
-        el('a', { class: 'btn btn-ghost btn-lg w-full', href: '/index.html' }, 'Retour à l’accueil'),
+        { class: 'result-grid' },
+        children.map((child) =>
+          child?.tagName === 'P' ? el('div', { class: 'result-note text-center' }, child) : child,
+        ),
+      ),
+      el(
+        'div',
+        { class: 'flex w-full flex-col gap-2 pt-2 sm:max-w-xl sm:flex-row sm:justify-center' },
+        el('button', { type: 'button', class: 'btn btn-primary btn-lg w-full sm:w-56', onClick: onRestart }, icon('refresh'), restartLabel),
+        el('a', { class: 'btn btn-ghost btn-lg w-full sm:w-56', href: '/index.html' }, 'Retour à l’accueil'),
       ),
     ),
   )

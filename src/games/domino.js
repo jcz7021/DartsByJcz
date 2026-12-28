@@ -52,6 +52,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -359,17 +360,14 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(state.players, state.activeIndex, (other) => String(other.score), {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => String(other.score), {
         subFor: (other) =>
           `volée ${Math.min(other.volleys.length + 1, state.rounds)}/${state.rounds}`,
       }),
-      chainPanel(),
-      volleyPanel(),
-      keypad(),
-    ),
+      panels: [chainPanel(), volleyPanel()],
+      controls: keypad(),
+    }),
     actionBar([
       el(
         'button',
@@ -458,7 +456,7 @@ function chainStrip() {
     'div',
     { class: 'flex items-center gap-1.5 overflow-x-auto' },
     hidden > 0
-      ? el('span', { class: 'shrink-0 text-xs font-bold text-ink-600' }, `+${hidden}`)
+      ? el('span', { class: 'shrink-0 text-xs font-bold text-ink-500' }, `+${hidden}`)
       : null,
     ...tail.map((tile, index) => chainTile(tile, index === tail.length - 1)),
   )
@@ -469,7 +467,7 @@ function chainTile(tile, latest) {
   return el(
     'div',
     {
-      class: `flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border px-0.5 text-center text-[0.625rem] leading-none font-bold ${
+      class: `flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border px-0.5 text-center text-xs leading-none font-bold ${
         COLORS[tile.color].tile
       }${latest ? ' ring-2 ring-dart-amber' : ''}`,
       title: `${tile.player} · ${COLORS[tile.color].label} (${tile.label})`,
@@ -552,7 +550,7 @@ function slot(index, shown, live) {
         live ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     entry ? zoneLine(entry.dart) : pendingLine(live),
     entry ? verdictLine(entry) : pendingVerdict(live),
   )
@@ -584,7 +582,7 @@ function pendingLine(live) {
     el('span', { class: 'h-3 w-3 shrink-0 rounded-full border border-ink-700 bg-ink-800' }),
     el(
       'span',
-      { class: `truncate text-xs font-bold ${live ? 'text-dart-amber' : 'text-ink-600'}` },
+      { class: `truncate text-xs font-bold ${live ? 'text-dart-amber' : 'text-ink-500'}` },
       live ? 'à jouer' : '—',
     ),
   )
@@ -594,7 +592,7 @@ function pendingLine(live) {
 const pendingVerdict = (live) =>
   el(
     'p',
-    { class: `mt-1.5 text-center text-xs font-bold ${live ? 'text-dart-amber/60' : 'text-ink-700'}` },
+    { class: `mt-1.5 text-center text-xs font-bold ${live ? 'text-dart-amber/60' : 'text-ink-500'}` },
     live ? '…' : '—',
   )
 
@@ -776,7 +774,7 @@ function numberKey(number, locked) {
       }${forbidden ? ' — couleur du secteur précédent, ne marque rien' : ''}${
         closing ? ', complète le tour des quatre couleurs' : ''
       }`,
-      class: `relative flex h-16 items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${forbidden ? ' key-forbidden' : ''}${closing ? ' ring-2 ring-inset ring-dart-amber' : ''}`,
       onClick: () => throwDart(sectorDart(number, factor)),
@@ -804,7 +802,7 @@ function bullKey(value, locked) {
       'aria-label': `${value === 25 ? 'Bull extérieur 25' : 'Bullseye 50'}, ${COLORS[color].label.toLowerCase()}${
         forbidden ? ' — couleur du secteur précédent, ne marque rien' : ''
       }${closing ? ', complète le tour des quatre couleurs' : ''}`,
-      class: `relative flex h-14 items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key-sm items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${forbidden ? ' key-forbidden' : ''}${closing ? ' ring-2 ring-inset ring-dart-amber' : ''}`,
       onClick: () => throwDart(bullDart(value)),
@@ -895,7 +893,7 @@ function chainCard() {
     el(
       'div',
       { class: 'flex flex-wrap gap-1.5' },
-      hidden > 0 ? el('span', { class: 'self-center text-xs font-bold text-ink-600' }, `+${hidden}`) : null,
+      hidden > 0 ? el('span', { class: 'self-center text-xs font-bold text-ink-500' }, `+${hidden}`) : null,
       ...shown.map((tile) => chainTile(tile, false)),
     ),
   )

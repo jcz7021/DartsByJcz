@@ -28,35 +28,59 @@
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
+  /*
+   * Palette « ardoise, laiton & sisal ».
+   * Fonds : ardoise chaude très désaturée (au lieu du bleu nuit). Textes : blanc
+   * cassé tirant vers le sisal de la cible. Accents : pigments de la cible
+   * (brique, sauge, laiton, crème), posés en OKLCH à teinte et chroma voisins
+   * pour cohabiter sans jamais crier. Contrastes vérifiés ≥ 4,5:1 sur ink-900.
+   */
+
   /* Fond & surfaces */
-  --color-ink-950: #060a13;
-  --color-ink-900: #0b1120;
-  --color-ink-850: #101a2e;
-  --color-ink-800: #16223a;
-  --color-ink-700: #1f2f4d;
-  --color-ink-600: #2c4066;
-  --color-ink-500: #4a5f8a;
-  --color-ink-400: #7b8db5;
-  --color-ink-300: #a5b3d1;
-  --color-ink-200: #cbd5ea;
-  --color-ink-100: #e6ecf8;
+  --color-ink-950: #101619;
+  --color-ink-900: #171f22;
+  --color-ink-850: #1e2629;
+  --color-ink-800: #262f33;
+  --color-ink-700: #364045;
+  --color-ink-600: #4e5a60;
+  --color-ink-500: #89969c;
+  --color-ink-400: #9facb0;
+  --color-ink-300: #b9c5c7;
+  --color-ink-200: #d7dad4;
+  --color-ink-100: #f2eee5;
 
   /* Accents cible de fléchettes */
-  --color-dart-red: #e5484d;
-  --color-dart-green: #35c07a;
-  --color-dart-amber: #ffb224;
-  --color-dart-violet: #a78bfa;
-  --color-dart-sky: #38bdf8;
-  --color-dart-pink: #f472b6;
-  --color-dart-teal: #2dd4bf;
-  --color-dart-lime: #a3e635;
-  --color-dart-orange: #fb923c;
+  --color-dart-red: #db816f;
+  --color-dart-green: #89c29d;
+  --color-dart-amber: #dcb875;
+  --color-dart-violet: #b5a0cf;
+  --color-dart-sky: #86b5d2;
+  --color-dart-pink: #d99ca9;
+  --color-dart-teal: #83bdbd;
+  --color-dart-lime: #b2c187;
+  --color-dart-orange: #db9c71;
 
   /* Couleurs de fond d'une cible : portions noires et portions crème. */
-  --color-dart-onyx: #1a1d26;
-  --color-dart-cream: #e8dcbb;
+  --color-dart-onyx: #0c0f11;
+  --color-dart-cream: #ded1b5;
 
   --radius-card: 1rem;
+
+  /* Hauteurs des touches : agrandies en paysage tablette (voir plus bas). */
+  --spacing-key: 3.5rem;
+  --spacing-key-sm: 3rem;
+}
+
+/*
+ * Tablette tenue en paysage : la colonne du pavé occupe toute la hauteur
+ * utile, les touches s'étirent pour remplir l'espace sans jamais dépasser
+ * une taille confortable.
+ */
+@media (min-width: 64rem) and (min-height: 40rem) {
+  :root {
+    --spacing-key: clamp(3.75rem, calc((100dvh - 17.5rem) / 8.4), 4.75rem);
+    --spacing-key-sm: clamp(3.25rem, calc((100dvh - 17.5rem) / 9.6), 4rem);
+  }
 }
 
 @layer base {
@@ -69,6 +93,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     background-color: var(--color-ink-950);
+    color-scheme: dark;
   }
 
   body {
@@ -109,15 +134,15 @@
 @layer components {
   /* ---------- Structure ---------- */
   .screen {
-    @apply mx-auto flex min-h-dvh w-full max-w-3xl flex-col;
+    @apply flex min-h-dvh w-full flex-col;
   }
 
   .topbar {
-    @apply sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-950/85 px-2 backdrop-blur;
+    @apply sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-950/90 px-2 backdrop-blur lg:px-4;
   }
 
   .card {
-    @apply rounded-2xl border border-ink-800 bg-ink-900/70;
+    @apply rounded-2xl border border-ink-800 bg-ink-900;
   }
 
   .label-xs {
@@ -133,6 +158,165 @@
     @apply inline-flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-850 px-2.5 py-1 text-xs font-semibold text-ink-300;
   }
 
+  /* ---------- Zone de jeu : deux colonnes en paysage tablette ---------- */
+  .play-area {
+    --play-bar: 5.25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'panels' 'controls';
+    align-content: start;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.75rem 0.75rem calc(var(--play-bar) + 1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Barre d'actions sur deux rangées (composeur du Coffre-Fort). */
+  .play-area-tall {
+    --play-bar: 8.75rem;
+  }
+
+  .play-head {
+    grid-area: head;
+    min-width: 0;
+  }
+
+  .play-panels {
+    grid-area: panels;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .play-controls {
+    grid-area: controls;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.75rem;
+    scroll-margin-top: 4.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .play-area {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        'head head'
+        'panels controls';
+      column-gap: 1rem;
+      padding: 0.75rem 1.25rem calc(var(--play-bar) + 1rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .play-panels {
+      gap: 1rem;
+    }
+
+    /* Le pavé reste en vue pendant qu'on lit les panneaux de gauche. */
+    .play-controls {
+      position: sticky;
+      top: 4.25rem;
+      align-self: start;
+      gap: 1rem;
+    }
+  }
+
+  /* ---------- Bandeau des joueurs ---------- */
+  .player-strip {
+    container: strip / inline-size;
+    display: grid;
+    grid-auto-columns: minmax(6.75rem, 1fr);
+    grid-auto-flow: column;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+  }
+
+  .player-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .player-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+    border: 1px solid var(--color-ink-800);
+    border-radius: 0.875rem;
+    background-color: var(--color-ink-900);
+    padding: 0.5rem 0.75rem 0.625rem;
+    transition:
+      border-color 150ms,
+      background-color 150ms;
+  }
+
+  .player-card-active {
+    border-color: color-mix(in oklab, var(--color-dart-amber) 65%, transparent);
+    background-color: color-mix(in oklab, var(--color-dart-amber) 9%, var(--color-ink-900));
+  }
+
+  .player-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .player-value {
+    font-size: 1.625rem;
+    line-height: 1.15;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .player-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--color-ink-400);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bandeau large (tablette) : chaque tuile a droit à sa largeur, et le score
+     passe à droite du nom pour rester lisible du coin de l'œil. */
+  @media (min-width: 64rem) {
+    .player-strip {
+      grid-auto-columns: minmax(10.5rem, 1fr);
+    }
+  }
+
+  @container strip (min-width: 52rem) {
+    .player-card {
+      display: grid;
+      grid-template-areas:
+        'name value'
+        'sub value';
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 0.75rem;
+      padding: 0.625rem 0.9rem;
+    }
+
+    .player-name {
+      grid-area: name;
+      align-self: end;
+      font-size: 0.875rem;
+    }
+
+    .player-value {
+      grid-area: value;
+      font-size: 2rem;
+    }
+
+    .player-sub {
+      grid-area: sub;
+      align-self: start;
+    }
+  }
+
   /* ---------- Boutons ---------- */
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl text-base font-semibold transition select-none;
@@ -140,15 +324,15 @@
   }
 
   .btn-primary {
-    @apply bg-dart-green text-ink-950 active:bg-dart-green/80;
+    @apply bg-dart-amber text-ink-950 active:bg-dart-amber/85;
   }
 
   .btn-danger {
-    @apply bg-dart-red text-white active:bg-dart-red/80;
+    @apply bg-dart-red text-ink-950 active:bg-dart-red/85;
   }
 
   .btn-ghost {
-    @apply border border-ink-700 bg-ink-900/60 text-ink-200 active:bg-ink-800;
+    @apply border border-ink-700 bg-ink-900 text-ink-200 active:bg-ink-800;
   }
 
   .btn-lg {
@@ -159,16 +343,54 @@
     @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-300 transition active:scale-95 active:bg-ink-800 disabled:opacity-35;
   }
 
+  /* ---------- Barre d'actions ---------- */
+  .action-bar {
+    @apply fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950/95 px-3 pt-3 backdrop-blur;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .action-bar-inner {
+    @apply mx-auto flex w-full max-w-3xl gap-2 lg:max-w-5xl;
+  }
+
+  /* ---------- Dialogues ---------- */
+  .dialog-overlay {
+    @apply fixed inset-0 z-50 flex items-end justify-center bg-ink-950/80 p-4 backdrop-blur-sm sm:items-center;
+  }
+
+  .dialog-card {
+    @apply w-full max-w-sm rounded-2xl border border-ink-700 bg-ink-900 p-5 shadow-2xl shadow-black/50 sm:max-w-lg sm:p-6;
+  }
+
+  /* ---------- Écran de fin de partie ---------- */
+  .result-grid {
+    @apply flex w-full flex-wrap justify-center gap-2;
+  }
+
+  .result-grid > * {
+    flex: 1 1 19rem;
+    max-width: 30rem;
+  }
+
+  /* Phrase de bas de page (total des fléchettes…) : sur toute la largeur. */
+  .result-grid > .result-note {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
   /* ---------- Pavé numérique ---------- */
   .key {
-    @apply relative flex h-16 items-center justify-center rounded-xl border border-ink-700 bg-ink-800;
+    @apply relative flex h-key items-center justify-center rounded-xl border border-ink-700 bg-ink-800;
     @apply text-2xl font-bold tabular-nums text-ink-100 transition;
-    @apply active:scale-95 active:border-dart-amber/60 active:bg-ink-600;
+    @apply active:scale-95 active:border-dart-amber/60 active:bg-ink-700;
     @apply disabled:scale-100 disabled:opacity-25;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.04),
+      0 1px 0 rgb(0 0 0 / 0.3);
   }
 
   .key-sm {
-    @apply h-14 text-lg;
+    @apply h-key-sm text-lg;
   }
 
   .key-selected {
@@ -187,7 +409,7 @@
     pointer-events: none;
     background: repeating-linear-gradient(
       -45deg,
-      rgb(123 141 181 / 0.55) 0 4px,
+      rgb(137 150 156 / 0.55) 0 4px,
       transparent 4px 9px
     );
   }

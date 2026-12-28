@@ -58,6 +58,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   resultView,
   statCard,
   topBar,
@@ -366,7 +367,10 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el('main', { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' }, sablierPanel(), volleyPanel(), keypad()),
+    playArea({
+      panels: [sablierPanel(), volleyPanel()],
+      controls: keypad(),
+    }),
     actionBar([
       el(
         'button',
@@ -442,7 +446,7 @@ function reservoirColumn(player, active) {
         { class: `min-w-0 truncate text-sm font-bold ${active ? 'text-dart-amber' : 'text-ink-300'}` },
         player.name,
       ),
-      active ? el('span', { class: 'shrink-0 text-[0.625rem] font-bold text-dart-amber' }, 'à jouer') : null,
+      active ? el('span', { class: 'shrink-0 text-xs font-bold text-dart-amber' }, 'à jouer') : null,
     ),
     el(
       'div',
@@ -452,7 +456,7 @@ function reservoirColumn(player, active) {
         'div',
         { class: 'min-w-0' },
         el('p', { class: 'text-3xl leading-none font-extrabold tabular-nums text-ink-100' }, player.reservoir),
-        el('p', { class: 'mt-1 text-[0.625rem] font-semibold text-ink-500' }, `sur ${SABLIER_GOAL}`),
+        el('p', { class: 'mt-1 text-xs font-semibold text-ink-500' }, `sur ${SABLIER_GOAL}`),
       ),
     ),
   )
@@ -525,8 +529,8 @@ function volleyPanel() {
         ? el(
             'p',
             { class: 'flex items-baseline gap-2 text-lg font-extrabold tabular-nums' },
-            el('span', { class: gain > 0 ? 'text-dart-green' : 'text-ink-600' }, plus(gain)),
-            el('span', { class: take > 0 ? 'text-dart-red' : 'text-ink-600' }, minus(take)),
+            el('span', { class: gain > 0 ? 'text-dart-green' : 'text-ink-500' }, plus(gain)),
+            el('span', { class: take > 0 ? 'text-dart-red' : 'text-ink-500' }, minus(take)),
           )
         : null,
     ),
@@ -554,7 +558,7 @@ function slot(index, shown, live) {
         live ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     entry ? zoneLine(entry.dart) : pendingLine(live),
     entry ? effectLine(entry.effect) : pendingEffect(live),
   )
@@ -586,7 +590,7 @@ function pendingLine(live) {
     el('span', { class: 'h-3 w-3 shrink-0 rounded-full border border-ink-700 bg-ink-800' }),
     el(
       'span',
-      { class: `truncate text-xs font-bold ${live ? 'text-dart-amber' : 'text-ink-600'}` },
+      { class: `truncate text-xs font-bold ${live ? 'text-dart-amber' : 'text-ink-500'}` },
       live ? 'à jouer' : '—',
     ),
   )
@@ -596,7 +600,7 @@ function pendingLine(live) {
 const pendingEffect = (live) =>
   el(
     'p',
-    { class: `mt-1.5 text-center text-xs font-bold ${live ? 'text-dart-amber/60' : 'text-ink-700'}` },
+    { class: `mt-1.5 text-center text-xs font-bold ${live ? 'text-dart-amber/60' : 'text-ink-500'}` },
     live ? '…' : '—',
   )
 
@@ -785,13 +789,13 @@ function numberKey(number, locked) {
           ? `anneau ${COLORS[color].label.toLowerCase()}, ${effectText(effect)}`
           : `portion ${COLORS[color].portion}, aucun effet`
       }${win ? ', conclut la partie' : ''}`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${win ? ' ring-2 ring-inset ring-dart-amber' : ''}`,
       onClick: () => throwDart(sectorDart(number, factor)),
     },
     el('span', { class: 'text-xl leading-none font-extrabold tabular-nums' }, number),
-    ring ? el('span', { class: 'text-[0.5625rem] leading-none font-bold' }, effectLabel(effect)) : null,
+    ring ? el('span', { class: 'text-[0.6875rem] leading-none font-bold' }, effectLabel(effect)) : null,
   )
 }
 
@@ -814,13 +818,13 @@ function bullKey(value, locked) {
       'aria-label': `${value === 25 ? 'Bull extérieur 25' : 'Bullseye 50'}, ${COLORS[color].label.toLowerCase()} : ${effectText(
         sablierEffect(dart),
       )}${win ? ', conclut la partie' : ''}`,
-      class: `relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${win ? ' ring-2 ring-inset ring-dart-amber' : ''}`,
       onClick: () => throwDart(dart),
     },
     el('span', { class: 'text-lg leading-none font-extrabold tabular-nums' }, value === 25 ? '25' : 'Bull'),
-    el('span', { class: 'text-[0.5625rem] leading-none font-bold opacity-80' }, `vole ${SABLIER_BULL_STEAL}`),
+    el('span', { class: 'text-[0.6875rem] leading-none font-bold opacity-80' }, `vole ${SABLIER_BULL_STEAL}`),
   )
 }
 

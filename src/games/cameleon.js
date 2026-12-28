@@ -50,6 +50,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -344,16 +345,13 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(state.players, state.activeIndex, (other) => `${other.points}/${targetOf()}`, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => `${other.points}/${targetOf()}`, {
         subFor: (other) => `${other.sequences} séquence${other.sequences > 1 ? 's' : ''}`,
       }),
-      statusPanel(player),
-      sequencePanel(graded),
-      keypad(graded),
-    ),
+      panels: [statusPanel(player), sequencePanel(graded)],
+      controls: keypad(graded),
+    }),
     actionBar([
       el(
         'button',
@@ -495,7 +493,7 @@ function slot(index, shown, live) {
         live ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
@@ -517,7 +515,7 @@ function outcome(entry, live) {
   if (!entry) {
     return live
       ? { label: 'à jouer', text: 'text-dart-amber' }
-      : { label: '—', text: 'text-ink-600' }
+      : { label: '—', text: 'text-ink-500' }
   }
 
   const label = dartZoneLabel(entry.dart)
@@ -672,7 +670,7 @@ function numberKey(number, graded, locked) {
       'aria-label': joker
         ? `${number} ${factor === 2 ? 'double' : 'triple'} : joker bicolore, ${JOKER_POINTS} points`
         : `${number}, ${COLORS[color].portion}${wanted ? ' — couleur attendue' : ''}`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
         COLORS[color].key
       }${joker ? ` ring-2 ring-inset ${RING[color].ring}` : ''}${
         wanted ? ' ring-2 ring-inset ring-dart-amber' : ''
@@ -681,7 +679,7 @@ function numberKey(number, graded, locked) {
     },
     el('span', { class: 'text-xl leading-none font-extrabold tabular-nums' }, number),
     joker
-      ? el('span', { class: 'text-[0.5625rem] leading-none font-bold' }, `+${JOKER_POINTS}`)
+      ? el('span', { class: 'text-[0.6875rem] leading-none font-bold' }, `+${JOKER_POINTS}`)
       : null,
   )
 }
@@ -708,7 +706,7 @@ function bullKey(value, locked) {
       onClick: () => throwDart(bullDart(value)),
     },
     value === 25 ? '25' : 'Bull',
-    el('span', { class: 'text-[0.5625rem] leading-none font-bold opacity-80' }, `joker +${JOKER_POINTS}`),
+    el('span', { class: 'text-[0.6875rem] leading-none font-bold opacity-80' }, `joker +${JOKER_POINTS}`),
   )
 }
 

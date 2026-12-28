@@ -47,6 +47,7 @@ import {
   confirmDialog,
   iconButton,
   infoDialog,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -400,10 +401,8 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(
+    playArea({
+      header: playerStrip(
         state.players,
         state.activeIndex,
         (other) => `${arcTotal(other)}/${goal * 2}`,
@@ -412,10 +411,9 @@ function gameView() {
             `${countLabel(arcCount(other, CREAM), 'blanc')} · ${countLabel(arcCount(other, BLACK), 'noir')}`,
         },
       ),
-      ...ARC_COLORS.map(sheet),
-      volleyPanel(),
-      pad(),
-    ),
+      panels: volleyPanel(),
+      controls: [...ARC_COLORS.map(sheet), pad()],
+    }),
     actionBar([
       el(
         'button',
@@ -522,7 +520,7 @@ function numberKey(color, number) {
       'aria-label': `${number}, ${colorLabel(color).toLowerCase()}${taken ? ', déjà coché' : ''}${
         armed ? ' — un joker peut le valider' : ''
       }`,
-      class: `relative flex h-14 items-center justify-center rounded-xl border text-xl font-extrabold tabular-nums transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
+      class: `relative flex h-key-sm items-center justify-center rounded-xl border text-xl font-extrabold tabular-nums transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
         COLORS[color].key
       }${taken ? ' ring-2 ring-dart-green ring-inset' : ''}${
         armed ? ' ring-2 ring-dart-amber ring-inset' : ''
@@ -599,7 +597,7 @@ function dartSlot(entry, index, next) {
     },
     el(
       'p',
-      { class: 'text-center text-[0.625rem] font-semibold text-ink-500' },
+      { class: 'text-center text-xs font-semibold text-ink-500' },
       `Fléchette ${index + 1}`,
     ),
     el(
@@ -610,7 +608,7 @@ function dartSlot(entry, index, next) {
         'span',
         {
           class: `truncate text-sm font-extrabold tabular-nums ${
-            !entry ? 'text-ink-600' : value > 0 ? 'text-ink-100' : 'text-ink-400'
+            !entry ? 'text-ink-500' : value > 0 ? 'text-ink-100' : 'text-ink-400'
           }`,
         },
         entryLabel(entry, next),
@@ -790,7 +788,7 @@ function jokerKey(value, locked) {
     el('span', { class: 'leading-none' }, value === 25 ? 'Bull 25' : 'Bull 50'),
     el(
       'span',
-      { class: 'text-[0.625rem] leading-none font-bold opacity-80' },
+      { class: 'text-xs leading-none font-bold opacity-80' },
       slots > 1 ? 'joker · 2 chiffres' : 'joker · 1 chiffre',
     ),
   )

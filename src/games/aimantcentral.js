@@ -27,6 +27,7 @@ import {
   dartsDots,
   iconButton,
   infoDialog,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -229,16 +230,13 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(state.players, state.activeIndex, (other) => `${other.points}/${AIMANT_TARGET}`, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => `${other.points}/${AIMANT_TARGET}`, {
         subFor: (other) => `${Math.max(0, AIMANT_TARGET - other.points)} restants`,
       }),
-      statusPanel(player),
-      volleyPanel(),
-      keypad(),
-    ),
+      panels: [statusPanel(player), volleyPanel()],
+      controls: keypad(),
+    }),
     actionBar([
       el(
         'button',
@@ -320,10 +318,10 @@ function volleyPanel() {
         return el(
           'div',
           { class: `rounded-xl border px-2 py-2 ${next ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'}` },
-          el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+          el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
           el(
             'p',
-            { class: `mt-1.5 truncate text-center text-sm font-extrabold ${entry ? 'text-ink-100' : next ? 'text-dart-amber' : 'text-ink-600'}` },
+            { class: `mt-1.5 truncate text-center text-sm font-extrabold ${entry ? 'text-ink-100' : next ? 'text-dart-amber' : 'text-ink-500'}` },
             entry ? aimantDartLabel(entry.dart) : next ? 'à jouer' : '—',
           ),
           el(
@@ -390,7 +388,7 @@ function keypad() {
             onClick: () => throwDart(dart),
           },
           el('span', { class: 'leading-none' }, number),
-          el('span', { class: 'text-[0.625rem] leading-none font-bold tabular-nums opacity-80' }, `+${value}`),
+          el('span', { class: 'text-xs leading-none font-bold tabular-nums opacity-80' }, `+${value}`),
         )
       }),
     ),
@@ -427,7 +425,7 @@ function bullKey(value, locked) {
       onClick: () => throwDart(bullDart(value)),
     },
     el('span', { class: 'leading-none' }, green ? '25' : 'Bull'),
-    el('span', { class: 'text-[0.625rem] leading-none font-bold tabular-nums opacity-80' }, `+${gained}`),
+    el('span', { class: 'text-xs leading-none font-bold tabular-nums opacity-80' }, `+${gained}`),
   )
 }
 

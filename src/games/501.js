@@ -18,6 +18,7 @@ import {
   dartsDots,
   iconButton,
   infoDialog,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -307,13 +308,11 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(state.players, state.activeIndex, liveScore),
-      scorePanel(player),
-      keypad(locked),
-    ),
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, liveScore),
+      panels: scorePanel(player),
+      controls: keypad(locked),
+    }),
     actionBar([
       el(
         'button',

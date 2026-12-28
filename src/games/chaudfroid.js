@@ -43,6 +43,7 @@ import {
   dartsDots,
   iconButton,
   infoDialog,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -305,16 +306,13 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-28' },
-      playerStrip(state.players, state.activeIndex, (other) => `${shown(other.points)}/${CHAUD_FROID_TARGET}`, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => `${shown(other.points)}/${CHAUD_FROID_TARGET}`, {
         subFor: (other) => `Volée ${turnOf(other)}`,
       }),
-      statusPanel(player),
-      volleyPanel(),
-      keypad(),
-    ),
+      panels: [statusPanel(player), volleyPanel()],
+      controls: keypad(),
+    }),
     actionBar([
       el(
         'button',
@@ -413,7 +411,7 @@ function scoreTrack(score) {
     ),
     el(
       'div',
-      { class: 'mt-1 flex justify-between text-[0.625rem] font-semibold tabular-nums text-ink-500' },
+      { class: 'mt-1 flex justify-between text-xs font-semibold tabular-nums text-ink-500' },
       el('span', {}, '0'),
       el('span', {}, `Objectif ${CHAUD_FROID_TARGET}`),
     ),
@@ -490,26 +488,26 @@ function slot(index, entry, isNext) {
         isNext ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'p',
       {
         class: `mt-1.5 truncate text-center text-lg leading-none font-extrabold tabular-nums ${
-          entry ? 'text-ink-100' : isNext ? 'text-dart-amber' : 'text-ink-600'
+          entry ? 'text-ink-100' : isNext ? 'text-dart-amber' : 'text-ink-500'
         }`,
       },
       entry ? chaudFroidDartLabel(entry.dart) : isNext ? 'à lancer' : '—',
     ),
     el(
       'p',
-      { class: `mt-1 truncate text-center text-[0.625rem] font-semibold ${style ? style.text : 'text-ink-600'}` },
+      { class: `mt-1 truncate text-center text-xs font-semibold ${style ? style.text : 'text-ink-500'}` },
       entry ? style.label : '—',
     ),
     el(
       'p',
       {
         class: `mt-0.5 text-center text-xs font-bold tabular-nums ${
-          entry ? style.text : isNext ? 'text-dart-amber/60' : 'text-ink-700'
+          entry ? style.text : isNext ? 'text-dart-amber/60' : 'text-ink-500'
         }`,
       },
       entry ? signed(entry.points) : isNext ? '…' : '—',
@@ -542,11 +540,11 @@ function keypad() {
           type: 'button',
           disabled: locked,
           dataset: { action: 'miss' },
-          class: `flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${ZONES.miss.key}`,
+          class: `flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${ZONES.miss.key}`,
           onClick: () => throwDart(missDart()),
         },
         el('span', { class: 'text-lg leading-none font-bold' }, 'Manqué'),
-        el('span', { class: 'text-[0.625rem] leading-none font-bold text-ink-500' }, 'hors cible'),
+        el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, 'hors cible'),
       ),
       bullKey(25, locked),
       bullKey(50, locked),
@@ -594,11 +592,11 @@ function numberKey(number, locked) {
       disabled: locked,
       dataset: { segment: String(number), zone },
       'aria-label': `${number}, ${style.label.toLowerCase()}, ${signed(CHAUD_FROID_POINTS[zone])} point`,
-      class: `flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${style.key}`,
+      class: `flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${style.key}`,
       onClick: () => throwDart(sectorDart(number)),
     },
     el('span', { class: 'text-xl leading-none font-extrabold tabular-nums' }, number),
-    el('span', { class: 'text-[0.625rem] leading-none font-bold tabular-nums opacity-80' }, signed(CHAUD_FROID_POINTS[zone])),
+    el('span', { class: 'text-xs leading-none font-bold tabular-nums opacity-80' }, signed(CHAUD_FROID_POINTS[zone])),
   )
 }
 
@@ -613,11 +611,11 @@ function bullKey(value, locked) {
       disabled: locked,
       dataset: { action: value === 50 ? 'bull50' : 'bull25' },
       'aria-label': `${value === 50 ? 'Bull 50' : 'Bull extérieur 25'}, chaud, ${signed(CHAUD_FROID_POINTS.hot)} points`,
-      class: `flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${style.key}`,
+      class: `flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${style.key}`,
       onClick: () => throwDart(bullDart(value)),
     },
     el('span', { class: 'text-lg leading-none font-bold' }, value === 50 ? 'Bull' : '25'),
-    el('span', { class: 'text-[0.625rem] leading-none font-bold tabular-nums opacity-80' }, signed(CHAUD_FROID_POINTS.hot)),
+    el('span', { class: 'text-xs leading-none font-bold tabular-nums opacity-80' }, signed(CHAUD_FROID_POINTS.hot)),
   )
 }
 

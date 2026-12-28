@@ -42,6 +42,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -308,10 +309,8 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-40' },
-      playerStrip(
+    playArea({
+      header: playerStrip(
         state.players,
         state.activeIndex,
         (p) => `${p.step}/5`,
@@ -322,10 +321,9 @@ function gameView() {
               : `Vise : ${GRAND_CHELEM_OBJECTIVES[p.step].short}`,
         },
       ),
-      objectivesCard(player),
-      volleyCard(),
-      keypad(player),
-    ),
+      panels: [objectivesCard(player), volleyCard()],
+      controls: keypad(player),
+    }),
     actionBar([
       el(
         'button',
@@ -428,7 +426,7 @@ function objectivesCard(player) {
               isCurrent
                 ? el(
                     'span',
-                    { class: 'chip border-dart-amber/40 bg-dart-amber/20 text-dart-amber text-[0.625rem]' },
+                    { class: 'chip border-dart-amber/40 bg-dart-amber/20 text-dart-amber text-xs' },
                     'Cible active',
                   )
                 : null,
@@ -497,7 +495,7 @@ function slot(index, entry, isNext) {
             : 'border-ink-800/60 bg-ink-900/40'
       }`,
     },
-    el('span', { class: 'text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('span', { class: 'text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     entry
       ? el(
           'span',
@@ -510,11 +508,11 @@ function slot(index, entry, isNext) {
         )
       : isNext
         ? el('span', { class: 'text-xs font-bold text-dart-amber animate-pulse' }, 'À lancer')
-        : el('span', { class: 'text-xs text-ink-600' }, '—'),
+        : el('span', { class: 'text-xs text-ink-500' }, '—'),
     entry?.hit
       ? el(
           'span',
-          { class: 'text-[0.625rem] font-bold text-dart-green mt-0.5' },
+          { class: 'text-xs font-bold text-dart-green mt-0.5' },
           `Étape ${entry.validated.step} ✓`,
         )
       : null,
@@ -627,7 +625,7 @@ function numberKey(number, stepIndex, locked) {
       type: 'button',
       disabled: locked,
       dataset: { segment: String(number) },
-      class: `relative flex h-14 flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
+      class: `relative flex h-key-sm flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
         leads
           ? 'ring-2 ring-dart-amber border-dart-amber shadow-sm shadow-dart-amber/30'
           : ''
@@ -644,13 +642,13 @@ function numberKey(number, stepIndex, locked) {
           'span',
           {
             class:
-              'mt-0.5 rounded-full bg-dart-amber px-1.5 text-[0.5625rem] font-bold text-ink-950 uppercase leading-tight',
+              'mt-0.5 rounded-full bg-dart-amber px-1.5 text-[0.6875rem] font-bold text-ink-950 uppercase leading-tight',
           },
           'Cible',
         )
       : el(
           'span',
-          { class: 'mt-0.5 text-[0.5625rem] font-semibold opacity-70 leading-tight' },
+          { class: 'mt-0.5 text-[0.6875rem] font-semibold opacity-70 leading-tight' },
           color === BLACK ? 'noir' : 'blanc',
         ),
   )
@@ -665,7 +663,7 @@ function bullKey(value, stepIndex, locked) {
     {
       type: 'button',
       disabled: locked,
-      class: `relative flex h-14 flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
+      class: `relative flex h-key-sm flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-30 ${
         leads
           ? 'ring-2 ring-dart-amber border-dart-amber shadow-sm shadow-dart-amber/30 bg-ink-800'
           : 'border-ink-700 bg-ink-850'
@@ -686,13 +684,13 @@ function bullKey(value, stepIndex, locked) {
           'span',
           {
             class:
-              'mt-0.5 rounded-full bg-dart-amber px-1.5 text-[0.5625rem] font-bold text-ink-950 uppercase leading-tight',
+              'mt-0.5 rounded-full bg-dart-amber px-1.5 text-[0.6875rem] font-bold text-ink-950 uppercase leading-tight',
           },
           'Cible',
         )
       : el(
           'span',
-          { class: 'mt-0.5 text-[0.5625rem] font-semibold text-ink-400 leading-tight' },
+          { class: 'mt-0.5 text-[0.6875rem] font-semibold text-ink-400 leading-tight' },
           value === 50 ? 'centre' : 'demi',
         ),
   )
@@ -790,7 +788,7 @@ function summaryCard() {
                       { class: 'font-bold text-dart-green tabular-nums' },
                       `${dartZoneLabel(val.dart)} (volée ${val.round})`,
                     )
-                  : el('span', { class: 'text-ink-600' }, 'Non validé'),
+                  : el('span', { class: 'text-ink-500' }, 'Non validé'),
               )
             }),
           ),

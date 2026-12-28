@@ -63,6 +63,7 @@ import {
   dartsDots,
   iconButton,
   infoDialog,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -394,16 +395,13 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-28' },
-      playerStrip(state.players, state.activeIndex, (other) => `${other.score}/${state.target}`, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => `${other.score}/${state.target}`, {
         subFor: (other) => `Volée ${turnOf(other)}`,
       }),
-      statusPanel(player),
-      volleyPanel(),
-      keypad(),
-    ),
+      panels: [statusPanel(player), volleyPanel()],
+      controls: keypad(),
+    }),
     actionBar([
       el(
         'button',
@@ -659,7 +657,7 @@ function slot(index, entry, isNext) {
         isNext ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
@@ -670,7 +668,7 @@ function slot(index, entry, isNext) {
         'span',
         {
           class: `truncate text-xs font-bold ${
-            entry ? 'text-ink-200' : isNext ? 'text-dart-amber' : 'text-ink-600'
+            entry ? 'text-ink-200' : isNext ? 'text-dart-amber' : 'text-ink-500'
           }`,
         },
         entry ? dartZoneLabel(entry.dart) : isNext ? 'à lancer' : '—',
@@ -680,14 +678,14 @@ function slot(index, entry, isNext) {
       'p',
       {
         class: `mt-1 text-center text-xs font-bold tabular-nums ${
-          entry ? verdictTone(entry.kind) : isNext ? 'text-dart-amber/60' : 'text-ink-700'
+          entry ? verdictTone(entry.kind) : isNext ? 'text-dart-amber/60' : 'text-ink-500'
         }`,
       },
       entry ? signed(entry.points) : isNext ? '…' : '—',
     ),
     el(
       'p',
-      { class: 'mt-0.5 truncate text-center text-[0.625rem] font-semibold text-ink-500' },
+      { class: 'mt-0.5 truncate text-center text-xs font-semibold text-ink-500' },
       entry ? annonceLabel(entry.bet) : '—',
     ),
   )
@@ -811,7 +809,7 @@ function keypad() {
           onClick: () => throwDart(missDart()),
         },
         el('span', { class: 'leading-none' }, 'Manqué'),
-        el('span', { class: 'text-[0.625rem] leading-none font-bold text-ink-500' }, 'hors cible'),
+        el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, 'hors cible'),
       ),
       el(
         'button',
@@ -823,7 +821,7 @@ function keypad() {
           onClick: () => throwDart(bullDart(50)),
         },
         el('span', { class: 'leading-none' }, 'Bull'),
-        el('span', { class: 'text-[0.625rem] leading-none font-bold text-ink-500' }, 'sans couleur'),
+        el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, 'sans couleur'),
       ),
     ),
     el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint()),
@@ -849,7 +847,7 @@ function numberKey(number, locked) {
       'aria-label': `${number}, ${COLORS[color].label.toLowerCase()}${
         staked ? ' — chiffre annoncé' : announced ? ' — couleur annoncée' : ''
       }`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${announced ? ' ring-2 ring-dart-amber' : ''}`,
       onClick: () => throwDart(sectorDart(number)),
@@ -860,7 +858,7 @@ function numberKey(number, locked) {
           'span',
           {
             class:
-              'mt-0.5 rounded-full bg-dart-amber px-1.5 text-[0.5rem] leading-tight font-bold text-ink-950 uppercase',
+              'mt-0.5 rounded-full bg-dart-amber px-1.5 text-[0.6875rem] leading-tight font-bold text-ink-950 uppercase',
           },
           'annoncé',
         )

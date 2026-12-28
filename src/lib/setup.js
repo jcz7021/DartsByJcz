@@ -6,6 +6,10 @@ import { load, save, STORAGE_KEYS } from './storage.js'
 
 const DEFAULT_PLAYERS = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4']
 
+/** Choix actif (segments, pastilles de joueurs) : le laiton marque ce qui est sélectionné. */
+const CHOICE_ON = 'border-dart-amber bg-dart-amber/15 text-dart-amber'
+const CHOICE_OFF = 'border-ink-700 bg-ink-900 text-ink-300'
+
 export function createSetupScreen({
   title,
   subtitle,
@@ -48,18 +52,23 @@ export function createSetupScreen({
         ),
       ),
 
+      // Sur tablette en paysage : joueurs à gauche, options et bouton de
+      // lancement à droite. Sur téléphone, tout s'empile.
       el(
         'main',
-        { class: 'flex flex-1 flex-col gap-5 px-3 pt-4 pb-6' },
+        {
+          class:
+            'mx-auto grid w-full max-w-6xl flex-1 content-start gap-4 px-3 pt-4 pb-6 lg:grid-cols-2 lg:gap-5 lg:px-6 lg:pt-5',
+        },
 
         // ---- Joueurs ----
         el(
           'section',
-          { class: 'card p-4' },
+          { class: 'card p-4 lg:row-span-2 lg:p-5' },
           el(
             'div',
             { class: 'mb-3 flex items-center justify-between' },
-            el('p', { class: 'label-xs' }, 'Joueurs'),
+            el('h2', { class: 'label-xs' }, 'Joueurs'),
             el('span', { class: 'text-xs tabular-nums text-ink-400' }, `${count} / ${maxPlayers}`),
           ),
 
@@ -74,7 +83,7 @@ export function createSetupScreen({
                   'span',
                   {
                     class:
-                      'flex h-11 w-9 shrink-0 items-center justify-center rounded-lg bg-ink-800 text-sm font-bold tabular-nums text-ink-400',
+                      'flex h-12 w-10 shrink-0 items-center justify-center rounded-lg bg-ink-800 text-sm font-bold tabular-nums text-ink-300',
                   },
                   index + 1,
                 ),
@@ -85,7 +94,7 @@ export function createSetupScreen({
                   autocomplete: 'off',
                   'aria-label': `Nom du joueur ${index + 1}`,
                   class:
-                    'h-11 min-w-0 flex-1 rounded-lg border border-ink-700 bg-ink-850 px-3 text-base font-semibold text-ink-100 outline-none placeholder:text-ink-500 focus:border-dart-green',
+                    'h-12 min-w-0 flex-1 rounded-lg border border-ink-700 bg-ink-850 px-3 text-base font-semibold text-ink-100 outline-none placeholder:text-ink-500 focus:border-dart-amber',
                   placeholder: `Joueur ${index + 1}`,
                   onInput: (event) => {
                     names[index] = event.target.value
@@ -111,12 +120,12 @@ export function createSetupScreen({
 
           el(
             'div',
-            { class: 'mt-3 flex flex-wrap gap-2' },
+            { class: 'mt-4 flex flex-wrap gap-2' },
             el(
               'button',
               {
                 type: 'button',
-                class: 'btn btn-ghost h-11 px-4 text-sm',
+                class: 'btn btn-ghost h-12 px-4 text-sm',
                 disabled: count >= maxPlayers,
                 onClick: () => {
                   names.push(`Joueur ${count + 1}`)
@@ -126,23 +135,26 @@ export function createSetupScreen({
               icon('plus', { size: 18 }),
               'Ajouter un joueur',
             ),
-            presets.map((preset) =>
-              el(
-                'button',
-                {
-                  type: 'button',
-                  class: `btn h-11 border px-4 text-sm ${
-                    count === preset
-                      ? 'border-dart-green bg-dart-green/15 text-dart-green'
-                      : 'border-ink-700 bg-ink-900/60 text-ink-300'
-                  }`,
-                  onClick: () => {
-                    while (names.length > preset) names.pop()
-                    while (names.length < preset) names.push(`Joueur ${names.length + 1}`)
-                    update()
+            el(
+              'div',
+              { class: 'flex items-center gap-2 pl-1' },
+              el('span', { class: 'mr-1 text-xs font-semibold text-ink-400' }, 'Raccourci'),
+              presets.map((preset) =>
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    class: `btn h-12 w-12 border text-sm font-bold tabular-nums ${count === preset ? CHOICE_ON : CHOICE_OFF}`,
+                    'aria-label': `${preset} joueurs`,
+                    'aria-pressed': count === preset ? 'true' : 'false',
+                    onClick: () => {
+                      while (names.length > preset) names.pop()
+                      while (names.length < preset) names.push(`Joueur ${names.length + 1}`)
+                      update()
+                    },
                   },
-                },
-                `${preset}`,
+                  `${preset}`,
+                ),
               ),
             ),
           ),
@@ -152,8 +164,8 @@ export function createSetupScreen({
         options.length
           ? el(
               'section',
-              { class: 'card flex flex-col gap-4 p-4' },
-              el('p', { class: 'label-xs' }, 'Options'),
+              { class: 'card flex flex-col gap-4 p-4 lg:p-5' },
+              el('h2', { class: 'label-xs' }, 'Options'),
               options.map((option) =>
                 el(
                   'div',
@@ -168,10 +180,9 @@ export function createSetupScreen({
                         {
                           type: 'button',
                           class: `btn h-12 border text-sm font-bold ${
-                            values[option.key] === choice.value
-                              ? 'border-dart-green bg-dart-green/15 text-dart-green'
-                              : 'border-ink-700 bg-ink-900/60 text-ink-300'
+                            values[option.key] === choice.value ? CHOICE_ON : CHOICE_OFF
                           }`,
+                          'aria-pressed': values[option.key] === choice.value ? 'true' : 'false',
                           onClick: () => {
                             values[option.key] = choice.value
                             update()
@@ -185,8 +196,6 @@ export function createSetupScreen({
               ),
             )
           : null,
-
-        el('div', { class: 'flex-1' }),
 
         el(
           'button',

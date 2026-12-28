@@ -42,6 +42,7 @@ import {
   iconButton,
   infoDialog,
   multiplierBar,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -296,16 +297,13 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-44' },
-      playerStrip(state.players, state.activeIndex, (other) => `${other.points}/${goalOf()}`, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => `${other.points}/${goalOf()}`, {
         subFor: (other) => `${other.ondes} onde${other.ondes > 1 ? 's' : ''}`,
       }),
-      statusPanel(player),
-      volleyPanel(graded),
-      keypad(graded),
-    ),
+      panels: [statusPanel(player), volleyPanel(graded)],
+      controls: keypad(graded),
+    }),
     actionBar([
       el(
         'button',
@@ -438,13 +436,13 @@ function slot(index, entry, next, onde) {
         next ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1' },
       el(
         'span',
-        { class: `truncate text-sm font-extrabold ${entry ? 'text-ink-100' : next ? 'text-dart-amber' : 'text-ink-600'}` },
+        { class: `truncate text-sm font-extrabold ${entry ? 'text-ink-100' : next ? 'text-dart-amber' : 'text-ink-500'}` },
         // `dartZoneLabel` nomme la zone touchée, jamais la valeur : D18 et T12
         // valent tous deux 36, et c'est bien D18 qu'on a lancé.
         entry ? dartZoneLabel(entry.dart) : next ? 'à jouer' : '—',
@@ -457,7 +455,7 @@ function slot(index, entry, next, onde) {
           points === null
             ? next
               ? 'text-dart-amber'
-              : 'text-ink-600'
+              : 'text-ink-500'
             : points > 0
               ? doubled
                 ? 'text-dart-amber'
@@ -477,7 +475,7 @@ function slot(index, entry, next, onde) {
     ),
     el(
       'p',
-      { class: 'mt-0.5 text-center text-[0.625rem] font-bold text-dart-amber' },
+      { class: 'mt-0.5 text-center text-xs font-bold text-dart-amber' },
       index === 0 ? (onde ? 'onde' : '') : doubled ? `×${ONDE_MULTIPLIER}` : '',
     ),
   )
@@ -629,7 +627,7 @@ function numberKey(number, locked) {
     el('span', { class: 'leading-none' }, number),
     el(
       'span',
-      { class: 'text-[0.625rem] leading-none font-bold tabular-nums opacity-80' },
+      { class: 'text-xs leading-none font-bold tabular-nums opacity-80' },
       projection.points > 0 ? `+${projection.points}` : '—',
     ),
   )
@@ -664,7 +662,7 @@ function bullKey(value, locked) {
     el('span', { class: 'leading-none' }, value === 25 ? '25' : 'Bull'),
     el(
       'span',
-      { class: 'text-[0.625rem] leading-none font-bold tabular-nums opacity-80' },
+      { class: 'text-xs leading-none font-bold tabular-nums opacity-80' },
       `+${projection.points}`,
     ),
   )

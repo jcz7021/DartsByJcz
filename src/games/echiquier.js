@@ -52,6 +52,7 @@ import {
   dartsDots,
   iconButton,
   infoDialog,
+  playArea,
   resultView,
   statCard,
   topBar,
@@ -365,13 +366,10 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-28' },
-      scorePanel(),
-      volleyPanel(),
-      keypad(),
-    ),
+    playArea({
+      panels: [scorePanel(), volleyPanel()],
+      controls: keypad(),
+    }),
     actionBar([
       el(
         'button',
@@ -452,7 +450,7 @@ function teamCard(player, active) {
             'span',
             {
               class:
-                'shrink-0 rounded-full bg-dart-amber/20 px-1.5 py-0.5 text-[0.5625rem] font-bold text-dart-amber uppercase',
+                'shrink-0 rounded-full bg-dart-amber/20 px-1.5 py-0.5 text-[0.6875rem] font-bold text-dart-amber uppercase',
             },
             'à jouer',
           )
@@ -465,13 +463,13 @@ function teamCard(player, active) {
     ),
     el(
       'p',
-      { class: 'mt-1 text-[0.625rem] font-semibold text-ink-500' },
+      { class: 'mt-1 text-xs font-semibold text-ink-500' },
       `Camp ${COLORS[player.color].label} · ${player.turns}/${ECHIQUIER_ROUNDS} manches`,
     ),
     stolen > 0
       ? el(
           'p',
-          { class: 'mt-1 text-[0.625rem] font-bold text-dart-red' },
+          { class: 'mt-1 text-xs font-bold text-dart-red' },
           `${countLabel(stolen, 'fléchette')} volée${stolen > 1 ? 's' : ''} ${
             active ? 'ce tour' : 'au prochain tour'
           }`,
@@ -564,7 +562,7 @@ function slot(index, shown, isNext) {
         isNext ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
@@ -590,7 +588,7 @@ function slot(index, shown, isNext) {
     ),
     el(
       'p',
-      { class: 'mt-0.5 truncate text-center text-[0.625rem] font-semibold text-ink-500' },
+      { class: 'mt-0.5 truncate text-center text-xs font-semibold text-ink-500' },
       entryRecipient(entry, shown.volley),
     ),
   )
@@ -605,23 +603,23 @@ function emptySlot(index, isNext) {
         isNext ? 'border-dart-amber/60 bg-dart-amber/5' : 'border-ink-800 bg-ink-850'
       }`,
     },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
       neutralDot(),
       el(
         'span',
-        { class: `truncate text-xs font-bold ${isNext ? 'text-dart-amber' : 'text-ink-600'}` },
+        { class: `truncate text-xs font-bold ${isNext ? 'text-dart-amber' : 'text-ink-500'}` },
         isNext ? 'à lancer' : '—',
       ),
     ),
     el(
       'p',
-      { class: `mt-1 text-center text-xs font-bold ${isNext ? 'text-dart-amber/60' : 'text-ink-700'}` },
+      { class: `mt-1 text-center text-xs font-bold ${isNext ? 'text-dart-amber/60' : 'text-ink-500'}` },
       isNext ? '…' : '—',
     ),
-    el('p', { class: 'mt-0.5 truncate text-center text-[0.625rem] font-semibold text-ink-500' }, '—'),
+    el('p', { class: 'mt-0.5 truncate text-center text-xs font-semibold text-ink-500' }, '—'),
   )
 }
 
@@ -630,7 +628,7 @@ function stolenSlot(index) {
   return el(
     'div',
     { class: 'rounded-xl border border-dart-red/30 bg-dart-red/5 px-2 py-2' },
-    el('p', { class: 'text-center text-[0.625rem] font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
+    el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
       { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
@@ -638,7 +636,7 @@ function stolenSlot(index) {
       el('span', { class: 'truncate text-xs font-bold text-dart-red' }, 'volée'),
     ),
     el('p', { class: 'mt-1 text-center text-xs font-bold tabular-nums text-dart-red' }, '−1'),
-    el('p', { class: 'mt-0.5 truncate text-center text-[0.625rem] font-semibold text-ink-500' }, 'Bull adverse'),
+    el('p', { class: 'mt-0.5 truncate text-center text-xs font-semibold text-ink-500' }, 'Bull adverse'),
   )
 }
 
@@ -796,7 +794,7 @@ function keypad() {
           onClick: () => throwDart(missDart()),
         },
         el('span', { class: 'leading-none' }, 'Manqué'),
-        el('span', { class: 'text-[0.625rem] leading-none font-bold text-ink-500' }, 'casse la volée'),
+        el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, 'casse la volée'),
       ),
       bullKey(25, locked),
       bullKey(50, locked),
@@ -823,7 +821,7 @@ function numberKey(number, locked) {
       'aria-label': `${number}, ${COLORS[color].label.toLowerCase()}${
         own ? ', votre couleur' : ', couleur adverse'
       }`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         COLORS[color].key
       }${own ? ' ring-2 ring-dart-green/60 ring-offset-1 ring-offset-ink-900' : ''}`,
       onClick: () => throwDart(sectorDart(number)),
@@ -832,7 +830,7 @@ function numberKey(number, locked) {
     el(
       'span',
       {
-        class: `mt-0.5 rounded-full px-1.5 text-[0.5rem] leading-tight font-bold uppercase ${
+        class: `mt-0.5 rounded-full px-1.5 text-[0.6875rem] leading-tight font-bold uppercase ${
           own ? 'bg-dart-green text-ink-950' : 'bg-ink-950/70 text-ink-300'
         }`,
       },
@@ -857,7 +855,7 @@ function bullKey(value, locked) {
       onClick: () => throwDart(bullDart(value)),
     },
     el('span', { class: 'leading-none' }, label),
-    el('span', { class: 'text-[0.625rem] leading-none font-bold opacity-80' }, '−1 fléchette'),
+    el('span', { class: 'text-xs leading-none font-bold opacity-80' }, '−1 fléchette'),
   )
 }
 
@@ -954,7 +952,7 @@ function detailCard() {
             'div',
             { class: 'mb-2 flex items-center justify-between' },
             el('p', { class: 'text-xs font-bold text-ink-300' }, `Manche ${index + 1}`),
-            el('p', { class: 'text-[0.625rem] font-semibold text-ink-500' }, 'deux volées'),
+            el('p', { class: 'text-xs font-semibold text-ink-500' }, 'deux volées'),
           ),
           el(
             'div',
@@ -975,7 +973,7 @@ function detailCard() {
 /** Une volée de manche : le camp, son score et son verdict. */
 function volleyChip(player, volley) {
   if (!volley) {
-    return el('div', { class: 'rounded-lg bg-ink-900/60 px-2 py-1.5 text-xs text-ink-600' }, '—')
+    return el('div', { class: 'rounded-lg bg-ink-900/60 px-2 py-1.5 text-xs text-ink-500' }, '—')
   }
 
   const tone = volley.perfect
@@ -996,7 +994,7 @@ function volleyChip(player, volley) {
       'span',
       { class: 'flex min-w-0 items-center gap-1.5' },
       swatch(player.color, 10),
-      el('span', { class: 'truncate text-[0.625rem] font-semibold text-ink-400' }, player.name),
+      el('span', { class: 'truncate text-xs font-semibold text-ink-400' }, player.name),
     ),
     el('span', { class: `shrink-0 text-xs font-bold tabular-nums ${tone}` }, points),
   )

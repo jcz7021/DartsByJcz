@@ -58,6 +58,7 @@ import {
   confirmDialog,
   iconButton,
   infoDialog,
+  playArea,
   playerStrip,
   resultView,
   statCard,
@@ -330,16 +331,13 @@ function gameView() {
         iconButton('refresh', 'Nouvelle partie', requestReset),
       ],
     }),
-    el(
-      'main',
-      { class: 'flex flex-1 flex-col gap-3 px-3 pt-3 pb-28' },
-      playerStrip(state.players, state.activeIndex, (other) => `${shown(other.score)}/${state.target}`, {
+    playArea({
+      header: playerStrip(state.players, state.activeIndex, (other) => `${shown(other.score)}/${state.target}`, {
         subFor: (other) => `Tour ${pariteTurnOf(other)}`,
       }),
-      statusPanel(player),
-      throwPanel(),
-      keypad(),
-    ),
+      panels: [statusPanel(player), throwPanel()],
+      controls: keypad(),
+    }),
     actionBar([
       el(
         'button',
@@ -581,7 +579,7 @@ function slot(entry, isNext) {
       'p',
       {
         class: `shrink-0 text-2xl font-extrabold tabular-nums ${
-          entry ? verdictTone(entry.kind) : isNext ? 'text-dart-amber/60' : 'text-ink-700'
+          entry ? verdictTone(entry.kind) : isNext ? 'text-dart-amber/60' : 'text-ink-500'
         }`,
       },
       entry ? signed(entry.points) : isNext ? '…' : '—',
@@ -675,11 +673,11 @@ function keypad() {
           disabled: locked,
           dataset: { action: 'miss' },
           class:
-            'flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border border-ink-700 bg-ink-850 text-ink-300 transition active:scale-95 disabled:scale-100 disabled:opacity-25',
+            'flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border border-ink-700 bg-ink-850 text-ink-300 transition active:scale-95 disabled:scale-100 disabled:opacity-25',
           onClick: () => throwDart(missDart()),
         },
         el('span', { class: 'text-sm leading-none font-bold' }, 'Manqué'),
-        el('span', { class: 'text-[0.625rem] leading-none font-bold text-ink-500' }, 'hors cible'),
+        el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, 'hors cible'),
       ),
       bullKey(25, locked),
       bullKey(50, locked),
@@ -732,7 +730,7 @@ function numberKey(number, locked) {
       'aria-label': `${number}, ${style.label.toLowerCase()}${stakeAria(parity)}${
         announced ? ' — parité annoncée' : ''
       }`,
-      class: `relative flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `relative flex h-key flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         style.key
       }${announced ? ' ring-2 ring-dart-amber ring-offset-1 ring-offset-ink-900' : ''}`,
       onClick: () => throwDart(sectorDart(number)),
@@ -758,7 +756,7 @@ function bullKey(value, locked) {
       'aria-label': `${value === 50 ? 'Bull 50' : 'Bull extérieur 25'}, ${style.label.toLowerCase()}${stakeAria(
         parity,
       )}${announced ? ' — parité annoncée' : ''}`,
-      class: `flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
+      class: `flex h-key-sm flex-col items-center justify-center gap-0.5 rounded-xl border transition active:scale-95 disabled:scale-100 disabled:opacity-25 ${
         style.key
       }${announced ? ' ring-2 ring-dart-amber' : ''}`,
       onClick: () => throwDart(bullDart(value)),
