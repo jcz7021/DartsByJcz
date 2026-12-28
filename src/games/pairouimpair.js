@@ -293,6 +293,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'pairouimpair',
     title: 'Pair ou Impair',
     subtitle: 'Misez sur la parité avant chaque lancer',
     options: [
@@ -337,6 +338,8 @@ function gameView() {
       }),
       panels: [statusPanel(player), throwPanel()],
       controls: keypad(),
+      // Paysage : le statut et le lancer en cours côte à côte.
+      panelsSplit: true,
     }),
     actionBar([
       el(
@@ -396,8 +399,8 @@ function statusPanel(player) {
       ),
       el(
         'div',
-        { class: 'text-right' },
-        el('p', { class: 'label-xs' }, `sur ${state.target}`),
+        { class: 'shrink-0 text-right' },
+        el('p', { class: 'label-xs whitespace-nowrap' }, `sur ${state.target}`),
         el(
           'p',
           {
@@ -556,7 +559,7 @@ function slot(entry, isNext) {
       { class: 'min-w-0 flex-1' },
       el(
         'p',
-        { class: 'truncate text-sm font-bold text-ink-200' },
+        { class: 'text-sm leading-snug font-bold text-ink-200' },
         entry
           ? `${pariteLabel(entry.parity)} · ${annonceLabel(entry.bet)} annoncé`
           : isNext
@@ -565,7 +568,7 @@ function slot(entry, isNext) {
       ),
       el(
         'p',
-        { class: 'mt-0.5 truncate text-xs font-semibold text-ink-500' },
+        { class: 'mt-0.5 text-xs leading-snug font-semibold text-ink-500' },
         entry
           ? entry.parity === entry.bet
             ? 'Bonne prédiction'

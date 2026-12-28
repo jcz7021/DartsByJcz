@@ -297,6 +297,7 @@ function rematch() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'coffrefort',
     title: 'Le Coffre-Fort',
     subtitle: 'Composez le code, ouvrez-le le premier',
     options: [
@@ -842,6 +843,8 @@ function gameView() {
       ),
       panels: [chestPanel(player), volleyPanel()],
       controls: keypad(),
+      // Paysage : le coffre et la volée côte à côte.
+      panelsSplit: true,
     }),
     actionBar([
       el(
@@ -1132,10 +1135,12 @@ function keypad() {
 
   return el(
     'section',
-    { class: 'card p-3' },
+    // Paysage tablette : la carte se resserre de quelques pixels pour garder
+    // l'astuce de la serrure visée sous le pavé, sans défilement.
+    { class: 'card p-3 lg:py-1.5' },
     el(
       'div',
-      { class: 'mb-3' },
+      { class: 'mb-3 lg:mb-1.5' },
       multiplierBar(
         multiplier,
         (value) => {
@@ -1147,12 +1152,12 @@ function keypad() {
     ),
     el(
       'div',
-      { class: 'grid grid-cols-5 gap-2' },
+      { class: 'grid grid-cols-5 gap-2 lg:gap-1.5' },
       SEGMENTS.map((number) => numberKey(number, locked)),
     ),
     el(
       'div',
-      { class: 'mt-2 grid grid-cols-3 gap-2' },
+      { class: 'mt-2 grid grid-cols-3 gap-2 lg:mt-1.5' },
       el(
         'button',
         {
@@ -1167,7 +1172,7 @@ function keypad() {
       bullKey(25, locked),
       bullKey(50, locked),
     ),
-    el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint()),
+    el('p', { class: 'mt-2 text-center text-xs text-ink-500 lg:mt-1' }, padHint()),
   )
 }
 

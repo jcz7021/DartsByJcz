@@ -261,6 +261,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'ondedechoc',
     title: 'L’Onde de Choc',
     subtitle: 'Le Bull propulse votre score',
     options: [
@@ -577,7 +578,8 @@ function keypad(graded) {
     ),
     el(
       'p',
-      { class: 'mt-2 text-center text-xs text-ink-500' },
+      // Paysage tablette : la volée dit déjà l'effet de l'onde ou du Bull raté.
+      { class: 'mt-2 text-center text-xs text-ink-500 lg:hidden' },
       ondeHint(graded),
     ),
   )

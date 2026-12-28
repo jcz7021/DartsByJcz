@@ -280,6 +280,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'grandchelem',
     title: 'Le Grand Chelem',
     subtitle: 'Bull, couleurs et chiffres en un seul défi',
     minPlayers: 1,
@@ -323,6 +324,9 @@ function gameView() {
       ),
       panels: [objectivesCard(player), volleyCard()],
       controls: keypad(player),
+      // Paysage : objectifs et volée côte à côte, les cinq objectifs restent
+      // lisibles sans défilement.
+      panelsSplit: true,
     }),
     actionBar([
       el(
@@ -359,11 +363,11 @@ function objectivesCard(player) {
     el(
       'div',
       { class: 'mb-3 flex items-center justify-between' },
-      el('p', { class: 'label-xs' }, 'Objectifs à valider (dans l’ordre)'),
+      el('p', { class: 'label-xs' }, 'Objectifs dans l’ordre'),
       el(
         'span',
         {
-          class: `rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${
+          class: `shrink-0 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap tabular-nums ${
             player.step === 5
               ? 'bg-dart-green/20 text-dart-green'
               : 'bg-dart-amber/15 text-dart-amber'
@@ -431,7 +435,9 @@ function objectivesCard(player) {
                   )
                 : null,
             ),
-            el('p', { class: 'truncate text-xs text-ink-400' }, obj.hint),
+            // Tronquée sur une ligne dans la colonne étroite du paysage ; le texte
+            // entier reste lisible en portrait et en infobulle.
+            el('p', { class: 'truncate text-xs text-ink-400', title: obj.hint }, obj.hint),
           ),
           validated && val
             ? el(

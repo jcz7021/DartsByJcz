@@ -223,6 +223,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'justepalier',
     title: 'Le Juste Palier',
     subtitle: 'Dosez la force de vos volées',
     onStart: (names) => newGame(names),

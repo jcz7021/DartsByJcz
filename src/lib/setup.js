@@ -3,6 +3,7 @@
 import { el, render } from './dom.js'
 import { icon } from './icons.js'
 import { load, save, STORAGE_KEYS } from './storage.js'
+import { ORIENTATIONS, orientationOf } from '../data/games.js'
 
 const DEFAULT_PLAYERS = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4']
 
@@ -10,7 +11,100 @@ const DEFAULT_PLAYERS = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4']
 const CHOICE_ON = 'border-dart-amber bg-dart-amber/15 text-dart-amber'
 const CHOICE_OFF = 'border-ink-700 bg-ink-900 text-ink-300'
 
+/*
+ * Visibilité des deux états de l'encart selon le sens courant de l'écran.
+ * Les variantes `portrait:` / `landscape:` de Tailwind le font en CSS : rien
+ * à recalculer quand la tablette pivote. Classes littérales pour le scanner.
+ */
+const HINT_VISIBILITY = {
+  landscape: {
+    match: 'portrait:hidden',
+    mismatch: 'landscape:hidden',
+  },
+  portrait: {
+    match: 'landscape:hidden',
+    mismatch: 'portrait:hidden',
+  },
+}
+
+/**
+ * Encart de sens conseillé, en tête de la fiche du jeu. Pour un jeu qui n'est
+ * confortable que dans un sens, il est mis en avant (laiton) et dit si la
+ * tablette est déjà dans le bon sens ou s'il faut la tourner.
+ */
+function orientationCallout(orientation) {
+  const info = ORIENTATIONS[orientation] ?? ORIENTATIONS.both
+
+  if (orientation !== 'landscape' && orientation !== 'portrait') {
+    return el(
+      'div',
+      { class: 'card flex items-center gap-3 p-3.5 lg:col-span-2' },
+      el(
+        'span',
+        { class: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-800 text-ink-300' },
+        icon(info.icon, { size: 22 }),
+      ),
+      el(
+        'div',
+        { class: 'min-w-0' },
+        el('p', { class: 'text-sm font-bold text-ink-200' }, 'Confortable dans les deux sens'),
+        el('p', { class: 'mt-0.5 text-xs leading-relaxed text-ink-400' }, info.advice),
+      ),
+    )
+  }
+
+  const show = HINT_VISIBILITY[orientation]
+  return el(
+    'div',
+    {
+      class:
+        'flex items-center gap-3 rounded-2xl border border-dart-amber/45 bg-dart-amber/10 p-3.5 lg:col-span-2',
+    },
+    el(
+      'span',
+      { class: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-dart-amber/15 text-dart-amber' },
+      icon(info.icon, { size: 22 }),
+    ),
+    el(
+      'div',
+      { class: 'min-w-0 flex-1' },
+      el(
+        'div',
+        { class: 'flex flex-wrap items-center gap-x-2 gap-y-1' },
+        el('p', { class: 'text-sm font-bold text-dart-amber' }, `Format conseillé : ${info.label}`),
+        el(
+          'span',
+          {
+            class: `inline-flex items-center gap-1 rounded-full bg-dart-green/15 px-2 py-0.5 text-xs font-bold text-dart-green ${show.match}`,
+          },
+          icon('check', { size: 12 }),
+          'Vous êtes dans le bon sens',
+        ),
+        el(
+          'span',
+          {
+            class: `inline-flex items-center gap-1 rounded-full bg-ink-950/50 px-2 py-0.5 text-xs font-bold text-dart-amber ${show.mismatch}`,
+          },
+          icon('rotate', { size: 12 }),
+          'Tablette à tourner',
+        ),
+      ),
+      el(
+        'p',
+        { class: `mt-1 text-xs leading-relaxed text-ink-200 ${show.match}` },
+        'Vous êtes dans le bon sens : le pavé et les panneaux tiennent à l’écran.',
+      ),
+      el(
+        'p',
+        { class: `mt-1 text-xs leading-relaxed text-ink-200 ${show.mismatch}` },
+        info.advice,
+      ),
+    ),
+  )
+}
+
 export function createSetupScreen({
+  id = null,
   title,
   subtitle,
   options = [],
@@ -60,6 +154,9 @@ export function createSetupScreen({
           class:
             'mx-auto grid w-full max-w-6xl flex-1 content-start gap-4 px-3 pt-4 pb-6 lg:grid-cols-2 lg:gap-5 lg:px-6 lg:pt-5',
         },
+
+        // ---- Sens conseillé ----
+        orientationCallout(orientationOf(id)),
 
         // ---- Joueurs ----
         el(

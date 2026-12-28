@@ -62,6 +62,7 @@ import {
   multiplierBar,
   playArea,
   resultView,
+  revealActivePlayer,
   statCard,
   topBar,
 } from '../lib/ui.js'
@@ -315,6 +316,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'traversee',
     title: 'La Traversée',
     subtitle: `De ${TRAVERSEE_START} à ${TRAVERSEE_GOAL} · S = 1 pas, D = 2 pas, T = 3 pas`,
     minPlayers: MIN_PLAYERS,
@@ -347,6 +349,9 @@ function gameView() {
       header: playersStrip(),
       panels: [ringPanel(), volleyPanel()],
       controls: keypad(),
+      // Paysage : l'anneau et la volée côte à côte, pour que la volée reste
+      // sous les yeux sans faire défiler la colonne de gauche.
+      panelsSplit: true,
     }),
     actionBar([
       el(
@@ -500,7 +505,7 @@ function pawnDot(color, size) {
 }
 
 function playersStrip() {
-  return el(
+  const strip = el(
     'div',
     { class: 'player-strip' },
     state.players.map((player, index) => {
@@ -529,6 +534,8 @@ function playersStrip() {
       )
     }),
   )
+  revealActivePlayer(strip)
+  return strip
 }
 
 /* ------------------------------------------------------------------ */
@@ -634,7 +641,7 @@ function emptySlot(index, isNext) {
     el('p', { class: 'text-center text-xs font-semibold text-ink-500' }, `Fléchette ${index + 1}`),
     el(
       'div',
-      { class: 'mt-1.5 flex items-center justify-center gap-1.5' },
+      { class: 'mt-1.5 flex items-center justify-center gap-1' },
       el('span', {
         'aria-hidden': 'true',
         class: 'h-3 w-3 shrink-0 rounded-full border border-ink-700 bg-ink-800',
@@ -642,7 +649,7 @@ function emptySlot(index, isNext) {
       el(
         'span',
         { class: `truncate text-sm font-extrabold ${isNext ? 'text-dart-amber' : 'text-ink-500'}` },
-        isNext ? 'à lancer' : '—',
+        isNext ? 'à jouer' : '—',
       ),
     ),
     el(
@@ -796,7 +803,8 @@ function keypad() {
       bullKey(TRAVERSEE_CCW, locked, position),
       bullKey(TRAVERSEE_CW, locked, position),
     ),
-    el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint(player)),
+    // Paysage : la volée affiche déjà le rappel des pas, l'astuce s'efface.
+    el('p', { class: 'mt-2 text-center text-xs text-ink-500 lg:hidden' }, padHint(player)),
   )
 }
 

@@ -387,6 +387,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'roulettecouleur',
     title: 'La Roulette-Couleur',
     subtitle: 'Évitez la couleur interdite',
     options: [
@@ -436,6 +437,8 @@ function gameView() {
       }),
       panels: [statusPanel(player), volleyPanel(currentVolley())],
       controls: keypad(),
+      // Paysage : statut et volée côte à côte, la volée reste visible.
+      panelsSplit: true,
     }),
     actionBar([
       el(
@@ -509,7 +512,7 @@ function forbiddenPicker() {
       'div',
       { class: 'mb-2 flex items-baseline justify-between gap-3' },
       el('p', { class: 'label-xs' }, 'Couleur interdite'),
-      el('p', { class: 'truncate text-xs font-semibold text-ink-400' }, `annoncée par ${announcerOf().name}`),
+      el('p', { class: 'truncate text-xs font-semibold text-ink-400' }, `par ${announcerOf().name}`),
     ),
     el(
       'div',
@@ -729,7 +732,9 @@ function keypad() {
       bullKey(25, locked),
       bullKey(50, locked),
     ),
-    el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint()),
+    // En paysage tablette, la ligne de retour de la volée dit déjà la même
+    // chose : l'astuce s'efface pour que le pavé tienne sans défilement.
+    el('p', { class: 'mt-2 text-center text-xs text-ink-500 lg:hidden' }, padHint()),
   )
 }
 

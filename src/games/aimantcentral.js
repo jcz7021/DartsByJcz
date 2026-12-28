@@ -204,6 +204,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'aimantcentral',
     title: 'L’Aimant Central',
     subtitle: 'La précision avant les chiffres · Premier à 50',
     onStart: (names) => newGame(names),
@@ -347,17 +348,26 @@ function keypad() {
   return el(
     'section',
     { class: 'card p-3' },
-    el('p', { class: 'label-xs mb-2' }, 'Zone touchée'),
+    // L'astuce vit dans l'en-tête : une ligne gagnée, et le pavé reste entier
+    // sur les tablettes en paysage comme en portrait.
     el(
       'div',
-      { class: 'mb-3 grid grid-cols-2 gap-2' },
+      { class: 'mb-1.5 flex items-baseline justify-between gap-2' },
+      el('p', { class: 'label-xs shrink-0' }, 'Zone touchée'),
+      el('p', { class: 'hidden text-right text-xs text-ink-400 min-[420px]:block' }, 'Choisissez la zone, puis le secteur touché.'),
+    ),
+    // Les quatre zones tiennent sur une seule rangée (libellés abrégés, 11 px).
+    el(
+      'div',
+      { class: 'mb-3 grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-4 sm:gap-2 lg:mb-2' },
       ZONES.map((zone) =>
         el(
           'button',
           {
             type: 'button',
             disabled: locked,
-            class: `btn h-11 border px-2 text-xs font-bold ${
+            'aria-pressed': selectedZone === zone.id ? 'true' : 'false',
+            class: `btn h-11 border px-1.5 text-[0.6875rem] font-bold whitespace-nowrap ${
               selectedZone === zone.id
                 ? 'border-dart-amber bg-dart-amber/15 text-dart-amber'
                 : 'border-ink-700 bg-ink-900/60 text-ink-300'
@@ -373,7 +383,7 @@ function keypad() {
     ),
     el(
       'div',
-      { class: 'grid grid-cols-5 gap-2' },
+      { class: 'grid grid-cols-5 gap-2 lg:gap-1.5' },
       SEGMENTS.map((number) => {
         const dart = aimantDart(number, selectedZone)
         const value = AIMANT_POINTS[selectedZone]
@@ -403,7 +413,6 @@ function keypad() {
       bullKey(25, locked),
       bullKey(50, locked),
     ),
-    el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, 'Choisissez la zone, puis le secteur touché.'),
   )
 }
 

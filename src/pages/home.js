@@ -5,7 +5,7 @@ import { el, render, $ } from '../lib/dom.js'
 import { icon } from '../lib/icons.js'
 import { load } from '../lib/storage.js'
 import { infoDialog } from '../lib/ui.js'
-import { ACCENTS, GAMES, UPCOMING, searchGames } from '../data/games.js'
+import { ACCENTS, GAMES, ORIENTATIONS, UPCOMING, searchGames } from '../data/games.js'
 import { RULES } from '../rules/index.js'
 
 const app = $('#app')
@@ -27,6 +27,8 @@ function gameCard(game) {
   const accent = ACCENTS[game.accent] ?? ACCENTS.green
   const resumable = isInProgress(game)
   const rules = RULES[game.id]
+  const orientation = ORIENTATIONS[game.orientation] ?? ORIENTATIONS.both
+  const oneWay = game.orientation === 'landscape' || game.orientation === 'portrait'
 
   return el(
     'article',
@@ -82,6 +84,16 @@ function gameCard(game) {
         class: 'pointer-events-none relative z-10 flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 sm:pb-5',
       },
       el('span', { class: 'chip' }, icon('users', { size: 14 }), game.players),
+      // Sens conseillé : laiton quand un seul sens convient, neutre sinon.
+      el(
+        'span',
+        {
+          class: `chip ${oneWay ? 'border-dart-amber/40 bg-dart-amber/10 text-dart-amber' : ''}`,
+          title: orientation.advice,
+        },
+        icon(orientation.icon, { size: 14 }),
+        oneWay ? `${orientation.label} conseillé` : orientation.label,
+      ),
       ...game.features.map((feature) => el('span', { class: 'chip hidden md:inline-flex' }, feature)),
       el(
         'div',

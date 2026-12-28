@@ -257,6 +257,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: '501',
     title: '501',
     subtitle: 'Comptage automatique, sortie double',
     options: [

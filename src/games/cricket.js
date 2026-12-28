@@ -254,6 +254,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'cricket',
     title: 'Cricket',
     subtitle: 'Fermez les cibles, puis marquez',
     options: [
@@ -375,7 +376,7 @@ function marksGrid() {
     el(
       'div',
       {
-        class: 'grid gap-1.5',
+        class: 'grid gap-1.5 lg:gap-1',
         style: { gridTemplateColumns: `3rem repeat(${players.length}, minmax(0, 1fr))` },
       },
       // En-tête : numéro de colonne par joueur

@@ -178,6 +178,7 @@ const newPlayer = (name, index) => ({
 
 function setupView() {
   return createSetupScreen({
+    id: 'halveit',
     title: 'Halve-It',
     subtitle: 'Réussissez la manche, ou perdez-en la moitié',
     options: [

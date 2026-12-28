@@ -289,6 +289,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'troiscouleurs',
     title: 'Trois Couleurs',
     subtitle: 'Noir, blanc et bull : trois objectifs à valider',
     minPlayers: 1,
@@ -331,6 +332,8 @@ function gameView() {
       ),
       panels: [objectivesCard(player), volleyCard()],
       controls: keypad(player),
+      // Paysage : objectifs et volée côte à côte.
+      panelsSplit: true,
     }),
     actionBar([
       el(

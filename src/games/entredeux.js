@@ -275,6 +275,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'entredeux',
     title: 'L’Entre-Deux',
     subtitle: 'Ouvrez un couloir avec deux fléchettes, refermez-le avec la troisième',
     minPlayers: MIN_PLAYERS,

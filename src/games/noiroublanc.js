@@ -357,6 +357,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'noiroublanc',
     title: 'Noir ou Blanc',
     subtitle: 'Misez sur la couleur avant chaque fléchette',
     options: [
@@ -401,6 +402,8 @@ function gameView() {
       }),
       panels: [statusPanel(player), volleyPanel()],
       controls: keypad(),
+      // Paysage : le statut et la volée côte à côte.
+      panelsSplit: true,
     }),
     actionBar([
       el(

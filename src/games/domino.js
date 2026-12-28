@@ -333,6 +333,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'domino',
     title: 'Le Domino des Couleurs',
     subtitle: 'Enchaînez sans jamais redoubler',
     onStart: (names) => newGame(names),
@@ -367,6 +368,8 @@ function gameView() {
       }),
       panels: [chainPanel(), volleyPanel()],
       controls: keypad(),
+      // Paysage : la chaîne et la volée côte à côte.
+      panelsSplit: true,
     }),
     actionBar([
       el(
@@ -743,7 +746,8 @@ function keypad() {
       bullKey(25, locked),
       bullKey(50, locked),
     ),
-    el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint()),
+    // Paysage tablette : la volée et le domino disent déjà quoi éviter.
+    el('p', { class: 'mt-2 text-center text-xs text-ink-500 lg:hidden' }, padHint()),
   )
 }
 

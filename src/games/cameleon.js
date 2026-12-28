@@ -309,6 +309,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'cameleon',
     title: 'Le Caméléon',
     subtitle: 'Alternez les couleurs de la cible',
     options: [
@@ -351,6 +352,8 @@ function gameView() {
       }),
       panels: [statusPanel(player), sequencePanel(graded)],
       controls: keypad(graded),
+      // Paysage : statut et séquence côte à côte.
+      panelsSplit: true,
     }),
     actionBar([
       el(
@@ -638,7 +641,7 @@ function keypad(graded) {
     ),
     el(
       'p',
-      { class: 'mt-2 text-center text-xs text-ink-500' },
+      { class: 'mt-2 text-center text-xs text-ink-500 lg:hidden' },
       multiplier > 1
         ? `Anneau : joker bicolore, il tient la position et rapporte ${plucks(JOKER_POINTS)}.`
         : 'Chaque touche porte la couleur réelle de son secteur sur la cible.',

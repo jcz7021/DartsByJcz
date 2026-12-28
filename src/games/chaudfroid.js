@@ -279,6 +279,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'chaudfroid',
     title: 'Chaud & Froid',
     subtitle: 'Le Bull est chaud, les grands chiffres sont froids',
     onStart: (names) => newGame(names),

@@ -167,7 +167,9 @@
     align-content: start;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.75rem 0.75rem calc(var(--play-bar) + 1rem + env(safe-area-inset-bottom, 0px));
+    /* La barre d'actions occupe déjà --play-bar : on n'ajoute que 4 px de
+       respiration, pour que le contenu tienne à l'écran sans faux défilement. */
+    padding: 0.75rem 0.75rem calc(var(--play-bar) + 0.25rem + env(safe-area-inset-bottom, 0px));
   }
 
   /* Barre d'actions sur deux rangées (composeur du Coffre-Fort). */
@@ -205,11 +207,22 @@
         'head head'
         'panels controls';
       column-gap: 1rem;
-      padding: 0.75rem 1.25rem calc(var(--play-bar) + 1rem + env(safe-area-inset-bottom, 0px));
+      padding: 0.5rem 1.25rem calc(var(--play-bar) + 0.25rem + env(safe-area-inset-bottom, 0px));
     }
 
     .play-panels {
       gap: 1rem;
+    }
+
+    /* Panneaux trop hauts pour la colonne gauche (Traversée, Roulette-Couleur,
+       Coffre-Fort, Grand Chelem, Trois Couleurs, Domino, Caméléon, Noir ou
+       Blanc, Pair ou Impair) : en paysage, les deux panneaux se partagent la
+       largeur au lieu de s'empiler, et tiennent sous le plafond. */
+    .play-area-split .play-panels {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 0.75rem;
     }
 
     /* Le pavé reste en vue pendant qu'on lit les panneaux de gauche. */

@@ -327,6 +327,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'echiquier',
     title: "L'Échiquier Bicolore",
     subtitle: `Duel en ${ECHIQUIER_ROUNDS} manches · le joueur 2 prend le camp opposé`,
     minPlayers: DUEL_PLAYERS,

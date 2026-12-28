@@ -15,6 +15,7 @@ export const GAMES = [
     features: ['Sortie suggérée', 'Détection des busts', 'Statistiques de fin de partie'],
     accent: 'green',
     storageKey: 'game:501',
+    orientation: 'both',
     available: true,
   },
   {
@@ -28,6 +29,7 @@ export const GAMES = [
     features: ['Grille tactile', 'Standard ou Cut-throat', 'Marques ½ ⅓'],
     accent: 'amber',
     storageKey: 'game:cricket',
+    orientation: 'portrait',
     available: true,
   },
   {
@@ -41,6 +43,7 @@ export const GAMES = [
     features: ['4 quartiers cardinaux', 'Bullseye joker', 'Objectif réglable'],
     accent: 'violet',
     storageKey: 'game:conquete',
+    orientation: 'both',
     available: true,
   },
   {
@@ -55,6 +58,7 @@ export const GAMES = [
     accent: 'sky',
     icon: 'gauge',
     storageKey: 'game:justepalier',
+    orientation: 'both',
     available: true,
   },
   {
@@ -69,6 +73,7 @@ export const GAMES = [
     accent: 'red',
     icon: 'palette',
     storageKey: 'game:cameleon',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -83,6 +88,7 @@ export const GAMES = [
     accent: 'pink',
     icon: 'roulette',
     storageKey: 'game:roulettecouleur',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -97,6 +103,7 @@ export const GAMES = [
     accent: 'teal',
     icon: 'vault',
     storageKey: 'game:coffrefort',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -111,6 +118,7 @@ export const GAMES = [
     accent: 'lime',
     icon: 'rainbow',
     storageKey: 'game:arcenciel',
+    orientation: 'portrait',
     available: true,
   },
   {
@@ -125,6 +133,7 @@ export const GAMES = [
     accent: 'orange',
     icon: 'half',
     storageKey: 'game:halveit',
+    orientation: 'portrait',
     available: true,
   },
   {
@@ -139,6 +148,7 @@ export const GAMES = [
     accent: 'violet',
     icon: 'onde',
     storageKey: 'game:ondedechoc',
+    orientation: 'both',
     available: true,
   },
   {
@@ -153,6 +163,7 @@ export const GAMES = [
     accent: 'sablier',
     icon: 'hourglass',
     storageKey: 'game:sablier',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -167,6 +178,7 @@ export const GAMES = [
     accent: 'domino',
     icon: 'domino',
     storageKey: 'game:domino',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -181,6 +193,7 @@ export const GAMES = [
     accent: 'amber',
     icon: 'trophy',
     storageKey: 'game:grandchelem',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -195,6 +208,7 @@ export const GAMES = [
     accent: 'red',
     icon: 'target',
     storageKey: 'game:aimantcentral',
+    orientation: 'both',
     available: true,
   },
   {
@@ -209,6 +223,7 @@ export const GAMES = [
     accent: 'noirblanc',
     icon: 'contrast',
     storageKey: 'game:noiroublanc',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -223,6 +238,7 @@ export const GAMES = [
     accent: 'temperature',
     icon: 'thermometer',
     storageKey: 'game:chaudfroid',
+    orientation: 'both',
     available: true,
   },
   {
@@ -237,6 +253,7 @@ export const GAMES = [
     accent: 'parite',
     icon: 'parity',
     storageKey: 'game:pairouimpair',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -251,6 +268,7 @@ export const GAMES = [
     accent: 'troiscouleurs',
     icon: 'triad',
     storageKey: 'game:troiscouleurs',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -265,6 +283,7 @@ export const GAMES = [
     accent: 'echiquier',
     icon: 'checker',
     storageKey: 'game:echiquier',
+    orientation: 'both',
     available: true,
   },
   {
@@ -279,6 +298,7 @@ export const GAMES = [
     accent: 'traversee',
     icon: 'ring',
     storageKey: 'game:traversee',
+    orientation: 'landscape',
     available: true,
   },
   {
@@ -293,6 +313,7 @@ export const GAMES = [
     accent: 'entredeux',
     icon: 'between',
     storageKey: 'game:entredeux',
+    orientation: 'both',
     available: true,
   },
 ]
@@ -303,6 +324,34 @@ export const UPCOMING = [
   { name: 'Killer', description: 'Chacun pour soi, élimination directe.' },
   { name: 'Bob’s 27', description: 'Défi de précision sur les doubles, à partir de 27 points.' },
 ]
+
+/**
+ * Sens de la tablette conseillé pour chaque jeu, mesuré sur tablette Android
+ * (776×1019 en portrait, 1163×632 en paysage) : 'landscape' ou 'portrait'
+ * quand un seul sens garde tout le pavé à l'écran, 'both' quand les deux
+ * conviennent. Affiché dans la fiche du jeu, sur l'accueil et rappelé dans la
+ * barre du haut quand l'appareil est tenu dans l'autre sens.
+ */
+export const ORIENTATIONS = {
+  landscape: {
+    label: 'Paysage',
+    icon: 'tablet-landscape',
+    advice: 'Tournez la tablette à l’horizontale : le pavé restera entièrement visible à droite.',
+  },
+  portrait: {
+    label: 'Portrait',
+    icon: 'tablet-portrait',
+    advice: 'Tenez la tablette à la verticale : c’est dans ce sens que le jeu profite le mieux de l’écran.',
+  },
+  both: {
+    label: 'Les deux sens',
+    icon: 'rotate',
+    advice: 'Paysage ou portrait : le jeu tient entièrement dans les deux orientations.',
+  },
+}
+
+/** Orientation conseillée d'un jeu ('both' par défaut, pour un jeu inconnu). */
+export const orientationOf = (id) => GAMES.find((game) => game.id === id)?.orientation ?? 'both'
 
 /** Classes Tailwind littérales par accent (nécessaire pour la détection du scanner) :\n *  la bordure au survol et la tuile du pictogramme, teintée du pigment du jeu. */
 export const ACCENTS = {

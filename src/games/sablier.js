@@ -339,6 +339,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'sablier',
     title: 'Le Sablier Rouge & Vert',
     subtitle: 'Videz le réservoir adverse',
     minPlayers: DUEL_PLAYERS,
@@ -409,10 +410,12 @@ function sablierPanel() {
 
   return el(
     'section',
-    { class: 'card p-4' },
+    // En paysage tablette, le panneau se resserre de quelques pixels pour que
+    // la volée du tour reste visible sous lui sans défilement.
+    { class: 'card p-4 lg:py-3' },
     el(
       'div',
-      { class: 'mb-3 flex items-center justify-between gap-3' },
+      { class: 'mb-3 flex items-center justify-between gap-3 lg:mb-2' },
       el('p', { class: 'label-xs' }, 'Le sablier'),
       dartsDots(SABLIER_DARTS - thrown()),
     ),
@@ -423,7 +426,7 @@ function sablierPanel() {
     ),
     el(
       'p',
-      { class: 'mt-3 text-center text-xs font-semibold text-ink-400' },
+      { class: 'mt-3 text-center text-xs font-semibold text-ink-400 lg:mt-2' },
       `${thrower.name} conclut à ${SABLIER_GOAL} points, ou en vidant le réservoir de ${opponent.name}.`,
     ),
   )
@@ -473,7 +476,7 @@ function bulb(player, active) {
   return el(
     'div',
     {
-      class: `relative h-28 w-9 shrink-0 overflow-hidden rounded-lg border bg-ink-900 ${
+      class: `relative h-28 w-9 shrink-0 overflow-hidden rounded-lg border bg-ink-900 lg:h-24 ${
         active ? 'border-dart-amber/50' : 'border-ink-700'
       }`,
       role: 'img',

@@ -184,6 +184,7 @@ function rematch() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'arcenciel',
     title: 'Arc-en-Ciel',
     subtitle: 'Réunissez les deux couleurs de la cible',
     options: [

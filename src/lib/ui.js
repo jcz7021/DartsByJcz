@@ -2,6 +2,37 @@
 
 import { el } from './dom.js'
 import { icon } from './icons.js'
+import { GAMES, ORIENTATIONS } from '../data/games.js'
+
+/**
+ * Rappel affiché dans la barre du haut quand le jeu a un sens conseillé et
+ * que l'appareil est tenu dans l'autre. Purement CSS (variantes `portrait:` /
+ * `landscape:`) : le rappel suit la rotation de l'écran sans re-rendu, et
+ * reste discret sur téléphone. Les classes sont écrites en toutes lettres
+ * pour que le scanner de Tailwind les trouve.
+ */
+const REMINDER_VISIBILITY = {
+  landscape: 'min-[700px]:portrait:inline-flex landscape:hidden',
+  portrait: 'min-[700px]:landscape:inline-flex portrait:hidden',
+}
+
+function orientationReminder() {
+  const page = window.location.pathname.split('/').pop() ?? ''
+  const game = GAMES.find((entry) => entry.id === page.replace(/\.html$/, ''))
+  const orientation = game?.orientation
+  if (orientation !== 'landscape' && orientation !== 'portrait') return null
+
+  const info = ORIENTATIONS[orientation]
+  return el(
+    'span',
+    {
+      class: `hidden h-8 shrink-0 items-center gap-1.5 rounded-full border border-dart-amber/45 bg-dart-amber/10 px-2.5 text-xs font-bold text-dart-amber ${REMINDER_VISIBILITY[orientation]}`,
+      title: info.advice,
+    },
+    icon('rotate', { size: 14 }),
+    info.label,
+  )
+}
 
 export function topBar({ title, subtitle, onBack, actions = [] }) {
   return el(
@@ -18,6 +49,7 @@ export function topBar({ title, subtitle, onBack, actions = [] }) {
       el('h1', { class: 'truncate text-base font-bold text-ink-100' }, title),
       subtitle ? el('p', { class: 'truncate text-xs text-ink-400' }, subtitle) : null,
     ),
+    orientationReminder(),
     ...actions,
   )
 }
@@ -42,11 +74,13 @@ export function iconButton(name, label, onClick, { variant = 'ghost' } = {}) {
  * tablette en paysage —, les panneaux de suivi restent à gauche et le pavé,
  * toujours sous les yeux et sous le pouce, occupe la colonne de droite.
  */
-export function playArea({ header = null, panels, controls, tallBar = false }) {
+export function playArea({ header = null, panels, controls, tallBar = false, panelsSplit = false }) {
   const list = (content) => (Array.isArray(content) ? content : [content])
   return el(
     'main',
-    { class: `play-area${tallBar ? ' play-area-tall' : ''}` },
+    {
+      class: `play-area${tallBar ? ' play-area-tall' : ''}${panelsSplit ? ' play-area-split' : ''}`,
+    },
     header ? el('div', { class: 'play-head' }, header) : null,
     el('div', { class: 'play-panels' }, list(panels)),
     el('div', { class: 'play-controls' }, list(controls)),
@@ -54,11 +88,29 @@ export function playArea({ header = null, panels, controls, tallBar = false }) {
 }
 
 /**
+ * Ramène la tuile du joueur actif au centre du bandeau quand celui-ci déborde
+ * (5 joueurs et plus) : le tour du joueur suivant ne se joue pas hors écran.
+ * Le calcul se fait après le montage, sans déplacer la page elle-même.
+ */
+export function revealActivePlayer(strip) {
+  const activeCard = strip?.querySelector('.player-card-active')
+  if (!activeCard) return
+  requestAnimationFrame(() => {
+    if (!strip.isConnected) return
+    if (strip.scrollWidth <= strip.clientWidth + 1) return
+    const frame = strip.getBoundingClientRect()
+    const card = activeCard.getBoundingClientRect()
+    const offset = card.left + card.width / 2 - (frame.left + frame.width / 2)
+    strip.scrollLeft += offset
+  })
+}
+
+/**
  * Bandeau des joueurs (scores en direct). Il défile sur téléphone ; sur
  * tablette, chaque joueur a sa tuile et le joueur actif passe à l'ambre.
  */
 export function playerStrip(players, activeIndex, valueFor, { subFor = null } = {}) {
-  return el(
+  const strip = el(
     'div',
     { class: 'player-strip' },
     players.map((player, index) => {
@@ -80,6 +132,8 @@ export function playerStrip(players, activeIndex, valueFor, { subFor = null } = 
       )
     }),
   )
+  revealActivePlayer(strip)
+  return strip
 }
 
 /** Pastilles indiquant les fléchettes restantes dans le tour. */

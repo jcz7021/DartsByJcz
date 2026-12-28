@@ -318,6 +318,7 @@ function showRules() {
 
 function setupView() {
   return createSetupScreen({
+    id: 'conquete',
     title: 'Conquête des 4 Territoires',
     subtitle: 'Sécurisez les quatre quartiers',
     options: [
