@@ -2,6 +2,7 @@
 
 import { el } from './dom.js'
 import { icon } from './icons.js'
+import './native.js'
 import { GAMES, ORIENTATIONS } from '../data/games.js'
 
 /**

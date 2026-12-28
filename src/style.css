@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+/* Police Inter embarquée dans le build (sous-ensemble latin, mêmes graisses
+   que l'ancien chargement Google Fonts) : l'application ne fait aucune requête
+   réseau, y compris dans l'APK hors ligne. */
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/inter/latin-800.css';
+
 /* Sources explicitement déclarées : Tailwind ne scanne que ce qui compte. */
 @source '../index.html';
 @source '../501.html';
@@ -138,7 +147,16 @@
   }
 
   .topbar {
-    @apply sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-950/90 px-2 backdrop-blur lg:px-4;
+    @apply sticky top-0 z-30 flex shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-950/90 px-2 backdrop-blur lg:px-4;
+    /* Barre d'état translucide (edge-to-edge Android, encoche) : la barre
+       garde 3,5 rem utiles sous la zone système, sans rien décaler ailleurs. */
+    height: calc(3.5rem + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* En-tête de l'accueil : même réserve pour la barre d'état. */
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
   }
 
   .card {

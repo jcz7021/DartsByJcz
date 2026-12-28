@@ -239,7 +239,7 @@ function page() {
     // ---- En-tête : marque et filtre, épinglés ensemble ----
     el(
       'header',
-      { class: 'sticky top-0 z-30 border-b border-ink-800 bg-ink-950/90 backdrop-blur' },
+      { class: 'safe-top sticky top-0 z-30 border-b border-ink-800 bg-ink-950/90 backdrop-blur' },
       el(
         'div',
         {

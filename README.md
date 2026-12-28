@@ -94,6 +94,51 @@ npm run dev      # http://localhost:5173
 | `npm run preview` | Sert le build de production                       |
 | `npm test`        | Tests des règles de jeu (aucune dépendance)       |
 
+### Application Android (APK hors ligne)
+
+Le dossier `android/` est un projet **Capacitor 9** qui embarque `dist/` dans une
+WebView : les 22 pages, la police Inter et les règles fonctionnent sans réseau.
+Il faut Android Studio avec le SDK Android (API 37, `compileSdkVersion` de
+`android/variables.gradle`).
+
+| Commande                | Rôle                                                          |
+| ----------------------- | ------------------------------------------------------------- |
+| `npm run android:sync`  | Reconstruit `dist/` et le copie dans le projet Android        |
+| `npm run android:open`  | Ouvre `android/` dans Android Studio                          |
+| `npm run android:apk`   | Construit l'APK de debug (Windows, via `gradlew.bat`)          |
+| `npm run android:assets`| Régénère icônes et écrans de démarrage depuis `assets/icon.svg` |
+
+En ligne de commande, Gradle trouve le SDK via `android/local.properties`
+(fichier local, ignoré par Git, créé par Android Studio) ou la variable
+`ANDROID_HOME`.
+
+APK produit : `android/app/build/outputs/apk/debug/app-debug.apk`. Le copier sur
+la tablette (ou `adb install -r …`) puis autoriser l'installation depuis une
+source inconnue. Il est signé avec la clé de debug : pour une mise à jour,
+réinstaller par-dessus sans désinstaller, sinon les parties en cours sont
+perdues. Changer `appId` dans `capacitor.config.json` après la première
+installation crée une seconde application.
+
+`cap sync android` (appelé par `android:sync` et `android:apk`) recopie `dist/`
+dans `android/app/src/main/assets/public/` puis met à jour la liste des plugins
+et les dépendances Gradle. Le dossier `assets/public/` est généré et ignoré par
+Git : on ne l'édite jamais à la main.
+
+#### Que refaire selon la modification
+
+| Modification                                                       | À faire                                                                                                                                                                                                     |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code d'un jeu, CSS, règle, écran existant                         | `npm run android:apk` (rebuild web + copie + APK). Rien à modifier dans `android/`.                                                                                                                         |
+| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 22 autres pages), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
+| `capacitor.config.json` (`appId`, `appName`, `SystemBars`…)        | `npm run android:sync`, puis reconstruire l'APK (`npm run android:apk` enchaîne déjà les deux).                                                                                                             |
+| Nouveau plugin Capacitor (`@capacitor/…`)                         | `npm install`, puis `npm run android:sync` (met à jour Gradle et `capacitor.plugins.json`), puis reconstruire.                                                                                              |
+| Icône ou écran de démarrage                                        | Remplacer `assets/icon.svg`, lancer `npm run android:assets`, puis reconstruire.                                                                                                                            |
+| Code natif (Java, `AndroidManifest.xml`, thème, `strings.xml`)     | Éditer sous `android/app/src/main/`, puis reconstruire.                                                                                                                                                     |
+
+Pour déboguer la WebView dans l'APK de debug, brancher la tablette en débogage
+USB et ouvrir `chrome://inspect` sur le PC : pages, console et réseau sont
+inspectables comme dans Chrome.
+
 ## Jeux disponibles
 
 ### 501 (301 / 701)
