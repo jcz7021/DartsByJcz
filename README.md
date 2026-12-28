@@ -1,7 +1,12 @@
 # Darts by JCZ
 
-Application web de comptage de scores pour jeux de fléchettes.
-**Vanilla JS + Vite + Tailwind CSS v4** — aucune dépendance de runtime, aucun framework.
+Application de comptage de scores pour jeux de fléchettes, déclinée en **deux versions
+issues du même code source** :
+
+- **Version web** : site statique en **Vanilla JS + Vite + Tailwind CSS v4**, sans framework UI.
+- **Version Android hors ligne** : APK autonome empaqueté avec **Capacitor 9** (WebView) —
+  aucun réseau, aucun hébergement, 21 jeux et la police Inter embarqués dans l'APK. Voir
+  [Application Android (APK hors ligne)](#application-android-apk-hors-ligne).
 
 Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
 d'actions fixée dans la zone du pouce, pas de zoom involontaire au double-tap. La mise en
