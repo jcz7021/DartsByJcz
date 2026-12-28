@@ -1,80 +1,37 @@
-# Dix nouveaux jeux pour Darts by JCZ
+# Sept nouveaux jeux pour Darts by JCZ
 
 *Document de travail — propositions à relire avant toute mise en œuvre.*
 
 ## Contexte
 
-Le catalogue compte aujourd'hui 19 jeux : classiques (501, Cricket), jeux de couleurs et de paris (Caméléon, Roulette-Couleur, Noir ou Blanc, Pair ou Impair, Chaud & Froid, Trois Couleurs, Échiquier Bicolore), objectifs et manches (Conquête, Juste Palier, Arc-en-Ciel, Coffre-Fort, Halve-It, Grand Chelem), duels (Sablier, Échiquier) et jeux de table partagée (Domino). Quatre classiques sont déjà inscrits dans `UPCOMING` (Around the Clock, Shanghai, Killer, Bob's 27) : ils ne sont pas comptés ici.
+Le catalogue compte aujourd'hui 21 jeux : classiques (501, Cricket), jeux de couleurs et de paris (Caméléon, Roulette-Couleur, Noir ou Blanc, Pair ou Impair, Chaud & Froid, Trois Couleurs), objectifs et manches (Conquête, Juste Palier, Arc-en-Ciel, Coffre-Fort, Halve-It, Grand Chelem, L'Onde de Choc), duels (Sablier, Échiquier Bicolore), jeux de table partagée (Domino), et jeux de précision, de parcours et de couloir (L'Aimant Central, La Traversée, L'Entre-Deux). Quatre classiques sont déjà inscrits dans `UPCOMING` (Around the Clock, Shanghai, Killer, Bob's 27) : ils ne sont pas comptés ici.
 
-Il reste pourtant des familles de jeux entières inexplorées : se déplacer sur le pourtour réel de la cible, construire sa propre cible avec ses premiers jets, lire une main de trois fléchettes, décider de s'arrêter ou de relancer, occuper une grille, comparer une proximité, se disputer une cagnotte commune. Les dix propositions ci-dessous comblent ces manques, sans refaire un jeu existant.
+Il reste pourtant des familles de jeux entières inexplorées : lire une main de trois fléchettes, décider de s'arrêter ou de relancer, occuper une grille, fixer soi-même son contrat, prendre la volée d'un adversaire pour cible, comparer une proximité, se disputer une cagnotte commune. Les sept propositions ci-dessous comblent ces manques, sans refaire un jeu existant.
 
-**Objet de ce document** : proposer dix jeux, leurs règles et leur accroche tactile. Aucune ligne de code n'est écrite tant qu'un jeu n'a pas été retenu.
+**Objet de ce document** : proposer sept jeux, leurs règles et leur accroche tactile. Aucune ligne de code n'est écrite tant qu'un jeu n'a pas été retenu.
 
 ## Principes de conception
 
 - **La cible réelle est la matière première** : ordre du pourtour (`RING_ORDER`, `ringStep`), couleurs des portions (`segmentColor`, `segmentsIn`), anneaux, Bull.
-- **Le pavé est un professeur, pas un clavier** : chaque touche annonce ce qu'elle produirait (pas, total, figure, couloir, case).
+- **Le pavé est un professeur, pas un clavier** : chaque touche annonce ce qu'elle produirait (total, figure, case).
 - **Une règle qui tient en une phrase**, un écran, une partie de 3 à 10 minutes.
-- **Pas de doublon** avec les 19 jeux existants ni avec les 4 classiques de `UPCOMING`.
+- **Pas de doublon** avec les 21 jeux existants ni avec les 4 classiques de `UPCOMING`.
 
 ## Vue d'ensemble
 
 | # | Jeu | Joueurs | La mécanique neuve | Cousinage assumé | Coût |
 |---|-----|---------|--------------------|------------------|------|
-| 1 | La Traversée | 2 à 8 | Avancer sur le pourtour réel (S = 1, D = 2, T = 3 pas) | Conquête, Domino | Moyen |
-| 2 | Le Morpion des Zones | 2 (duel) | Gagner des cases par le jet, aligner trois cases | Conquête | Moyen |
-| 3 | L'Entre-Deux | 2 à 8 | Les deux premiers jets ouvrent le couloir que le troisième referme | Juste Palier | Faible-moyen |
-| 4 | La Belle Main | 2 à 8 | Des mains de trois fléchettes classées et comparées | Arc-en-Ciel | Moyen |
-| 5 | La Grille | 2 à 8 | Une feuille de figures : une case dépensée par volée | Arc-en-Ciel, La Belle Main | Élevé |
-| 6 | Vingt-et-Un | 2 à 8 | Rester ou relancer, une fléchette à la fois | Juste Palier, 501 | Faible |
-| 7 | Le Contrat | 2 à 8 | Choisir son seuil avant de lancer, le payer si on échoue | Juste Palier | Faible |
-| 8 | Le Trône | 2 à 8 | La volée d'un joueur devient la cible des autres | Sablier, Échiquier | Faible |
-| 9 | La Mouche | 2 (duel) | La fléchette la plus proche du centre marque, comme à la pétanque | Aimant Central | Faible-moyen |
-| 10 | Le Magot | 2 à 8 | Une cagnotte commune que chaque échec fait grossir | Halve-It, Coffre-Fort | Moyen |
+| 1 | La Belle Main | 2 à 8 | Des mains de trois fléchettes classées et comparées | Arc-en-Ciel | Moyen |
+| 2 | La Grille | 2 à 8 | Une feuille de figures : une case dépensée par volée | Arc-en-Ciel, La Belle Main | Élevé |
+| 3 | Vingt-et-Un | 2 à 8 | Rester ou relancer, une fléchette à la fois | Juste Palier, 501 | Faible |
+| 4 | Le Contrat | 2 à 8 | Choisir son seuil avant de lancer, le payer si on échoue | Juste Palier | Faible |
+| 5 | Le Trône | 2 à 8 | La volée d'un joueur devient la cible des autres | Sablier, Échiquier | Faible |
+| 6 | La Mouche | 2 (duel) | La fléchette la plus proche du centre marque, comme à la pétanque | Aimant Central | Faible-moyen |
+| 7 | Le Magot | 2 à 8 | Une cagnotte commune que chaque échec fait grossir | Halve-It, Coffre-Fort | Moyen |
 
 ---
 
-## 1. La Traversée
-
-*« Faites le tour de la cible, un anneau à la fois. »* — 2 à 8 joueurs.
-
-- Tous les pions partent du **20** ; il faut atterrir exactement sur le **3**, son opposé sur la cible.
-- Une fléchette ne déplace le pion que si son secteur se trouve à exactement **1, 2 ou 3 pas** du pion sur le pourtour : **Simple = 1 pas, Double = 2 pas, Triple = 3 pas**. Le secteur touché fixe la destination, dans un sens ou dans l'autre.
-- Le **Bull** (25 ou 50) est un joker : **+1 pas** dans le sens du choix.
-- Trois fléchettes par tour ; le premier à tomber pile sur le 3 gagne. Les pions peuvent se partager un secteur.
-- Exemple depuis le 20 : `S1` ou `S5` → +1 ; `D18` ou `D12` → +2 ; `T4` ou `T9` → +3.
-
-**Pavé & écran** : un anneau de 20 secteurs montre les pions ; les six secteurs utiles s'allument avec leur pas (`S → +1`, `D → +2`, `T → +3`), le Bull affiche `+1`. Les autres touches restent actives pour enregistrer un jet sans effet.
-
-**Apport** : le pourtour réel devient un plateau de jeu. Réutilise `RING_ORDER`, `ringStep` et `oppositeNumber` de `src/lib/darts.js`, aujourd'hui exploités seulement par Halve-It.
-
-## 2. Le Morpion des Zones
-
-*« Trois cases alignées, et la grille est à vous. »* — duel à 2 joueurs.
-
-- Une grille **3 × 3** : en colonnes **Simple / Double / Triple**, en lignes **Bas (1–7) / Milieu (8–14) / Haut (15–20)**.
-- **Un seul jet par tour.** La fléchette prend la case libre où elle tombe (simple intérieur et extérieur comptent comme Simple). Case déjà prise ou hors grille : le tour passe.
-- Le **Bull** est un joker : il prend n'importe quelle case libre, au choix.
-- Trois cases alignées (ligne, colonne, diagonale) gagnent la grille ; grille pleine = nulle. On joue en **deux grilles gagnantes**.
-
-**Pavé & écran** : la grille est le plan de jeu principal ; chaque touche est reliée à sa case, les cases libres s'allument. Le joueur voit immédiatement quelle case il vise et laquelle il offrirait en se ratant.
-
-**Apport** : premier jeu de stratégie où le jet *est* le placement ; on vise autant pour occuper que pour bloquer. Seul jeu de la sélection à un jet par tour — à valider. Point à trancher : un jet dans une case libre non voulue la prend (proposé) ou peut être refusé.
-
-## 3. L'Entre-Deux
-
-*« Ouvrez un couloir avec deux fléchettes, refermez-le avec la troisième. »* — 2 à 8 joueurs.
-
-- Dans chaque volée, les **deux premières fléchettes** (chiffres 1 à 20, anneaux ignorés) ouvrent un couloir entre leurs deux numéros. La **troisième** doit tomber strictement entre eux.
-- Couloir refermé : il rapporte **21 − l'écart** entre les bornes — 19 points pour un couloir de deux chiffres (17–19 → 18), 10 points pour un écart de 11, 2 points pour 1–20. Sinon 0. Deux chiffres identiques ou voisins n'ouvrent aucun couloir.
-- Le **Bull** est un joker : en borne, il prend la valeur 1 ou 20 la plus payante ; en fermeture, il referme n'importe quel couloir.
-- Trois fléchettes par tour, premier à **50 points** (objectif réglable 30 / 50 / 70).
-
-**Pavé & écran** : après la deuxième fléchette, la bande du couloir s'affiche et s'allume sur le pavé ; chaque touche annonce le gain (`S18 → +19`). Un Bull en borne montre la borne qu'il adoptera.
-
-**Apport** : la cible n'est plus donnée par le barème, elle est construite par les deux premiers jets. Le joueur choisit entre un couloir large qui rapporte peu et un couloir étroit qui rapporte gros.
-
-## 4. La Belle Main
+## 1. La Belle Main
 
 *« Trois fléchettes, une main à classer ; la plus belle empoche la donne. »* — 2 à 8 joueurs.
 
@@ -88,7 +45,7 @@ Il reste pourtant des familles de jeux entières inexplorées : se déplacer sur
 
 **Apport** : l'évaluation porte sur le **triplet** de fléchettes et non sur chaque jet isolé. Moteur commun avec La Grille : un seul évaluateur de main à écrire et à tester.
 
-## 5. La Grille
+## 2. La Grille
 
 *« Une feuille de figures à remplir, une case par volée. »* — 2 à 8 joueurs.
 
@@ -102,7 +59,7 @@ Il reste pourtant des familles de jeux entières inexplorées : se déplacer sur
 
 **Apport** : l'allocation stratégique des cases — brûler une Paire facile ou garder Brelan pour plus tard — est neuve. Cousin d'Arc-en-Ciel pour la feuille tactile, et de La Belle Main pour les figures.
 
-## 6. Vingt-et-Un
+## 3. Vingt-et-Un
 
 *« Approchez-vous de 21 — mais sachez vous arrêter. »* — 2 à 8 joueurs.
 
@@ -114,7 +71,7 @@ Il reste pourtant des familles de jeux entières inexplorées : se déplacer sur
 
 **Apport** : première décision d'**arrêt** de l'application — le joueur choisit son risque au lieu de subir un barème fixe. Cousin de Juste Palier pour la projection, mais le seuil est 21 et c'est le joueur qui décide quand s'arrêter.
 
-## 7. Le Contrat
+## 4. Le Contrat
 
 *« Annoncez votre score, puis tenez parole. »* — 2 à 8 joueurs.
 
@@ -127,7 +84,7 @@ Il reste pourtant des familles de jeux entières inexplorées : se déplacer sur
 
 **Apport** : le joueur fixe lui-même son seuil avant de lancer — prudent mais lent, ou ambitieux mais risqué. Cousin de Juste Palier (seuil) et de 501 (total de volée), avec une pénalité symétrique inédite.
 
-## 8. Le Trône
+## 5. Le Trône
 
 *« Détrônez le roi, puis repoussez trois assauts. »* — 2 à 8 joueurs.
 
@@ -140,7 +97,7 @@ Il reste pourtant des familles de jeux entières inexplorées : se déplacer sur
 
 **Apport** : la cible n'est pas un barème mais **la volée d'un adversaire** ; celui qui détrône avec un gros score se protège mieux. Cousin de Sablier et d'Échiquier pour la confrontation, mais sans points de vie ni manches.
 
-## 9. La Mouche
+## 6. La Mouche
 
 *« La fléchette la plus proche du centre empoche la mène. »* — duel à 2 joueurs.
 
@@ -153,7 +110,7 @@ Il reste pourtant des familles de jeux entières inexplorées : se déplacer sur
 
 **Apport** : score **relatif** de type pétanque — on ne cumule pas des points fixes, on compare deux volées. Cousin de L'Aimant Central (même échelle de zones, lue à l'envers) et du Sablier (duel).
 
-## 10. Le Magot
+## 7. Le Magot
 
 *« Faites grossir la cagnotte, puis empochez-la. »* — 2 à 8 joueurs.
 
@@ -172,8 +129,8 @@ Il reste pourtant des familles de jeux entières inexplorées : se déplacer sur
 
 Ordre suggéré, par lot, une fois les jeux retenus :
 
-1. **Règles légères, effet immédiat** : Le Trône, Vingt-et-Un, L'Entre-Deux, Le Contrat.
-2. **Widgets tactiles dédiés** : La Traversée (anneau des 20 secteurs), La Mouche (sélecteur simple intérieur/extérieur), Le Morpion des Zones (grille et correspondance touches → cases), Le Magot (pioche de contrats).
+1. **Règles légères, effet immédiat** : Le Trône, Vingt-et-Un, Le Contrat.
+2. **Widgets tactiles dédiés** : La Mouche (sélecteur simple intérieur/extérieur), Le Magot (pioche de contrats).
 3. **Moteur de mains commun** : La Belle Main, puis La Grille (même évaluateur de figures, feuille en plus).
 
 Pour chaque jeu, suivre le motif « Ajouter un jeu » du README : entrée dans `GAMES` et accent dans `src/data/games.js`, page `<jeu>.html`, module `src/games/<jeu>.js`, règles pures dans `src/lib/darts.js`, clé dans `src/lib/storage.js`, icône dans `src/lib/icons.js`, déclaration dans `vite.config.js`, `@source` dans `src/style.css`, `<meta>` de `index.html`, section dans `README.md`, tests dans `tests/rules.test.mjs`.
@@ -181,16 +138,15 @@ Pour chaque jeu, suivre le motif « Ajouter un jeu » du README : entrée dans `
 Mutualisations à prévoir :
 
 - `evaluerMain(darts)` → La Belle Main et La Grille.
-- `RING_ORDER`, `ringStep`, `oppositeNumber` → La Traversée.
 - `aimantZone` / l'ordre des zones de L'Aimant Central → La Mouche.
 - `HALVE_TARGETS`, `halveTargetCounts`, `halveVerdict` → Le Magot.
 - L'aperçu du total de volée (jauge + total projeté de Juste Palier / 501) → Le Contrat et Le Trône.
 
 ## Vérification
 
-- **Maintenant** : relire les dix fiches, trancher les deux points ouverts (un jet par tour au Morpion ; prise obligatoire de la case atteinte) et choisir les jeux à construire.
+- **Maintenant** : relire les sept fiches et choisir les jeux à construire.
 - **Pour chaque jeu implémenté** :
-  - tests purs dans `tests/rules.test.mjs` (`npm test`) couvrant les exemples et cas limites de la fiche : pas de déplacement hors distance et Bull +1 (Traversée) ; prise de case, joker Bull, alignement (Morpion) ; Bull joker en borne et en fermeture (Entre-Deux) ; comparaison de mains et joker (Belle Main) ; case barrée et feuille complète (Grille) ; bust, arrêt et 21 exact (Vingt-et-Un) ; contrat atteint au 2e jet et contrat manqué (Contrat) ; défense, détrônement et remise à zéro (Trône) ; égalité de zone et décompte 1–3 points (Mouche) ; cagnotte qui grossit, se vide et fait gagner (Magot) ;
+  - tests purs dans `tests/rules.test.mjs` (`npm test`) couvrant les exemples et cas limites de la fiche : comparaison de mains et joker (Belle Main) ; case barrée et feuille complète (Grille) ; bust, arrêt et 21 exact (Vingt-et-Un) ; contrat atteint au 2e jet et contrat manqué (Contrat) ; défense, détrônement et remise à zéro (Trône) ; égalité de zone et décompte 1–3 points (Mouche) ; cagnotte qui grossit, se vide et fait gagner (Magot) ;
   - `npm run build`, puis partie réelle via `npm run dev` pour le contrôle tactile (cibles ≥ 44 px, barre d'actions dans la zone du pouce) ;
   - partie complète sans navigateur avec le harnais DOM Node déjà utilisé pour le Sablier et le Domino (verdicts, annulation, reprise `localStorage`, écran de résultats).
 - **Hors périmètre tant qu'aucun jeu n'est retenu** : ne rien ajouter dans `GAMES` ni modifier `UPCOMING`.
