@@ -356,10 +356,18 @@
   /* ---------- Dialogues ---------- */
   .dialog-overlay {
     @apply fixed inset-0 z-50 flex items-end justify-center bg-ink-950/80 p-4 backdrop-blur-sm sm:items-center;
+    overscroll-behavior: contain;
+    /* Le doigt posé sur le voile ne fait pas défiler la page derrière ;
+       le pincement pour zoomer reste permis. */
+    touch-action: pinch-zoom;
   }
 
   .dialog-card {
     @apply w-full max-w-sm rounded-2xl border border-ink-700 bg-ink-900 p-5 shadow-2xl shadow-black/50 sm:max-w-lg sm:p-6;
+    /* Arrivé au bout de la modale, le geste s'arrête au lieu d'entraîner la page. */
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+    -webkit-overflow-scrolling: touch;
   }
 
   /* ---------- Écran de fin de partie ---------- */

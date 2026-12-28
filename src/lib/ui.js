@@ -140,6 +140,60 @@ export function actionBar(children) {
   )
 }
 
+/* ------------------------------------------------------------------ */
+/* Verrou de défilement de l'arrière-plan                              */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Une modale ouverte, la page derrière ne doit plus bouger : ni sous le doigt
+ * posé sur le voile, ni par effet de chaînage quand la modale atteint sa fin.
+ * On fige le body à sa position de défilement (seul moyen fiable sur iPad,
+ * où `overflow: hidden` ne bloque pas le geste), et on le remet exactement où
+ * il était à la fermeture. Un compteur permet d'empiler deux dialogues sans
+ * que le premier fermé ne libère le verrou de l'autre.
+ */
+let scrollLocks = 0
+let lockedScrollY = 0
+let savedBodyStyle = null
+let savedHtmlOverflow = ''
+
+function lockBackgroundScroll() {
+  if (scrollLocks === 0) {
+    const body = document.body
+    const html = document.documentElement
+    lockedScrollY = window.scrollY
+    savedBodyStyle = body.getAttribute('style')
+    savedHtmlOverflow = html.style.overflow
+
+    // Sur ordinateur, la barre de défilement disparaît avec le body figé :
+    // on réserve sa largeur pour que la page ne saute pas horizontalement.
+    const gutter = window.innerWidth - html.clientWidth
+
+    body.style.position = 'fixed'
+    body.style.top = `-${lockedScrollY}px`
+    body.style.left = '0'
+    body.style.right = '0'
+    body.style.width = '100%'
+    if (gutter > 0) body.style.paddingRight = `${gutter}px`
+    html.style.overflow = 'hidden'
+  }
+  scrollLocks += 1
+
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    scrollLocks -= 1
+    if (scrollLocks > 0) return
+
+    if (savedBodyStyle === null) document.body.removeAttribute('style')
+    else document.body.setAttribute('style', savedBodyStyle)
+    document.documentElement.style.overflow = savedHtmlOverflow
+    savedBodyStyle = null
+    window.scrollTo(0, lockedScrollY)
+  }
+}
+
 /** Boîte de dialogue de confirmation (Promise<boolean>). */
 export function confirmDialog({
   title,
@@ -154,6 +208,7 @@ export function confirmDialog({
     const close = (result) => {
       document.removeEventListener('keydown', onKey)
       overlay?.remove()
+      unlockScroll()
       resolve(result)
     }
     const onKey = (event) => {
@@ -190,6 +245,7 @@ export function confirmDialog({
       ),
     )
 
+    const unlockScroll = lockBackgroundScroll()
     document.body.append(overlay)
     document.addEventListener('keydown', onKey)
     overlay.querySelector('button')?.focus()
@@ -204,6 +260,7 @@ export function infoDialog({ title, subtitle = null, children = [], closeLabel =
     const close = () => {
       document.removeEventListener('keydown', onKey)
       overlay?.remove()
+      unlockScroll()
       resolve()
     }
     const onKey = (event) => {
@@ -236,6 +293,7 @@ export function infoDialog({ title, subtitle = null, children = [], closeLabel =
       ),
     )
 
+    const unlockScroll = lockBackgroundScroll()
     document.body.append(overlay)
     document.addEventListener('keydown', onKey)
     overlay.querySelector('button')?.focus()

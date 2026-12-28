@@ -660,7 +660,7 @@ function pickerLayer() {
       'main',
       { class: 'flex min-h-0 flex-1 flex-col gap-3 px-3 pt-3 pb-6' },
       search,
-      el('div', { class: 'min-h-0 flex-1 overflow-y-auto' }, list),
+      el('div', { class: 'min-h-0 flex-1 overflow-y-auto overscroll-contain' }, list),
     ),
   )
 
@@ -725,7 +725,7 @@ function libraryLayer() {
     ),
     el(
       'main',
-      { class: 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pt-3 pb-6' },
+      { class: 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 pt-3 pb-6' },
       variants.length
         ? variants.map((variant) => libraryRow(variant))
         : el(
