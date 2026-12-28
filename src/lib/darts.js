@@ -2596,3 +2596,185 @@ export function traverseeVolley(start, darts = []) {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* L'Entre-Deux                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Trois fléchettes par volée : deux bornes, puis la fermeture. */
+export const ENTRE_DEUX_DARTS = 3
+
+/** Objectif par défaut, et objectifs proposés au lancement. */
+export const ENTRE_DEUX_GOAL = 50
+export const ENTRE_DEUX_GOALS = [30, 50, 70]
+
+/** Bornes extrêmes entre lesquelles le Bull en borne choisit. */
+export const ENTRE_DEUX_LOW = 1
+export const ENTRE_DEUX_HIGH = 20
+
+/**
+ * Numéro d'un chiffre de la cible, anneaux ignorés ; null pour un Bull, un
+ * manqué ou un numéro hors cible.
+ */
+export function entreDeuxNumber(dart) {
+  if (dart?.kind !== 'sector') return null
+  const number = Number(dart.number)
+  return Number.isInteger(number) && number >= ENTRE_DEUX_LOW && number <= ENTRE_DEUX_HIGH ? number : null
+}
+
+/** Libellé d'un jet de L'Entre-Deux : S18 (anneau ignoré), Bull ou Manqué. */
+export function entreDeuxDartLabel(dart) {
+  if (dart?.kind === 'bull') return 'Bull'
+  if (dart?.kind === 'miss') return 'Manqué'
+  const number = entreDeuxNumber(dart)
+  return number === null ? '—' : `S${number}`
+}
+
+/** Points d'un couloir entre deux bornes : 21 points moins l'écart, ou 0 sans couloir. */
+function corridorBetween(a, b) {
+  const low = Math.min(a, b)
+  const high = Math.max(a, b)
+  const gap = high - low
+  const open = gap >= 2
+  return { open, low, high, gap, points: open ? 21 - gap : 0 }
+}
+
+/**
+ * Couloir ouvert par les deux premières fléchettes d'une volée.
+ *
+ * Les anneaux ne comptent pas : seul le numéro touché est une borne. Deux
+ * chiffres identiques ou voisins n'ouvrent aucun couloir. Le Bull en borne
+ * adopte 1 ou 20, la borne qui rapporte le plus avec l'autre chiffre ; deux
+ * Bulls adoptent la même borne et n'ouvrent donc aucun couloir. Un manqué
+ * empêche le couloir de s'ouvrir.
+ *
+ * @returns {{open:boolean, low:number|null, high:number|null, gap:number|null,
+ *            points:number, bulls:number, bullValue:1|20|null,
+ *            reason:'open'|'same'|'adjacent'|'two-bulls'|'no-bound'|'incomplete'}}
+ *          `bullValue` : la borne adoptée lorsque les deux premières
+ *          fléchettes comptent un seul Bull ; `points` : le gain si la
+ *          troisième fléchette referme le couloir (0 sans couloir).
+ */
+export function entreDeuxCorridor(first, second) {
+  const closed = (reason, extra = {}) => ({
+    open: false,
+    low: null,
+    high: null,
+    gap: null,
+    points: 0,
+    bulls: 0,
+    bullValue: null,
+    reason,
+    ...extra,
+  })
+
+  if (first == null || second == null) return closed('incomplete')
+
+  const firstBull = first?.kind === 'bull'
+  const secondBull = second?.kind === 'bull'
+  const a = entreDeuxNumber(first)
+  const b = entreDeuxNumber(second)
+  const bulls = Number(firstBull) + Number(secondBull)
+
+  if (firstBull && secondBull) return closed('two-bulls', { bulls: 2 })
+
+  if (firstBull || secondBull) {
+    const other = firstBull ? b : a
+    if (other === null) return closed('no-bound', { bulls: 1 })
+
+    // Le Bull compare les deux bornes possibles : la plus payante l'emporte.
+    // Pour un entier de 1 à 20, il n'y a jamais d'égalité entre 1 et 20.
+    const withOne = corridorBetween(other, ENTRE_DEUX_LOW)
+    const withTwenty = corridorBetween(other, ENTRE_DEUX_HIGH)
+    const chooseTwenty = withTwenty.points > withOne.points
+    const chosen = chooseTwenty ? withTwenty : withOne
+
+    return {
+      open: true,
+      low: chosen.low,
+      high: chosen.high,
+      gap: chosen.gap,
+      points: chosen.points,
+      bulls: 1,
+      bullValue: chooseTwenty ? ENTRE_DEUX_HIGH : ENTRE_DEUX_LOW,
+      reason: 'open',
+    }
+  }
+
+  if (a === null || b === null) return closed('no-bound')
+
+  const between = corridorBetween(a, b)
+  if (!between.open) {
+    return closed(a === b ? 'same' : 'adjacent', {
+      low: between.low,
+      high: between.high,
+      gap: between.gap,
+    })
+  }
+
+  return { ...between, bulls: 0, bullValue: null, reason: 'open' }
+}
+
+/**
+ * Verdict de la troisième fléchette sur le couloir ouvert.
+ *
+ * Un chiffre strictement entre les bornes referme le couloir ; le Bull le
+ * referme quel que soit le couloir. Un chiffre sur la borne ou hors du
+ * couloir, un manqué, ou l'absence de couloir ne rapportent rien.
+ *
+ * @returns {{closed:boolean, points:number, via:'number'|'bull'|null,
+ *            verdict:'closed'|'bull'|'bound'|'outside'|'miss'|'no-corridor',
+ *            number:number|null}}
+ */
+export function entreDeuxClose(corridor, dart) {
+  if (!corridor?.open) {
+    return { closed: false, points: 0, via: null, verdict: 'no-corridor', number: null }
+  }
+
+  if (dart?.kind === 'bull') {
+    return { closed: true, points: corridor.points, via: 'bull', verdict: 'bull', number: null }
+  }
+
+  const number = entreDeuxNumber(dart)
+  if (number === null) {
+    return { closed: false, points: 0, via: null, verdict: 'miss', number: null }
+  }
+
+  if (number > corridor.low && number < corridor.high) {
+    return { closed: true, points: corridor.points, via: 'number', verdict: 'closed', number }
+  }
+
+  return {
+    closed: false,
+    points: 0,
+    via: null,
+    verdict: number === corridor.low || number === corridor.high ? 'bound' : 'outside',
+    number,
+  }
+}
+
+/** Gain d'une fléchette qui refermerait le couloir : son barème, ou 0. */
+export const entreDeuxGain = (corridor, dart) => entreDeuxClose(corridor, dart).points
+
+/**
+ * Une volée de L'Entre-Deux : le couloir ouvert par les deux premières
+ * fléchettes, le verdict de la troisième et les points de la volée.
+ * @returns {{darts:Array, corridor:object, closing:object|null,
+ *            closed:boolean, points:number}}
+ */
+export function entreDeuxVolley(darts = []) {
+  const list = Array.isArray(darts) ? darts.slice(0, ENTRE_DEUX_DARTS) : []
+  const corridor = entreDeuxCorridor(list[0], list[1])
+  const closing = list.length >= ENTRE_DEUX_DARTS ? entreDeuxClose(corridor, list[ENTRE_DEUX_DARTS - 1]) : null
+
+  return {
+    darts: list,
+    corridor,
+    closing,
+    closed: Boolean(closing?.closed),
+    points: closing?.points ?? 0,
+  }
+}
+
+/** Un score a-t-il atteint ou dépassé l'objectif ? Pas de bust. */
+export const entreDeuxWon = (score, goal = ENTRE_DEUX_GOAL) => Number(score) >= Number(goal)
+

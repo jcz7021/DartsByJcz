@@ -332,6 +332,27 @@ npm run dev      # http://localhost:5173
   depuis le pion ; le **pavé** les allume avec leur pas (`S +1`, `D +2`, `T +3`), au fond réel
   de la cible. Détail des déplacements et statistiques en fin de partie.
 
+### L’Entre-Deux
+
+- Dans chaque volée, les **deux premières fléchettes** — chiffres 1 à 20, **anneaux ignorés** —
+  ouvrent un **couloir** entre leurs deux numéros. La **troisième** doit tomber strictement
+  entre les bornes pour refermer le couloir.
+- Couloir refermé : le gain est de **21 points moins l’écart** entre les bornes. L’écart est la
+  différence entre les deux numéros, pas le nombre de chiffres à l’intérieur : 1 et 5 donnent un
+  écart de 4, donc 21 moins 4 = 17 points ; 17 et 19 donnent un écart de 2, donc 21 moins 2 = 19
+  points ; 1 et 20 donnent un écart de 19, donc 21 moins 19 = 2 points. Sinon 0. N’importe quel
+  chiffre strictement entre les bornes referme le couloir pour le même gain : pour 1–5, 2, 3 ou 4
+  rapportent 17 points. Deux chiffres identiques ou voisins n’ouvrent aucun couloir.
+- Le **Bull est un joker** : en borne, il adopte **1 ou 20**, la borne la plus payante avec
+  l’autre chiffre ; en fermeture, il referme n’importe quel couloir. Deux Bulls en borne
+  n’ouvrent aucun couloir, et un manqué ne rapporte rien.
+- **Trois fléchettes par tour** ; le premier à atteindre ou dépasser l’objectif
+  (**30 / 50 / 70 points**, 50 par défaut) gagne.
+- **La bande du couloir** s’affiche après la deuxième fléchette et s’allume sur le **pavé** :
+  chaque touche annonce son gain (`S18 → +19`), la touche qui atteint l’objectif passe à
+  l’ambre. Un Bull en borne montre la borne qu’il adopte. Détail des couloirs et statistiques
+  en fin de partie.
+
 ## Structure
 
 ```
@@ -356,6 +377,7 @@ pairouimpair.html    Page de Pair ou Impair
 troiscouleurs.html   Page de Trois Couleurs
 echiquier.html       Page de L’Échiquier Bicolore
 traversee.html       Page de La Traversée
+entredeux.html       Page de L’Entre-Deux
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
@@ -382,6 +404,7 @@ src/
     troiscouleurs.js Moteur et vue de Trois Couleurs
     echiquier.js     Moteur et vue de L’Échiquier Bicolore
     traversee.js     Moteur et vue de La Traversée
+    entredeux.js     Moteur et vue de L’Entre-Deux
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
@@ -389,7 +412,7 @@ src/
                      zones de L'Aimant Central, règles de Noir ou Blanc,
                      températures de Chaud & Froid, parités de Pair ou Impair,
                      objectifs de Trois Couleurs, volées de L’Échiquier Bicolore,
-                     pas de La Traversée (testé)
+                     pas de La Traversée, couloirs de L’Entre-Deux (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage

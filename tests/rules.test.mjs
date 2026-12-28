@@ -10,8 +10,8 @@
  * serrures du Coffre-Fort, les feuilles de l'Arc-en-Ciel, les réservoirs du
  * Sablier Rouge & Vert, la chaîne du Domino des Couleurs, les paris de Noir ou
  * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair, les
- * objectifs de Trois Couleurs, les pas de La Traversée sur le pourtour et le
- * filtre du catalogue.
+ * objectifs de Trois Couleurs, les pas de La Traversée sur le pourtour, les
+ * couloirs de L’Entre-Deux et le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -51,6 +51,11 @@ import {
   ECHIQUIER_MAX_STEAL,
   ECHIQUIER_MIN_DARTS,
   ECHIQUIER_ROUNDS,
+  ENTRE_DEUX_DARTS,
+  ENTRE_DEUX_GOAL,
+  ENTRE_DEUX_GOALS,
+  ENTRE_DEUX_HIGH,
+  ENTRE_DEUX_LOW,
   EVEN,
   GRAND_CHELEM_DARTS,
   GRAND_CHELEM_OBJECTIVES,
@@ -160,6 +165,13 @@ import {
   echiquierDartsAllowed,
   echiquierFaceValue,
   echiquierWinner,
+  entreDeuxClose,
+  entreDeuxCorridor,
+  entreDeuxDartLabel,
+  entreDeuxGain,
+  entreDeuxNumber,
+  entreDeuxVolley,
+  entreDeuxWon,
   exactTarget,
   expectedColor,
   gradeAimantVolley,
@@ -1195,6 +1207,9 @@ describe('le filtre du catalogue', () => {
     assert.deepEqual(hrefs('echiquier bicolore'), ['/echiquier.html'])
     assert.deepEqual(hrefs('traversee'), ['/traversee.html'])
     assert.deepEqual(hrefs('la traversee'), ['/traversee.html'], 'sans accent')
+    assert.deepEqual(hrefs('entre-deux'), ['/entredeux.html'])
+    assert.deepEqual(hrefs('entre deux'), ['/entredeux.html'], 'sans tiret')
+    assert.deepEqual(hrefs('couloir'), ['/entredeux.html'], 'un mot de la description')
     assert.deepEqual(hrefs('zzz'), [])
   })
 
@@ -3127,5 +3142,261 @@ describe('La Traversée', () => {
     assert.equal(traverseeDistance(7), 2)
     assert.equal(traverseeDistance(2), 2)
     assert.equal(traverseeDistance('x'), null)
+  })
+})
+
+describe('L’Entre-Deux', () => {
+  const S = (number) => sectorDart(number)
+  const D = (number) => sectorDart(number, 2)
+  const T = (number) => sectorDart(number, 3)
+  const bull = (value = 25) => bullDart(value)
+
+  it('fixe le cadre : trois fléchettes, objectif 50 réglable à 30, 50 ou 70', () => {
+    assert.equal(ENTRE_DEUX_DARTS, 3)
+    assert.equal(ENTRE_DEUX_GOAL, 50)
+    assert.deepEqual(ENTRE_DEUX_GOALS, [30, 50, 70])
+    assert.equal(ENTRE_DEUX_LOW, 1)
+    assert.equal(ENTRE_DEUX_HIGH, 20)
+
+    assert.equal(entreDeuxWon(49), false)
+    assert.equal(entreDeuxWon(50), true)
+    assert.equal(entreDeuxWon(64), true, 'dépasser l’objectif suffit')
+    assert.equal(entreDeuxWon(50, 30), true)
+    assert.equal(entreDeuxWon(70, 70), true)
+    assert.equal(entreDeuxWon(29, 30), false)
+  })
+
+  it('suit les exemples de la fiche', () => {
+    const dixSeptDixNeuf = entreDeuxCorridor(S(17), S(19))
+    assert.equal(dixSeptDixNeuf.open, true)
+    assert.equal(dixSeptDixNeuf.low, 17)
+    assert.equal(dixSeptDixNeuf.high, 19)
+    assert.equal(dixSeptDixNeuf.gap, 2)
+    assert.equal(dixSeptDixNeuf.points, 19)
+    assert.equal(dixSeptDixNeuf.reason, 'open')
+    assert.equal(dixSeptDixNeuf.bullValue, null)
+    assert.equal(entreDeuxGain(dixSeptDixNeuf, S(18)), 19)
+    assert.equal(entreDeuxGain(dixSeptDixNeuf, S(16)), 0)
+    assert.equal(entreDeuxGain(dixSeptDixNeuf, S(20)), 0)
+    assert.equal(entreDeuxGain(dixSeptDixNeuf, S(17)), 0, 'la borne elle-même ne referme pas')
+    assert.equal(entreDeuxGain(dixSeptDixNeuf, S(19)), 0)
+
+    const ecartOnze = entreDeuxCorridor(S(5), S(16))
+    assert.equal(ecartOnze.gap, 11)
+    assert.equal(ecartOnze.points, 10)
+
+    const extremes = entreDeuxCorridor(S(1), S(20))
+    assert.equal(extremes.gap, 19)
+    assert.equal(extremes.open, true)
+    assert.equal(extremes.points, 2)
+
+    assert.equal(entreDeuxCorridor(S(2), S(20)).points, 3)
+    assert.equal(entreDeuxCorridor(S(1), S(3)).points, 19)
+  })
+
+  it('ignore l’ordre des bornes et les anneaux', () => {
+    const inverse = entreDeuxCorridor(S(19), S(17))
+    assert.equal(inverse.open, true)
+    assert.equal(inverse.low, 17)
+    assert.equal(inverse.high, 19)
+    assert.equal(inverse.points, 19)
+
+    const anneaux = entreDeuxCorridor(D(17), T(19))
+    assert.equal(anneaux.open, true)
+    assert.equal(anneaux.low, 17)
+    assert.equal(anneaux.high, 19)
+    assert.equal(anneaux.points, 19)
+    assert.equal(entreDeuxNumber(T(18)), 18)
+    assert.equal(entreDeuxGain(anneaux, D(18)), 19, 'D18 referme comme S18')
+  })
+
+  it('n’ouvre aucun couloir pour deux chiffres identiques ou voisins', () => {
+    const identiques = entreDeuxCorridor(S(8), S(8))
+    assert.equal(identiques.open, false)
+    assert.equal(identiques.reason, 'same')
+    assert.equal(identiques.points, 0)
+    assert.equal(identiques.gap, 0)
+
+    const voisins = entreDeuxCorridor(S(8), S(9))
+    assert.equal(voisins.open, false)
+    assert.equal(voisins.reason, 'adjacent')
+    assert.equal(voisins.points, 0)
+    assert.equal(voisins.gap, 1)
+
+    assert.equal(entreDeuxCorridor(S(1), S(2)).reason, 'adjacent')
+    assert.equal(entreDeuxCorridor(S(19), S(20)).reason, 'adjacent')
+  })
+
+  it('laisse le Bull en borne adopter la borne la plus payante', () => {
+    const avec18 = entreDeuxCorridor(S(18), bull())
+    assert.equal(avec18.open, true)
+    assert.equal(avec18.bullValue, 20)
+    assert.equal(avec18.low, 18)
+    assert.equal(avec18.high, 20)
+    assert.equal(avec18.points, 19, 'Bull = 20 : écart 2, +19 points')
+
+    const avec3 = entreDeuxCorridor(bull(50), S(3))
+    assert.equal(avec3.bullValue, 1)
+    assert.equal(avec3.low, 1)
+    assert.equal(avec3.high, 3)
+    assert.equal(avec3.points, 19, 'Bull = 1 : écart 2, +19 points')
+
+    const avec10 = entreDeuxCorridor(S(10), bull())
+    assert.equal(avec10.bullValue, 1, '10 est plus près de 1 (écart 9) que de 20 (écart 10)')
+    assert.equal(avec10.points, 12)
+
+    const avec11 = entreDeuxCorridor(S(11), bull())
+    assert.equal(avec11.bullValue, 20, '11 est plus près de 20 (écart 9) que de 1 (écart 10)')
+    assert.equal(avec11.points, 12)
+
+    const avec1 = entreDeuxCorridor(S(1), bull())
+    assert.equal(avec1.bullValue, 20)
+    assert.equal(avec1.low, 1)
+    assert.equal(avec1.high, 20)
+    assert.equal(avec1.points, 2)
+
+    const avec20 = entreDeuxCorridor(bull(), S(20))
+    assert.equal(avec20.bullValue, 1)
+    assert.equal(avec20.points, 2)
+
+    const avec2 = entreDeuxCorridor(S(2), bull())
+    assert.equal(avec2.bullValue, 20, 'avec 1, le 2 serait voisin et ne vaudrait rien')
+    assert.equal(avec2.points, 3)
+
+    const avec19 = entreDeuxCorridor(bull(), S(19))
+    assert.equal(avec19.bullValue, 1)
+    assert.equal(avec19.points, 3)
+  })
+
+  it('choisit toujours la borne gagnante pour chaque chiffre de 1 à 20', () => {
+    for (let number = 1; number <= 20; number += 1) {
+      const corridor = entreDeuxCorridor(S(number), bull())
+      assert.equal(corridor.open, true, `${number} + Bull ouvre un couloir`)
+      assert.ok([1, 20].includes(corridor.bullValue), `${number} : borne adoptée valide`)
+      assert.ok([corridor.low, corridor.high].includes(number), `${number} : le chiffre touché est une borne`)
+      assert.ok([corridor.low, corridor.high].includes(corridor.bullValue), `${number} : le Bull est l’autre borne`)
+      assert.notEqual(corridor.bullValue, number)
+
+      const gap = Math.abs(number - corridor.bullValue)
+      assert.equal(corridor.gap, gap)
+      assert.equal(corridor.points, 21 - gap)
+
+      // L'autre borne possible ne pouvait pas rapporter davantage.
+      const alternative = Math.abs(number - (corridor.bullValue === 1 ? 20 : 1))
+      const alternativePoints = alternative >= 2 ? 21 - alternative : 0
+      assert.ok(corridor.points >= alternativePoints, `${number} : la borne choisie est la plus payante`)
+    }
+  })
+
+  it('décide que deux Bulls en borne n’ouvrent aucun couloir', () => {
+    const deuxBulls = entreDeuxCorridor(bull(), bull(50))
+    assert.equal(deuxBulls.open, false)
+    assert.equal(deuxBulls.reason, 'two-bulls')
+    assert.equal(deuxBulls.bulls, 2)
+    assert.equal(deuxBulls.bullValue, null)
+    assert.equal(deuxBulls.points, 0)
+    assert.equal(entreDeuxClose(deuxBulls, S(10)).verdict, 'no-corridor')
+    assert.equal(entreDeuxGain(deuxBulls, bull()), 0, 'un Bull en fermeture ne crée pas de couloir')
+  })
+
+  it('ne laisse pas un manqué ouvrir un couloir', () => {
+    for (const corridor of [
+      entreDeuxCorridor(missDart(), S(12)),
+      entreDeuxCorridor(S(12), missDart()),
+      entreDeuxCorridor(missDart(), bull()),
+      entreDeuxCorridor(bull(), missDart()),
+    ]) {
+      assert.equal(corridor.open, false)
+      assert.equal(corridor.reason, 'no-bound')
+      assert.equal(corridor.points, 0)
+    }
+
+    assert.equal(entreDeuxCorridor(undefined, S(12)).reason, 'incomplete')
+    assert.equal(entreDeuxCorridor(S(12), undefined).reason, 'incomplete')
+  })
+
+  it('referme le couloir avec un chiffre strictement entre les bornes, ou le Bull', () => {
+    const corridor = entreDeuxCorridor(S(17), S(19))
+
+    const dedans = entreDeuxClose(corridor, S(18))
+    assert.equal(dedans.closed, true)
+    assert.equal(dedans.points, 19)
+    assert.equal(dedans.via, 'number')
+    assert.equal(dedans.verdict, 'closed')
+    assert.equal(dedans.number, 18)
+
+    assert.equal(entreDeuxClose(corridor, S(17)).verdict, 'bound')
+    assert.equal(entreDeuxClose(corridor, S(19)).verdict, 'bound')
+    assert.equal(entreDeuxClose(corridor, S(16)).verdict, 'outside')
+    assert.equal(entreDeuxClose(corridor, S(20)).verdict, 'outside')
+    assert.equal(entreDeuxClose(corridor, missDart()).verdict, 'miss')
+    assert.equal(entreDeuxClose(corridor, missDart()).closed, false)
+
+    for (const dart of [bull(25), bull(50)]) {
+      const bullClose = entreDeuxClose(corridor, dart)
+      assert.equal(bullClose.closed, true)
+      assert.equal(bullClose.points, 19)
+      assert.equal(bullClose.via, 'bull')
+      assert.equal(bullClose.verdict, 'bull')
+    }
+
+    const large = entreDeuxCorridor(S(1), S(20))
+    assert.equal(entreDeuxClose(large, S(2)).closed, true)
+    assert.equal(entreDeuxClose(large, S(19)).closed, true)
+    assert.equal(entreDeuxClose(large, S(2)).points, 2)
+
+    assert.equal(entreDeuxClose({ open: false }, S(10)).closed, false)
+  })
+
+  it('libelle les jets sans distinguer les anneaux', () => {
+    assert.equal(entreDeuxDartLabel(S(18)), 'S18')
+    assert.equal(entreDeuxDartLabel(D(18)), 'S18')
+    assert.equal(entreDeuxDartLabel(T(18)), 'S18')
+    assert.equal(entreDeuxDartLabel(bull(25)), 'Bull')
+    assert.equal(entreDeuxDartLabel(bull(50)), 'Bull')
+    assert.equal(entreDeuxDartLabel(missDart()), 'Manqué')
+  })
+
+  it('juge une volée complète, ou partielle', () => {
+    const reussie = entreDeuxVolley([S(17), S(19), S(18)])
+    assert.equal(reussie.corridor.open, true)
+    assert.equal(reussie.closed, true)
+    assert.equal(reussie.points, 19)
+    assert.equal(reussie.closing.verdict, 'closed')
+
+    const bullFermeture = entreDeuxVolley([S(17), S(19), bull()])
+    assert.equal(bullFermeture.closed, true)
+    assert.equal(bullFermeture.points, 19)
+    assert.equal(bullFermeture.closing.via, 'bull')
+
+    const bullBorne = entreDeuxVolley([bull(), S(3), S(2)])
+    assert.equal(bullBorne.corridor.low, 1)
+    assert.equal(bullBorne.corridor.high, 3)
+    assert.equal(bullBorne.points, 19)
+
+    const ratee = entreDeuxVolley([S(17), S(19), S(17)])
+    assert.equal(ratee.corridor.open, true)
+    assert.equal(ratee.closed, false)
+    assert.equal(ratee.points, 0)
+
+    const sansCouloir = entreDeuxVolley([S(8), S(8), S(9)])
+    assert.equal(sansCouloir.closed, false)
+    assert.equal(sansCouloir.points, 0)
+
+    const deuxBulls = entreDeuxVolley([bull(), bull(), S(10)])
+    assert.equal(deuxBulls.corridor.reason, 'two-bulls')
+    assert.equal(deuxBulls.points, 0)
+
+    const manquee = entreDeuxVolley([S(10), S(15), missDart()])
+    assert.equal(manquee.points, 0)
+
+    const partielle = entreDeuxVolley([S(17), S(19)])
+    assert.equal(partielle.corridor.open, true)
+    assert.equal(partielle.closing, null)
+    assert.equal(partielle.closed, false)
+    assert.equal(partielle.points, 0)
+
+    assert.equal(entreDeuxVolley([]).corridor.reason, 'incomplete')
+    assert.equal(entreDeuxVolley([]).points, 0)
   })
 })

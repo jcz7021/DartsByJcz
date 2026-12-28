@@ -281,6 +281,20 @@ export const GAMES = [
     storageKey: 'game:traversee',
     available: true,
   },
+  {
+    id: 'entredeux',
+    name: 'L’Entre-Deux',
+    tagline: 'Ouvrez un couloir, refermez-le',
+    description:
+      'Les deux premières fléchettes d’une volée ouvrent un couloir entre leurs numéros ; la troisième doit tomber strictement entre eux. Le gain est de 21 points moins l’écart entre les deux bornes : 1 et 5 (écart 4) rapportent 17 points, 17 et 19 (écart 2) rapportent 19 points, 1 et 20 (écart 19) seulement 2. Le Bull est un joker en borne comme en fermeture. Trois fléchettes par tour, premier à 50 points.',
+    href: '/entredeux.html',
+    players: '2 à 8 joueurs',
+    features: ['Couloir ouvert puis refermé', 'Bull joker', 'Objectif 30 / 50 / 70'],
+    accent: 'entredeux',
+    icon: 'between',
+    storageKey: 'game:entredeux',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
@@ -408,6 +422,14 @@ export const ACCENTS = {
     badge: 'bg-dart-teal/15 text-dart-teal',
     icon: 'text-dart-teal',
     glow: 'from-dart-teal/10',
+  },
+  // L'accent de L'Entre-Deux est le vert du couloir refermé, entre ses deux
+  // bornes.
+  entredeux: {
+    ring: 'hover:border-dart-green/60',
+    badge: 'bg-dart-green/15 text-dart-green',
+    icon: 'text-dart-green',
+    glow: 'from-dart-green/10',
   },
 }
 

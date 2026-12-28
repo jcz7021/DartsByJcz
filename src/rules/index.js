@@ -16,6 +16,7 @@ import { conqueteRules } from './conquete.js'
 import { cricketRules } from './cricket.js'
 import { dominoRules } from './domino.js'
 import { echiquierRules } from './echiquier.js'
+import { entreDeuxRules } from './entredeux.js'
 import { grandChelemRules } from './grandchelem.js'
 import { halveItRules } from './halveit.js'
 import { justePalierRules } from './justepalier.js'
@@ -48,4 +49,5 @@ export const RULES = {
   troiscouleurs: troisCouleursRules,
   echiquier: echiquierRules,
   traversee: traverseeRules,
+  entredeux: entreDeuxRules,
 }

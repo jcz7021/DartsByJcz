@@ -35,6 +35,7 @@ export default defineConfig({
         troisCouleurs: resolve(root, 'troiscouleurs.html'),
         echiquier: resolve(root, 'echiquier.html'),
         traversee: resolve(root, 'traversee.html'),
+        entreDeux: resolve(root, 'entredeux.html'),
       },
     },
   },
