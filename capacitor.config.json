@@ -1,0 +1,12 @@
+{
+  "appId": "com.jcz.dartsbyjcz",
+  "appName": "Darts by JCZ",
+  "webDir": "dist",
+  "backgroundColor": "#101619",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

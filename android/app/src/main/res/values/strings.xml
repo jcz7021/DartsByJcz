@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Darts by JCZ</string>
+    <string name="title_activity_main">Darts by JCZ</string>
+    <string name="package_name">com.jcz.dartsbyjcz</string>
+    <string name="custom_url_scheme">com.jcz.dartsbyjcz</string>
+</resources>
