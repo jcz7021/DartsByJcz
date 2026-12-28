@@ -308,13 +308,18 @@ export const inPalier = (total, palier) =>
 
 /**
  * Classe une volée : 2 points si le total tombe dans le palier, 1 point s'il
- * rate d'un ou deux points, 0 au-delà.
- * @returns {{points:number, exact:boolean, gap:number, direction:'in'|'under'|'over'}}
+ * rate d'un ou deux points, 0 au-delà. Une fléchette manquée (`missed`) annule
+ * d'office le palier : aucun point, même si le total tombe juste.
+ * @returns {{points:number, exact:boolean, gap:number, direction:'in'|'under'|'over'|'missed', missed:boolean}}
  *          `gap` : écart au palier, `direction` : de quel côté il est manqué.
  */
-export function gradePalier(total, palier) {
+export function gradePalier(total, palier, missed = false) {
+  if (missed) {
+    return { points: 0, exact: false, gap: 0, direction: 'missed', missed: true }
+  }
+
   if (inPalier(total, palier)) {
-    return { points: PALIER_EXACT_POINTS, exact: true, gap: 0, direction: 'in' }
+    return { points: PALIER_EXACT_POINTS, exact: true, gap: 0, direction: 'in', missed: false }
   }
 
   const direction = total < palier.min ? 'under' : 'over'
@@ -325,6 +330,7 @@ export function gradePalier(total, palier) {
     exact: false,
     gap,
     direction,
+    missed: false,
   }
 }
 
@@ -2081,4 +2087,300 @@ export const pariteTurnComplete = (player) =>
 /** Un joueur a-t-il atteint l'objectif ? */
 export const pariteWon = (player, target = PARITE_TARGET) =>
   (player?.score ?? 0) >= target
+
+/* ------------------------------------------------------------------ */
+/* Trois Couleurs                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Trois fléchettes par tour, comme au Grand Chelem. */
+export const TROIS_COULEURS_DARTS = 3
+
+/**
+ * Trois objectifs indépendants, chacun avec son compte à atteindre :
+ * 3 chiffres noirs différents, 3 chiffres blancs différents, 2 bulls.
+ */
+export const TROIS_COULEURS_GOALS = Object.freeze({
+  black: 3,
+  white: 3,
+  bull: 2,
+})
+
+export const TROIS_COULEURS_OBJECTIVES = [
+  {
+    id: 'black',
+    title: '3 chiffres noirs différents',
+    short: 'Noirs',
+    target: TROIS_COULEURS_GOALS.black,
+    hint: 'Secteurs noirs (20, 18, 13, 10, 2, 3, 7, 8, 14, 12)',
+  },
+  {
+    id: 'white',
+    title: '3 chiffres blancs différents',
+    short: 'Blancs',
+    target: TROIS_COULEURS_GOALS.white,
+    hint: 'Secteurs blancs (1, 4, 5, 6, 9, 11, 15, 16, 17, 19)',
+  },
+  {
+    id: 'bull',
+    title: 'Le bull 2 fois',
+    short: 'Bull',
+    target: TROIS_COULEURS_GOALS.bull,
+    hint: 'Centre de la cible, 25 ou 50 — deux fléchettes distinctes',
+  },
+]
+
+const TROIS_COULEURS_BY_ID = Object.fromEntries(
+  TROIS_COULEURS_OBJECTIVES.map((objective) => [objective.id, objective]),
+)
+
+/**
+ * Le camp d'une fléchette : noir, blanc ou bull. L'anneau ne change rien, un
+ * double 20 reste un chiffre noir. Une fléchette hors cible n'a pas de camp.
+ * @returns {'black'|'white'|'bull'|null}
+ */
+export function troisCouleursSlot(dart) {
+  if (!dart || dart.kind === 'miss') return null
+  if (dart.kind === 'bull') return 'bull'
+  if (dart.kind !== 'sector' || !SEGMENTS.includes(Number(dart.number))) return null
+  return segmentColor(dart.number) === BLACK ? 'black' : 'white'
+}
+
+/** Compte acquis sur un objectif : chiffres différents, ou bulls touchés. */
+export function troisCouleursProgress(player, id) {
+  if (id === 'black') return player?.blacks?.length ?? 0
+  if (id === 'white') return player?.whites?.length ?? 0
+  if (id === 'bull') return player?.bulls?.length ?? 0
+  return 0
+}
+
+/** L'objectif est-il validé ? */
+export function troisCouleursDone(player, id) {
+  const target = TROIS_COULEURS_GOALS[id]
+  return target !== undefined && troisCouleursProgress(player, id) >= target
+}
+
+/** Nombre d'objectifs validés (0 à 3). */
+export const troisCouleursObjectivesDone = (player) =>
+  TROIS_COULEURS_OBJECTIVES.filter((objective) => troisCouleursDone(player, objective.id)).length
+
+/** Le joueur a-t-il validé ses trois objectifs ? */
+export const hasWonTroisCouleurs = (player) =>
+  TROIS_COULEURS_OBJECTIVES.every((objective) => troisCouleursDone(player, objective.id))
+
+/** Les numéros déjà cochés d'une couleur. */
+const troisCouleursNumbers = (player, id) =>
+  id === 'black' ? (player?.blacks ?? []) : (player?.whites ?? [])
+
+/** Les bulls déjà touchés. */
+const troisCouleursBulls = (player) => player?.bulls ?? []
+
+/**
+ * L'objectif visé par une fléchette est-il encore ouvert, et cette touche
+ * ferait-elle avancer le compte ? Un chiffre déjà coché ne fait rien.
+ */
+export function troisCouleursLeads(player, dart) {
+  if (hasWonTroisCouleurs(player)) return false
+
+  const slot = troisCouleursSlot(dart)
+  if (slot === null) return false
+  if (slot === 'bull') return troisCouleursBulls(player).length < TROIS_COULEURS_GOALS.bull
+
+  const numbers = troisCouleursNumbers(player, slot)
+  return numbers.length < TROIS_COULEURS_GOALS[slot] && !numbers.includes(Number(dart.number))
+}
+
+/** L'objectif d'un camp, pour l'affichage. */
+export const troisCouleursObjective = (id) => TROIS_COULEURS_BY_ID[id] ?? null
+
+/**
+ * Applique une fléchette à un joueur dans Trois Couleurs.
+ *
+ * Chaque camp garde sa progression d'un tour à l'autre. Un chiffre ne compte
+ * qu'une fois par couleur, quel que soit l'anneau ; un bull compte à chaque
+ * fléchette, mais deux bulls suffisent. Les trois objectifs peuvent être
+ * validés dans n'importe quel ordre.
+ *
+ * @param {object} player joueur avec `blacks`, `whites` et `bulls`
+ * @param {object} dart la fléchette lancée
+ * @returns {{dart:object, slot:string|null, number:number|null, hit:boolean,
+ *            duplicate:boolean, status:string, completed:object|null,
+ *            progress:{black:number, white:number, bull:number}, won:boolean}}
+ */
+export function applyTroisCouleursDart(player, dart) {
+  if (!Array.isArray(player.blacks)) player.blacks = []
+  if (!Array.isArray(player.whites)) player.whites = []
+  if (!Array.isArray(player.bulls)) player.bulls = []
+
+  const slot = troisCouleursSlot(dart)
+  const number = slot === 'bull' ? dart.value : slot ? Number(dart.number) : null
+
+  const result = (status, extra = {}) => ({
+    dart,
+    slot,
+    number,
+    hit: status === 'marked',
+    duplicate: status === 'duplicate',
+    status,
+    completed: null,
+    progress: {
+      black: player.blacks.length,
+      white: player.whites.length,
+      bull: player.bulls.length,
+    },
+    won: hasWonTroisCouleurs(player),
+    ...extra,
+  })
+
+  if (hasWonTroisCouleurs(player)) return result('won')
+  if (slot === null) return result('miss')
+
+  if (slot === 'bull') {
+    if (player.bulls.length >= TROIS_COULEURS_GOALS.bull) return result('full')
+
+    player.bulls.push(dart.value)
+    const completed =
+      player.bulls.length >= TROIS_COULEURS_GOALS.bull ? TROIS_COULEURS_BY_ID.bull : null
+    return result('marked', { completed })
+  }
+
+  const numbers = slot === 'black' ? player.blacks : player.whites
+  if (numbers.includes(number)) return result('duplicate')
+  if (numbers.length >= TROIS_COULEURS_GOALS[slot]) return result('full')
+
+  numbers.push(number)
+  const completed =
+    numbers.length >= TROIS_COULEURS_GOALS[slot] ? TROIS_COULEURS_BY_ID[slot] : null
+  return result('marked', { completed })
+}
+
+/* ------------------------------------------------------------------ */
+/* L'Échiquier Bicolore                                                */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée, et manches d'une partie. */
+export const ECHIQUIER_DARTS = 3
+export const ECHIQUIER_ROUNDS = 4
+
+/** Les deux camps du duel. Le joueur 1 choisit, l'autre prend l'opposé. */
+export const ECHIQUIER_COLORS = [BLACK, CREAM]
+
+/** Un Bull retire une fléchette à l'adversaire, sans jamais descendre sous une. */
+export const ECHIQUIER_BULL_STEAL = 1
+export const ECHIQUIER_MIN_DARTS = 1
+export const ECHIQUIER_MAX_STEAL = ECHIQUIER_DARTS - ECHIQUIER_MIN_DARTS
+
+/**
+ * Couleur de fond d'une fléchette : celle de sa portion. L'anneau ne change
+ * rien — un double 20 reste un chiffre noir, comme au Grand Chelem. Le centre
+ * et le hors-cible n'ont pas de couleur.
+ * @returns {'black'|'cream'|null}
+ */
+export const echiquierDartColor = (dart) =>
+  dart?.kind === 'sector' ? segmentColor(dart.number) : null
+
+/**
+ * Valeur d'une fléchette : le chiffre touché, jamais le double ni le triple.
+ * Le jeu ne regarde que le fond des chiffres ; les anneaux ne multiplient rien.
+ */
+export const echiquierFaceValue = (dart) =>
+  dart?.kind === 'sector' && SEGMENTS.includes(Number(dart.number)) ? Number(dart.number) : 0
+
+/**
+ * Le camp d'une fléchette face à la couleur du tireur.
+ * Le Bull est neutre ; un manqué casse la volée sans appartenir à un camp.
+ * @returns {'own'|'opponent'|'bull'|'miss'}
+ */
+export function echiquierDartKind(dart, color) {
+  if (dart?.kind === 'bull') return 'bull'
+  if (dart?.kind !== 'sector' || !SEGMENTS.includes(Number(dart.number))) return 'miss'
+  return segmentColor(dart.number) === color ? 'own' : 'opponent'
+}
+
+/** Décrit une fléchette : son camp, sa couleur, sa valeur et le vol du Bull. */
+export function gradeEchiquierDart(dart, color) {
+  const kind = echiquierDartKind(dart, color)
+
+  return {
+    dart,
+    kind,
+    color: echiquierDartColor(dart),
+    value: echiquierFaceValue(dart),
+    steal: kind === 'bull' ? ECHIQUIER_BULL_STEAL : 0,
+  }
+}
+
+/**
+ * Juge une volée « tout ou rien ».
+ *
+ * La volée est propre quand **toutes** ses fléchettes sont dans la couleur du
+ * tireur. Le Bull est neutre pour les points : il ne rapporte rien et ne donne
+ * rien à l'adversaire, mais il n'est pas de la couleur du tireur — une volée
+ * qui en contient n'est donc pas parfaite. En revanche, il retire une fléchette
+ * à l'adversaire, sans jamais descendre celui-ci sous une seule fléchette, d'où
+ * le plafond de `ECHIQUIER_MAX_STEAL`. Un manqué casse aussi la volée.
+ *
+ * Une volée propre ne marque qu'une fois complète — chaque fléchette y rapporte
+ * alors la valeur de son chiffre. Si elle est cassée, les fléchettes de la
+ * couleur du tireur ne rapportent rien, et chaque fléchette de la couleur
+ * adverse donne sa valeur à l'adversaire.
+ *
+ * @param {Array} darts fléchettes lancées
+ * @param {'black'|'cream'} color couleur du tireur
+ * @param {number} allowed fléchettes autorisées pour ce tour
+ * @returns {{entries:Array, clean:boolean, resolved:boolean, perfect:boolean,
+ *            ownPoints:number, givenPoints:number, steals:number, misses:number,
+ *            opponentDarts:number, points:number}}
+ */
+export function gradeEchiquierVolley(darts = [], color, allowed = ECHIQUIER_DARTS) {
+  const entries = darts.map((dart) => gradeEchiquierDart(dart, color))
+  const own = entries.filter((entry) => entry.kind === 'own')
+  const clean = entries.length > 0 && entries.every((entry) => entry.kind === 'own')
+  const resolved = entries.length >= allowed
+  const perfect = clean && resolved
+  const ownPoints = clean ? own.reduce((sum, entry) => sum + entry.value, 0) : 0
+  const givenPoints = entries
+    .filter((entry) => entry.kind === 'opponent')
+    .reduce((sum, entry) => sum + entry.value, 0)
+  const steals = Math.min(
+    ECHIQUIER_MAX_STEAL,
+    entries
+      .filter((entry) => entry.kind === 'bull')
+      .reduce((sum, entry) => sum + entry.steal, 0),
+  )
+
+  return {
+    entries,
+    clean,
+    resolved,
+    perfect,
+    ownPoints,
+    givenPoints,
+    steals,
+    misses: entries.filter((entry) => entry.kind === 'miss').length,
+    opponentDarts: entries.filter((entry) => entry.kind === 'opponent').length,
+    points: perfect ? ownPoints : 0,
+  }
+}
+
+/** Fléchettes autorisées au prochain tour, jamais moins d'une ni plus de trois. */
+export const echiquierDartsAllowed = (player) =>
+  Math.min(
+    ECHIQUIER_DARTS,
+    Math.max(ECHIQUIER_MIN_DARTS, ECHIQUIER_DARTS - (player?.pendingSteal ?? 0)),
+  )
+
+/** Le joueur peut-il encore lancer dans ce tour ? */
+export const echiquierCanThrow = (darts = [], player) =>
+  darts.length < echiquierDartsAllowed(player)
+
+/**
+ * Le vainqueur d'un duel, ou null en cas d'égalité (ou de joueurs manquants).
+ * @returns {0|1|null}
+ */
+export function echiquierWinner(players = []) {
+  const [first, second] = players
+  if (!first || !second) return null
+  if (first.score === second.score) return null
+  return first.score > second.score ? 0 : 1
+}
 

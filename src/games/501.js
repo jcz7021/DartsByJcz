@@ -17,12 +17,14 @@ import {
   confirmDialog,
   dartsDots,
   iconButton,
+  infoDialog,
   playerStrip,
   resultView,
   statCard,
   topBar,
 } from '../lib/ui.js'
 import { createSetupScreen } from '../lib/setup.js'
+import { rules501 } from '../rules/501.js'
 
 const app = $('#app')
 const KEY = STORAGE_KEYS.game501
@@ -244,6 +246,10 @@ function rematch() {
   )
 }
 
+function showRules() {
+  infoDialog(rules501())
+}
+
 /* ------------------------------------------------------------------ */
 /* Vues                                                                */
 /* ------------------------------------------------------------------ */
@@ -296,7 +302,10 @@ function gameView() {
         state.doubleOut ? 'double' : 'simple'
       }`,
       onBack: requestLeave,
-      actions: [iconButton('refresh', 'Nouvelle partie', requestReset)],
+      actions: [
+        iconButton('info', 'Règles du jeu', showRules),
+        iconButton('refresh', 'Nouvelle partie', requestReset),
+      ],
     }),
     el(
       'main',

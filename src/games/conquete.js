@@ -42,6 +42,7 @@ import {
   topBar,
 } from '../lib/ui.js'
 import { createSetupScreen } from '../lib/setup.js'
+import { conqueteRules } from '../rules/conquete.js'
 
 const app = $('#app')
 const KEY = STORAGE_KEYS.conquete
@@ -307,30 +308,7 @@ function rematch() {
 }
 
 function showRules() {
-  infoDialog({
-    title: 'Conquête des 4 Territoires',
-    subtitle: `Validez les quatre quartiers avec ${goalOf()} points chacun.`,
-    children: [
-      el('div', { class: 'grid grid-cols-2 gap-2' }, TERRITORIES.map(rulesTerritory)),
-      el(
-        'ul',
-        { class: 'flex flex-col gap-2 text-sm text-ink-300' },
-        ...[
-          'Chaque fléchette alimente le quartier du numéro touché : un simple vaut son numéro, un double le double, un triple le triple.',
-          `Un quartier est validé dès qu’il atteint ${goalOf()} points, cumulés sur autant de tours que nécessaire.`,
-          'Le Bullseye est un joker : ses 25 ou 50 points vont dans le quartier de votre choix.',
-          'Le premier joueur qui valide les quatre quartiers remporte la partie.',
-        ].map((rule) =>
-          el(
-            'li',
-            { class: 'flex gap-2' },
-            el('span', { class: 'text-dart-violet' }, '·'),
-            el('span', {}, rule),
-          ),
-        ),
-      ),
-    ],
-  })
+  infoDialog(conqueteRules({ goal: goalOf() }))
 }
 
 /* ------------------------------------------------------------------ */
@@ -695,28 +673,6 @@ function controlPanel() {
       'p',
       { class: 'mt-2 text-center text-xs text-ink-500' },
       'Le Bull est un joker : ses points vont au quartier de votre choix.',
-    ),
-  )
-}
-
-function rulesTerritory(territory) {
-  return el(
-    'div',
-    { class: 'rounded-xl border border-ink-800 bg-ink-850 p-2', style: CELLS[territory.id] },
-    el(
-      'div',
-      { class: 'flex items-center gap-1.5' },
-      compass(territory, false),
-      el(
-        'p',
-        { class: 'min-w-0 flex-1 truncate text-xs font-extrabold tracking-wide text-ink-100 uppercase' },
-        territory.name,
-      ),
-    ),
-    el(
-      'p',
-      { class: 'mt-1.5 text-sm font-semibold tabular-nums text-ink-300' },
-      sortedNumbers(territory).join(' · '),
     ),
   )
 }

@@ -71,6 +71,7 @@ import {
   topBar,
 } from '../lib/ui.js'
 import { createSetupScreen } from '../lib/setup.js'
+import { coffreFortRules } from '../rules/coffrefort.js'
 
 const app = $('#app')
 const KEY = STORAGE_KEYS.coffreFort
@@ -1290,59 +1291,11 @@ function dartHint(dart) {
 /* ------------------------------------------------------------------ */
 
 function showRules() {
-  const composing = state?.phase === 'compose'
-  const subtitle = composing
-    ? 'Composez le code, puis ouvrez-le le premier.'
-    : `${countLabel(state.combination.length, 'serrure')} · ${
-        state.ordered === IN_ORDER ? 'dans l’ordre' : 'en désordre'
-      }`
-
-  infoDialog({
-    title: 'Le Coffre-Fort',
-    subtitle,
-    children: [
-      el(
-        'ul',
-        { class: 'flex flex-col gap-2 text-sm text-ink-300' },
-        ...[
-          'Le code se compose à la main avant la partie : de trois à dix serrures, chacune une couleur ou un jet précis.',
-          'Une serrure de couleur s’ouvre avec n’importe quelle zone de cette couleur ; une serrure de jet exige le secteur et l’anneau exacts.',
-          'Chaque joueur dispose de trois fléchettes par volée, et garde sa progression d’une volée à l’autre.',
-          state?.ordered === ANY_ORDER
-            ? 'Les serrures s’ouvrent dans n’importe quel ordre ; le jet qui vise exactement une serrure l’emporte sur la couleur où il est tombé.'
-            : 'Les serrures s’ouvrent dans l’ordre de la combinaison : une fléchette ne peut ouvrir que la première serrure fermée.',
-          'Le premier à ouvrir toutes ses serrures ouvre le coffre.',
-        ].map((rule) =>
-          el(
-            'li',
-            { class: 'flex gap-2' },
-            el('span', { class: 'text-dart-green' }, '·'),
-            el('span', {}, rule),
-          ),
-        ),
-      ),
-      colorLegend(),
-    ],
-  })
-}
-
-/** Les quatre couleurs de la cible, et ce que chacune couvre. */
-function colorLegend() {
-  return el(
-    'div',
-    { class: 'flex flex-col gap-2' },
-    ROULETTE_COLORS.map((color) =>
-      el(
-        'div',
-        { class: 'flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-850 p-2.5' },
-        swatch(color, 16),
-        el(
-          'div',
-          { class: 'min-w-0' },
-          el('p', { class: 'text-xs font-bold text-ink-200' }, colorLabel(color)),
-          el('p', { class: 'mt-0.5 text-xs font-semibold text-ink-400' }, COLORS[color].legend),
-        ),
-      ),
+  infoDialog(
+    coffreFortRules(
+      state?.phase === 'compose'
+        ? { ordered: state.ordered }
+        : { locks: state.combination.length, ordered: state.ordered },
     ),
   )
 }

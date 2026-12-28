@@ -9,8 +9,8 @@
  * du Caméléon, les quatre couleurs du plateau de la Roulette-Couleur, les
  * serrures du Coffre-Fort, les feuilles de l'Arc-en-Ciel, les réservoirs du
  * Sablier Rouge & Vert, la chaîne du Domino des Couleurs, les paris de Noir ou
- * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair et
- * le filtre du catalogue.
+ * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair, les
+ * objectifs de Trois Couleurs et le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -44,6 +44,12 @@ import {
   DOMINO_ROUNDS,
   DOMINO_TOUR_POINTS,
   DOMINO_TRANSITION_POINTS,
+  ECHIQUIER_BULL_STEAL,
+  ECHIQUIER_COLORS,
+  ECHIQUIER_DARTS,
+  ECHIQUIER_MAX_STEAL,
+  ECHIQUIER_MIN_DARTS,
+  ECHIQUIER_ROUNDS,
   EVEN,
   GRAND_CHELEM_DARTS,
   GRAND_CHELEM_OBJECTIVES,
@@ -94,6 +100,9 @@ import {
   SEGMENTS,
   TERRITORIES,
   TERRITORY_GOAL,
+  TROIS_COULEURS_DARTS,
+  TROIS_COULEURS_GOALS,
+  TROIS_COULEURS_OBJECTIVES,
   aimantDart,
   aimantDartLabel,
   aimantPoints,
@@ -104,6 +113,7 @@ import {
   applyGrandChelemDart,
   applyHalveRound,
   applySablierDart,
+  applyTroisCouleursDart,
   arcCollect,
   arcCount,
   arcFull,
@@ -137,9 +147,17 @@ import {
   drawCombination,
   drawExactTotal,
   drawLock,
+  echiquierCanThrow,
+  echiquierDartColor,
+  echiquierDartKind,
+  echiquierDartsAllowed,
+  echiquierFaceValue,
+  echiquierWinner,
   exactTarget,
   expectedColor,
   gradeAimantVolley,
+  gradeEchiquierDart,
+  gradeEchiquierVolley,
   gradeArcDart,
   gradeCameleonDart,
   gradeCameleonVolley,
@@ -164,6 +182,7 @@ import {
   hasClosedAll,
   hasConqueredAll,
   hasWonGrandChelem,
+  hasWonTroisCouleurs,
   inPalier,
   isHalveTarget,
   lockLabel,
@@ -214,10 +233,17 @@ import {
   territoryOf,
   territoryPoints,
   territoryRemaining,
+  troisCouleursDone,
+  troisCouleursLeads,
+  troisCouleursObjective,
+  troisCouleursObjectivesDone,
+  troisCouleursProgress,
+  troisCouleursSlot,
   typedTarget,
   zoneLock,
 } from '../src/lib/darts.js'
 import { GAMES, searchGames } from '../src/data/games.js'
+import { RULES } from '../src/rules/index.js'
 
 /** Une valeur atteignable d'un seul jet ? (S1-S20, D1-D20, T1-T20, 25, 50) */
 const representable = (value) =>
@@ -612,6 +638,24 @@ describe('le juste palier', () => {
         assert.equal(tropHaut.direction, 'over')
       }
     }
+  })
+
+  it('annule d’office le palier dès qu’une fléchette est manquée', () => {
+    for (const palier of PALIERS) {
+      const dedans = gradePalier(palier.min, palier, true)
+      assert.equal(dedans.points, 0, `${palier.min} dans le palier ${palier.round} mais manqué`)
+      assert.equal(dedans.exact, false)
+      assert.equal(dedans.missed, true)
+      assert.equal(dedans.direction, 'missed')
+
+      const presque = gradePalier(palier.min - 1, palier, true)
+      assert.equal(presque.points, 0, 'pas de point de consolation avec une fléchette manquée')
+    }
+
+    const derniere = palierOf(PALIER_ROUNDS)
+    assert.equal(gradePalier(180, derniere, true).points, 0, 'la manche sans limite haute non plus')
+
+    assert.equal(gradePalier(palierOf(1).min, palierOf(1)).missed, false, 'sans manquée, rien ne change')
   })
 
   it('traite la dernière manche comme sans limite haute', () => {
@@ -1134,6 +1178,8 @@ describe('le filtre du catalogue', () => {
     assert.deepEqual(hrefs('froid'), ['/chaudfroid.html'], 'sans accent ni esperluette')
     assert.deepEqual(hrefs('pair'), ['/pairouimpair.html'])
     assert.deepEqual(hrefs('impair'), ['/pairouimpair.html'])
+    assert.deepEqual(hrefs('echiquier'), ['/echiquier.html'])
+    assert.deepEqual(hrefs('echiquier bicolore'), ['/echiquier.html'])
     assert.deepEqual(hrefs('zzz'), [])
   })
 
@@ -1146,6 +1192,22 @@ describe('le filtre du catalogue', () => {
       assert.ok(hrefs(query).includes('/roulettecouleur.html'), `« ${query} » trouve la Roulette-Couleur`)
       assert.ok(hrefs(query).includes('/sablier.html'), `« ${query} » trouve le Sablier`)
     }
+  })
+})
+
+describe('les règles du catalogue', () => {
+  it('chaque jeu disponible a ses règles détaillées', () => {
+    for (const game of GAMES) {
+      assert.equal(typeof RULES[game.id], 'function', `règles manquantes pour ${game.id}`)
+    }
+  })
+
+  it('aucune règle orpheline', () => {
+    const ids = new Set(GAMES.map((game) => game.id))
+    assert.deepEqual(
+      Object.keys(RULES).filter((id) => !ids.has(id)),
+      [],
+    )
   })
 })
 
@@ -2514,5 +2576,370 @@ describe('pair ou impair', () => {
     assert.equal(pariteWon({ score: 10 }, 15), false)
     assert.equal(pariteWon({ score: -1 }), false)
     assert.equal(pariteWon({}), false)
+  })
+})
+
+describe('trois couleurs', () => {
+  const S20 = () => sectorDart(20)
+  const D20 = () => sectorDart(20, 2)
+  const T20 = () => sectorDart(20, 3)
+  const S1 = () => sectorDart(1)
+  const D16 = () => sectorDart(16, 2)
+  const S19 = () => sectorDart(19)
+  const B25 = () => bullDart(25)
+  const B50 = () => bullDart(50)
+  const miss = () => missDart()
+  const player = () => ({ name: 'Alice', blacks: [], whites: [], bulls: [] })
+
+  it('se joue en trois fléchettes et fixe les trois objectifs', () => {
+    assert.equal(TROIS_COULEURS_DARTS, 3)
+    assert.deepEqual(TROIS_COULEURS_GOALS, { black: 3, white: 3, bull: 2 })
+    assert.deepEqual(
+      TROIS_COULEURS_OBJECTIVES.map((objective) => objective.id),
+      ['black', 'white', 'bull'],
+    )
+    assert.deepEqual(
+      TROIS_COULEURS_OBJECTIVES.map((objective) => objective.target),
+      [3, 3, 2],
+    )
+    assert.equal(troisCouleursObjective('bull'), TROIS_COULEURS_OBJECTIVES[2])
+    assert.equal(troisCouleursObjective('inconnu'), null)
+  })
+
+  it('range chaque fléchette dans son camp, quel que soit l’anneau', () => {
+    assert.equal(troisCouleursSlot(S20()), 'black')
+    assert.equal(troisCouleursSlot(D20()), 'black')
+    assert.equal(troisCouleursSlot(T20()), 'black')
+    assert.equal(troisCouleursSlot(sectorDart(18)), 'black')
+
+    assert.equal(troisCouleursSlot(S1()), 'white')
+    assert.equal(troisCouleursSlot(D16()), 'white')
+    assert.equal(troisCouleursSlot(sectorDart(19, 3)), 'white')
+
+    assert.equal(troisCouleursSlot(B25()), 'bull')
+    assert.equal(troisCouleursSlot(B50()), 'bull')
+
+    assert.equal(troisCouleursSlot(miss()), null)
+    assert.equal(troisCouleursSlot(undefined), null)
+  })
+
+  it('compte trois chiffres différents par couleur', () => {
+    const alice = player()
+
+    let res = applyTroisCouleursDart(alice, S20())
+    assert.equal(res.status, 'marked')
+    assert.equal(res.hit, true)
+    assert.equal(res.slot, 'black')
+    assert.equal(res.number, 20)
+    assert.equal(res.progress.black, 1)
+    assert.equal(res.progress.white, 0)
+    assert.equal(res.progress.bull, 0)
+
+    // Un double 20 est toujours le 20 : déjà coché.
+    res = applyTroisCouleursDart(alice, D20())
+    assert.equal(res.status, 'duplicate')
+    assert.equal(res.duplicate, true)
+    assert.equal(res.hit, false)
+    assert.equal(res.progress.black, 1)
+    assert.deepEqual(alice.blacks, [20])
+
+    res = applyTroisCouleursDart(alice, T20())
+    assert.equal(res.status, 'duplicate')
+    assert.deepEqual(alice.blacks, [20])
+
+    res = applyTroisCouleursDart(alice, sectorDart(18))
+    assert.equal(res.status, 'marked')
+    assert.equal(res.progress.black, 2)
+    assert.equal(res.completed, null)
+
+    res = applyTroisCouleursDart(alice, sectorDart(13))
+    assert.equal(res.status, 'marked')
+    assert.equal(res.progress.black, 3)
+    assert.equal(res.completed.id, 'black')
+    assert.equal(res.won, false, 'les blancs et le bull restent à valider')
+    assert.equal(troisCouleursDone(alice, 'black'), true)
+    assert.equal(troisCouleursObjectivesDone(alice), 1)
+
+    // Une quatrième touche noire ne fait pas déborder l'objectif.
+    res = applyTroisCouleursDart(alice, sectorDart(10))
+    assert.equal(res.status, 'full')
+    assert.equal(res.hit, false)
+    assert.equal(res.progress.black, 3)
+    assert.deepEqual(alice.blacks, [20, 18, 13])
+  })
+
+  it('demande deux fléchettes distinctes pour le bull', () => {
+    const alice = player()
+
+    let res = applyTroisCouleursDart(alice, B25())
+    assert.equal(res.status, 'marked')
+    assert.equal(res.slot, 'bull')
+    assert.equal(res.number, 25)
+    assert.equal(res.progress.bull, 1)
+    assert.equal(res.completed, null)
+
+    res = applyTroisCouleursDart(alice, B50())
+    assert.equal(res.status, 'marked')
+    assert.equal(res.number, 50)
+    assert.equal(res.progress.bull, 2)
+    assert.equal(res.completed.id, 'bull')
+    assert.deepEqual(alice.bulls, [25, 50])
+
+    // Un troisième bull ne compte plus.
+    res = applyTroisCouleursDart(alice, B25())
+    assert.equal(res.status, 'full')
+    assert.equal(res.progress.bull, 2)
+    assert.deepEqual(alice.bulls, [25, 50])
+  })
+
+  it('valide les trois objectifs dans n’importe quel ordre et gagne', () => {
+    const alice = player()
+
+    // Le bull d'abord, puis les blancs, puis les noirs.
+    applyTroisCouleursDart(alice, B25())
+    applyTroisCouleursDart(alice, B50())
+
+    applyTroisCouleursDart(alice, S1())
+    applyTroisCouleursDart(alice, D16())
+    let res = applyTroisCouleursDart(alice, S19())
+    assert.equal(res.completed.id, 'white')
+    assert.equal(res.won, false)
+    assert.equal(troisCouleursObjectivesDone(alice), 2)
+
+    applyTroisCouleursDart(alice, S20())
+    applyTroisCouleursDart(alice, sectorDart(18))
+    res = applyTroisCouleursDart(alice, sectorDart(13))
+    assert.equal(res.completed.id, 'black')
+    assert.equal(res.won, true)
+    assert.equal(hasWonTroisCouleurs(alice), true)
+    assert.equal(troisCouleursObjectivesDone(alice), 3)
+
+    // Une fois les trois camps validés, plus rien ne bouge.
+    res = applyTroisCouleursDart(alice, sectorDart(10))
+    assert.equal(res.status, 'won')
+    assert.equal(res.hit, false)
+    assert.equal(alice.blacks.length, 3)
+  })
+
+  it('ne gagne pas tant qu’un camp manque', () => {
+    const alice = player()
+    for (const dart of [S20(), sectorDart(18), sectorDart(13), S1(), D16(), S19(), B25()]) {
+      applyTroisCouleursDart(alice, dart)
+    }
+
+    assert.equal(troisCouleursDone(alice, 'black'), true)
+    assert.equal(troisCouleursDone(alice, 'white'), true)
+    assert.equal(troisCouleursDone(alice, 'bull'), false)
+    assert.equal(hasWonTroisCouleurs(alice), false)
+    assert.equal(troisCouleursObjectivesDone(alice), 2)
+  })
+
+  it('ignore une fléchette hors cible', () => {
+    const alice = player()
+    const res = applyTroisCouleursDart(alice, miss())
+
+    assert.equal(res.status, 'miss')
+    assert.equal(res.slot, null)
+    assert.equal(res.number, null)
+    assert.equal(res.hit, false)
+    assert.deepEqual(res.progress, { black: 0, white: 0, bull: 0 })
+    assert.equal(res.won, false)
+    assert.deepEqual(alice.blacks, [])
+    assert.deepEqual(alice.whites, [])
+    assert.deepEqual(alice.bulls, [])
+  })
+
+  it('indique les touches qui font encore avancer un objectif', () => {
+    const alice = player()
+
+    assert.equal(troisCouleursLeads(alice, S20()), true)
+    assert.equal(troisCouleursLeads(alice, S1()), true)
+    assert.equal(troisCouleursLeads(alice, B25()), true)
+    assert.equal(troisCouleursLeads(alice, miss()), false)
+
+    applyTroisCouleursDart(alice, S20())
+    assert.equal(troisCouleursLeads(alice, D20()), false, 'un 20 déjà coché ne fait rien')
+    assert.equal(troisCouleursLeads(alice, sectorDart(18)), true)
+
+    alice.blacks = [20, 18, 13]
+    assert.equal(troisCouleursLeads(alice, sectorDart(10)), false)
+    assert.equal(troisCouleursLeads(alice, S1()), true, 'les blancs restent ouverts')
+
+    alice.bulls = [25]
+    assert.equal(troisCouleursLeads(alice, B50()), true)
+    alice.bulls = [25, 50]
+    assert.equal(troisCouleursLeads(alice, B25()), false)
+
+    const done = { blacks: [20, 18, 13], whites: [1, 16, 19], bulls: [25, 50] }
+    assert.equal(troisCouleursLeads(done, sectorDart(10)), false)
+  })
+
+  it('initialise les comptes d’un joueur vierge', () => {
+    const alice = {}
+
+    assert.equal(troisCouleursProgress(alice, 'black'), 0)
+    assert.equal(troisCouleursProgress(alice, 'white'), 0)
+    assert.equal(troisCouleursProgress(alice, 'bull'), 0)
+    assert.equal(troisCouleursProgress(alice, 'inconnu'), 0)
+    assert.equal(troisCouleursDone(alice, 'black'), false)
+    assert.equal(troisCouleursDone(alice, 'inconnu'), false)
+    assert.equal(hasWonTroisCouleurs(alice), false)
+
+    applyTroisCouleursDart(alice, S20())
+    applyTroisCouleursDart(alice, S1())
+    applyTroisCouleursDart(alice, B25())
+
+    assert.deepEqual(alice.blacks, [20])
+    assert.deepEqual(alice.whites, [1])
+    assert.deepEqual(alice.bulls, [25])
+  })
+})
+
+describe('l’échiquier bicolore', () => {
+  const S20 = () => sectorDart(20)
+  const S18 = () => sectorDart(18)
+  const S13 = () => sectorDart(13)
+  const S1 = () => sectorDart(1)
+  const S19 = () => sectorDart(19)
+  const B25 = () => bullDart(25)
+  const B50 = () => bullDart(50)
+  const miss = () => missDart()
+
+  it('se joue en quatre manches de trois fléchettes', () => {
+    assert.equal(ECHIQUIER_DARTS, 3)
+    assert.equal(ECHIQUIER_ROUNDS, 4)
+    assert.deepEqual(ECHIQUIER_COLORS, [BLACK, CREAM])
+    assert.equal(ECHIQUIER_BULL_STEAL, 1)
+    assert.equal(ECHIQUIER_MIN_DARTS, 1)
+    assert.equal(ECHIQUIER_MAX_STEAL, 2, 'un Bull ne peut pas retirer plus de deux fléchettes')
+  })
+
+  it('lit le fond du chiffre, jamais l’anneau', () => {
+    assert.equal(echiquierDartColor(S20()), BLACK)
+    assert.equal(echiquierDartColor(sectorDart(20, 3)), BLACK, 'un triple 20 reste noir')
+    assert.equal(echiquierDartColor(S1()), CREAM)
+    assert.equal(echiquierDartColor(sectorDart(19, 2)), CREAM, 'un double 19 reste blanc')
+    assert.equal(echiquierDartColor(B25()), null)
+    assert.equal(echiquierDartColor(B50()), null)
+    assert.equal(echiquierDartColor(miss()), null)
+  })
+
+  it('ne retient que la valeur du chiffre', () => {
+    assert.equal(echiquierFaceValue(S20()), 20)
+    assert.equal(echiquierFaceValue(sectorDart(20, 2)), 20, 'le double ne vaut pas 40')
+    assert.equal(echiquierFaceValue(sectorDart(20, 3)), 20, 'le triple ne vaut pas 60')
+    assert.equal(echiquierFaceValue(S1()), 1)
+    assert.equal(echiquierFaceValue(B50()), 0)
+    assert.equal(echiquierFaceValue(miss()), 0)
+  })
+
+  it('range chaque fléchette dans son camp, ou dans le neutre', () => {
+    assert.equal(echiquierDartKind(S20(), BLACK), 'own')
+    assert.equal(echiquierDartKind(S1(), BLACK), 'opponent')
+    assert.equal(echiquierDartKind(S1(), CREAM), 'own')
+    assert.equal(echiquierDartKind(S20(), CREAM), 'opponent')
+    assert.equal(echiquierDartKind(B25(), BLACK), 'bull')
+    assert.equal(echiquierDartKind(B50(), CREAM), 'bull')
+    assert.equal(echiquierDartKind(miss(), BLACK), 'miss')
+  })
+
+  it('marque une volée parfaite, tout ou rien', () => {
+    const volee = gradeEchiquierVolley([S20(), S18(), S13()], BLACK)
+
+    assert.equal(volee.clean, true)
+    assert.equal(volee.resolved, true)
+    assert.equal(volee.perfect, true)
+    assert.equal(volee.ownPoints, 51)
+    assert.equal(volee.points, 51)
+    assert.equal(volee.givenPoints, 0)
+    assert.equal(volee.steals, 0)
+    assert.equal(volee.misses, 0)
+    assert.equal(volee.opponentDarts, 0)
+    assert.deepEqual(volee.entries.map((entry) => entry.kind), ['own', 'own', 'own'])
+  })
+
+  it('ne paie qu’une volée complète', () => {
+    const partielle = gradeEchiquierVolley([S20(), S18()], BLACK)
+
+    assert.equal(partielle.clean, true, 'les deux fléchettes sont dans la bonne couleur')
+    assert.equal(partielle.resolved, false, 'il reste une fléchette')
+    assert.equal(partielle.perfect, false)
+    assert.equal(partielle.ownPoints, 38, 'le total est en attente')
+    assert.equal(partielle.points, 0, 'rien n’est acquis avant la troisième fléchette')
+
+    const complete = gradeEchiquierVolley([S20(), S18(), S13()], BLACK)
+    assert.equal(complete.perfect, true)
+    assert.equal(complete.points, 51)
+  })
+
+  it('casse la volée sur une fléchette adverse, et lui donne son chiffre', () => {
+    const volee = gradeEchiquierVolley([S20(), S1(), S18()], BLACK)
+
+    assert.equal(volee.clean, false)
+    assert.equal(volee.perfect, false)
+    assert.equal(volee.ownPoints, 0, 'les 20 et 18 ne rapportent plus rien')
+    assert.equal(volee.givenPoints, 1, 'le 1 blanc va à l’adversaire')
+    assert.equal(volee.opponentDarts, 1)
+    assert.equal(volee.points, 0)
+  })
+
+  it('additionne toutes les fléchettes adverses d’une volée cassée', () => {
+    const volee = gradeEchiquierVolley([S1(), S19(), S20()], BLACK)
+
+    assert.equal(volee.givenPoints, 20, '1 + 19 pour l’adversaire')
+    assert.equal(volee.ownPoints, 0)
+    assert.equal(volee.opponentDarts, 2)
+    assert.equal(volee.points, 0)
+  })
+
+  it('casse la volée sur le Bull, mais lui fait voler une fléchette', () => {
+    const volee = gradeEchiquierVolley([S20(), B50(), S18()], BLACK)
+
+    assert.equal(volee.clean, false, 'le Bull n’est pas de la couleur du tireur')
+    assert.equal(volee.perfect, false)
+    assert.equal(volee.ownPoints, 0, 'les 20 et 18 ne rapportent rien')
+    assert.equal(volee.points, 0)
+    assert.equal(volee.steals, ECHIQUIER_BULL_STEAL)
+    assert.deepEqual(volee.entries.map((entry) => entry.kind), ['own', 'bull', 'own'])
+
+    const bullSeul = gradeEchiquierVolley([B25(), B50()], BLACK)
+    assert.equal(bullSeul.clean, false, 'sans fléchette dans sa couleur, rien ne marque')
+    assert.equal(bullSeul.points, 0)
+    assert.equal(bullSeul.steals, 2)
+
+    const troisBulls = gradeEchiquierVolley([B25(), B50(), B25()], BLACK)
+    assert.equal(troisBulls.steals, ECHIQUIER_MAX_STEAL, 'le vol est plafonné à deux fléchettes')
+  })
+
+  it('casse la volée sur un manqué', () => {
+    const volee = gradeEchiquierVolley([S20(), miss(), S18()], BLACK)
+
+    assert.equal(volee.clean, false)
+    assert.equal(volee.perfect, false)
+    assert.equal(volee.ownPoints, 0)
+    assert.equal(volee.misses, 1)
+    assert.equal(volee.points, 0)
+  })
+
+  it('borne les fléchettes volées entre une et trois', () => {
+    assert.equal(echiquierDartsAllowed({ pendingSteal: 0 }), 3)
+    assert.equal(echiquierDartsAllowed({ pendingSteal: 1 }), 2)
+    assert.equal(echiquierDartsAllowed({ pendingSteal: 2 }), 1)
+    assert.equal(echiquierDartsAllowed({ pendingSteal: 9 }), 1, 'jamais zéro fléchette')
+    assert.equal(echiquierDartsAllowed({ pendingSteal: -2 }), 3, 'jamais plus de trois fléchettes')
+    assert.equal(echiquierDartsAllowed({}), 3)
+    assert.equal(echiquierDartsAllowed(), 3)
+
+    assert.equal(echiquierCanThrow([], { pendingSteal: 1 }), true)
+    assert.equal(echiquierCanThrow([S20()], { pendingSteal: 1 }), true)
+    assert.equal(echiquierCanThrow([S20(), S18()], { pendingSteal: 1 }), false)
+  })
+
+  it('désigne le vainqueur, ou l’égalité', () => {
+    assert.equal(echiquierWinner([{ score: 42 }, { score: 37 }]), 0)
+    assert.equal(echiquierWinner([{ score: 37 }, { score: 42 }]), 1)
+    assert.equal(echiquierWinner([{ score: 40 }, { score: 40 }]), null, 'égalité')
+    assert.equal(echiquierWinner([{ score: 10 }]), null)
+    assert.equal(echiquierWinner([]), null)
   })
 })

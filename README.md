@@ -62,6 +62,9 @@ npm run dev      # http://localhost:5173
 - **Pile dans le palier : 2 points.** À un ou deux points près : 1 point de
   consolation. Au-delà : rien — le total ne redescend jamais, une volée trop
   forte est perdue.
+- **Une fléchette manquée annule d'office le palier** : la volée s'arrête là
+  (les fléchettes restantes ne sont pas lancées) et ne rapporte aucun point,
+  même si le total tombe juste.
 - **Jauge du palier** : la bande verte est la cible, le curseur suit le total de
   la volée en direct et prend la couleur du verdict (vert, ambre, neutre).
 - **Total projeté sur chaque touche** : le pavé annonce le total qu'une
@@ -277,6 +280,41 @@ npm run dev      # http://localhost:5173
 - Premier à **10 points** (objectif réglable à 5, 10 ou 15). Détail fléchette par fléchette en fin
   de partie, prédictions justes et manquées comprises.
 
+### Trois Couleurs
+
+- **Trois camps à valider**, dans n'importe quel ordre : **3 chiffres noirs différents**,
+  **3 chiffres blancs différents** et **le bull 2 fois**.
+- Les couleurs sont celles de la cible réelle : portions noires
+  `20 18 13 10 2 3 7 8 14 12`, portions crème pour les autres. **L'anneau ne change rien** :
+  un double 20 reste un 20, donc un chiffre noir — et il ne compte qu'une fois.
+- Le **bull** se joue sur le centre : **25 ou 50**, mais il faut **deux fléchettes distinctes**
+  pour valider son objectif.
+- **Trois fléchettes par tour.** Les objectifs sont indépendants : un bull peut être marqué avant
+  les chiffres, et chaque camp garde sa progression d'une volée à l'autre.
+- **Les trois objectifs sous les yeux** : chaque camp affiche ses chiffres déjà cochés et ses bulls.
+  Le pavé cercle d'ambre les touches qui feraient encore avancer un objectif ; les numéros déjà
+  cochés s'annoncent « coché ».
+- Le premier à valider les trois objectifs gagne. Détail des trois camps en fin de partie.
+
+### L’Échiquier Bicolore
+
+- Un **duel en quatre manches** où les chiffres n’ont d’importance que par leur fond. Le joueur 1
+  choisit son camp — **Noir** ou **Blanc** —, le joueur 2 prend le camp opposé.
+- **Tout ou rien** : pour marquer, toutes les fléchettes de la volée doivent tomber dans la couleur
+  du tireur. Chacune rapporte alors la **valeur de son chiffre** — l’anneau ne change rien, un
+  double 20 reste un 20.
+- Une fléchette dans la **couleur adverse** donne sa valeur à l’adversaire, et les fléchettes de la
+  couleur du tireur ne rapportent rien sur cette volée. Un **manqué** ou un **Bull** cassent aussi
+  la volée.
+- Le **Bull (25 ou 50)** est neutre pour les points : il ne rapporte rien, mais il n’est pas de la
+  couleur du tireur et **casse donc la volée**. En revanche, il **retire une fléchette** à
+  l’adversaire pour son prochain tour. Plusieurs Bulls peuvent ainsi réduire un tour à un seul jet,
+  jamais à zéro.
+- **Quatre manches**, une volée de trois fléchettes par joueur et par manche. Le score cumulé le
+  plus élevé l’emporte ; en cas d’égalité, la partie est nulle.
+- Le panneau de volée montre le total **en attente** tant que la volée reste propre, puis le
+  verdict : points acquis, points donnés à l’adversaire, ou fléchette barrée par le Bull.
+
 ## Structure
 
 ```
@@ -298,6 +336,8 @@ aimantcentral.html   Page de L'Aimant Central
 noiroublanc.html     Page de Noir ou Blanc
 chaudfroid.html      Page de Chaud & Froid
 pairouimpair.html    Page de Pair ou Impair
+troiscouleurs.html   Page de Trois Couleurs
+echiquier.html       Page de L’Échiquier Bicolore
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme) + composants (.key, .btn, .card…)
@@ -321,18 +361,25 @@ src/
     noiroublanc.js   Moteur et vue de Noir ou Blanc
     chaudfroid.js    Moteur et vue de Chaud & Froid
     pairouimpair.js  Moteur et vue de Pair ou Impair
+    troiscouleurs.js Moteur et vue de Trois Couleurs
+    echiquier.js     Moteur et vue de L’Échiquier Bicolore
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
                      ondes de choc, réservoirs du Sablier, chaîne du Domino,
                      zones de L'Aimant Central, règles de Noir ou Blanc,
-                     températures de Chaud & Froid, parités de Pair ou Impair
+                     températures de Chaud & Froid, parités de Pair ou Impair,
+                     objectifs de Trois Couleurs, volées de L’Échiquier Bicolore
                      (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage
     ui.js            Composants partagés (barre, bandeau, dialogues, résultats)
     setup.js         Écran de configuration d'une partie
+  rules/
+    index.js         Règles détaillées de chaque jeu (RULES, par identifiant)
+    commun.js        Utilitaires des écrans de règles (signes, pastilles)
+    <jeu>.js         Contenu de la modale de règles d'un jeu
 tests/
   rules.test.mjs     Tests des règles (node --test)
 ```
@@ -343,10 +390,13 @@ tests/
    sans valeur de repli par l'accueil.
 2. Créer `monjeu.html` sur le modèle de `501.html`.
 3. Créer `src/games/monjeu.js`.
-4. Déclarer la page dans `build.rollupOptions.input` (`vite.config.js`).
-5. Ajouter la page à `@source` (`src/style.css`) et le jeu à la description `<meta>` de
+4. Créer `src/rules/monjeu.js` — les options d'un `infoDialog` (titre, sous-titre, contenu) —
+   et l'inscrire dans `RULES` (`src/rules/index.js`) : la partie et le bouton « Règles » de
+   l'accueil partagent ainsi la même modale.
+5. Déclarer la page dans `build.rollupOptions.input` (`vite.config.js`).
+6. Ajouter la page à `@source` (`src/style.css`) et le jeu à la description `<meta>` de
    `index.html` — Tailwind ne scanne que les sources déclarées.
-6. Déclarer la clé de la partie dans `STORAGE_KEYS` (`src/lib/storage.js`) : c'est elle que
+7. Déclarer la clé de la partie dans `STORAGE_KEYS` (`src/lib/storage.js`) : c'est elle que
    l'accueil lit pour signaler une partie en cours.
 
 ## Conception
@@ -363,7 +413,12 @@ tests/
   description et les atouts, casse et accents mis de côté, et exige tous les mots tapés
   (`searchGames`). La barre reste épinglée en haut de la liste ; seule la liste est
   re-rendue pendant la frappe, jamais le champ — le curseur y reste.
-- **Règles** : `src/lib/darts.js` ne contient que des fonctions pures, testées
+- **Règles détaillées** : chaque jeu déclare sa modale dans `src/rules/<jeu>.js`
+  (options d'`infoDialog`), partagée par le bouton « Règles du jeu » en partie et par
+  le bouton « Règles » de sa carte sur l'accueil. Depuis l'accueil, la modale s'ouvre
+  sans lancer de partie, avec les réglages par défaut ; en partie, le sous-titre et les
+  valeurs suivent les réglages en cours (objectif, tours, ordre des serrures…).
+- **Règles pures** : `src/lib/darts.js` ne contient que des fonctions pures, testées
   sans navigateur.
 
 ## Limites connues

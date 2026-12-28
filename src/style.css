@@ -19,6 +19,8 @@
 @source '../noiroublanc.html';
 @source '../chaudfroid.html';
 @source '../pairouimpair.html';
+@source '../troiscouleurs.html';
+@source '../echiquier.html';
 @source './**/*.js';
 
 @theme {

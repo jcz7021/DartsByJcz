@@ -48,7 +48,7 @@ export const GAMES = [
     name: 'Le Juste Palier',
     tagline: 'Dosez la force de vos volées',
     description:
-      'Cinq manches, cinq fourchettes à atteindre en trois fléchettes. Pile dans le palier : 2 points. À un ou deux points près : 1 point de consolation. Une volée trop forte ne se rattrape pas.',
+      'Cinq manches, cinq fourchettes à atteindre en trois fléchettes. Pile dans le palier : 2 points. À un ou deux points près : 1 point de consolation. Une fléchette manquée annule le palier, et une volée trop forte ne se rattrape pas.',
     href: '/justepalier.html',
     players: '2 à 8 joueurs',
     features: ['5 paliers progressifs', 'Jauge en direct', 'Total projeté sur chaque touche'],
@@ -239,6 +239,34 @@ export const GAMES = [
     storageKey: 'game:pairouimpair',
     available: true,
   },
+  {
+    id: 'troiscouleurs',
+    name: 'Trois Couleurs',
+    tagline: 'Noir, blanc et bull : trois camps à valider',
+    description:
+      'Trois objectifs indépendants à cocher : 3 chiffres noirs différents, 3 chiffres blancs différents, puis le bull 2 fois. Un chiffre ne compte qu’une seule fois par couleur, et l’anneau ne change rien. Trois fléchettes par tour, le premier à tout valider gagne.',
+    href: '/troiscouleurs.html',
+    players: '2 à 8 joueurs',
+    features: ['3 objectifs indépendants', 'Chiffres tous différents', 'Trois fléchettes par tour'],
+    accent: 'troiscouleurs',
+    icon: 'triad',
+    storageKey: 'game:troiscouleurs',
+    available: true,
+  },
+  {
+    id: 'echiquier',
+    name: 'L’Échiquier Bicolore',
+    tagline: 'Tout ou rien, dans votre couleur',
+    description:
+      'Un duel en quatre manches où les chiffres n’ont d’importance que par leur fond. Choisissez votre camp, noir ou blanc, et plantez toutes vos fléchettes dans votre couleur pour marquer. Une fléchette dans la couleur adverse donne sa valeur à l’adversaire ; le Bull, neutre, casse la volée mais retire une fléchette à l’adversaire pour son prochain tour.',
+    href: '/echiquier.html',
+    players: 'Duel à 2 joueurs',
+    features: ['Tout ou rien', '4 manches', 'Le Bull vole une fléchette'],
+    accent: 'echiquier',
+    icon: 'checker',
+    storageKey: 'game:echiquier',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
@@ -342,6 +370,22 @@ export const ACCENTS = {
     badge: 'bg-dart-violet/15 text-dart-violet',
     icon: 'text-dart-sky',
     glow: 'from-dart-violet/10',
+  },
+  // L'accent de Trois Couleurs reprend les trois camps du jeu : le crème de la
+  // cible, le noir des surfaces et le rouge du bull.
+  troiscouleurs: {
+    ring: 'hover:border-dart-cream/60',
+    badge: 'bg-dart-red/15 text-dart-red',
+    icon: 'text-dart-cream',
+    glow: 'from-dart-cream/10',
+  },
+  // L'accent de L'Échiquier Bicolore oppose le crème de la cible à l'ambre du
+  // Bull, seule zone neutre du jeu.
+  echiquier: {
+    ring: 'hover:border-dart-cream/60',
+    badge: 'bg-dart-amber/15 text-dart-amber',
+    icon: 'text-dart-cream',
+    glow: 'from-dart-cream/10',
   },
 }
 

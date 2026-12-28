@@ -25,12 +25,14 @@ import {
   confirmDialog,
   dartsDots,
   iconButton,
+  infoDialog,
   playerStrip,
   resultView,
   statCard,
   topBar,
 } from '../lib/ui.js'
 import { createSetupScreen } from '../lib/setup.js'
+import { cricketRules } from '../rules/cricket.js'
 
 const app = $('#app')
 const KEY = STORAGE_KEYS.cricket
@@ -241,6 +243,10 @@ function rematch() {
   )
 }
 
+function showRules() {
+  infoDialog(cricketRules())
+}
+
 /* ------------------------------------------------------------------ */
 /* Vues                                                                */
 /* ------------------------------------------------------------------ */
@@ -280,7 +286,10 @@ function gameView() {
       // Rappel permanent : l'en-tête de la grille défile hors écran.
       subtitle: `${player.name} · ${player.score} pts · ${closedCount(player)}/${CRICKET_TARGETS.length} fermées`,
       onBack: requestLeave,
-      actions: [iconButton('refresh', 'Nouvelle partie', requestReset)],
+      actions: [
+        iconButton('info', 'Règles du jeu', showRules),
+        iconButton('refresh', 'Nouvelle partie', requestReset),
+      ],
     }),
     el(
       'main',
