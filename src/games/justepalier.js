@@ -4,6 +4,7 @@
  * Cinq manches, cinq fourchettes à atteindre : chaque joueur lance une volée de
  * trois fléchettes et doit poser son total à l'intérieur du palier de la manche.
  * Pile dedans, 2 points ; à un ou deux points près, 1 point de consolation.
+ * Une fléchette manquée annule d'office le palier et clôt la volée : aucun point.
  *
  * Disposition : le palier est matérialisé par une jauge horizontale. La bande
  * verte est la cible, le curseur suit le total de la volée en direct, et chaque
@@ -15,7 +16,6 @@ import '../style.css'
 import { el, render, $ } from '../lib/dom.js'
 import { icon } from '../lib/icons.js'
 import {
-  PALIERS,
   PALIER_DARTS,
   PALIER_EXACT_POINTS,
   PALIER_NEAR_POINTS,
@@ -41,6 +41,7 @@ import {
   topBar,
 } from '../lib/ui.js'
 import { createSetupScreen } from '../lib/setup.js'
+import { justePalierRules } from '../rules/justepalier.js'
 
 const app = $('#app')
 const KEY = STORAGE_KEYS.justePalier
@@ -78,7 +79,9 @@ function snapshot() {
 const activePlayer = () => state.players[state.activeIndex]
 const palier = () => palierOf(state.round)
 const volleyTotal = () => state.volley.reduce((sum, dart) => sum + dart.value, 0)
-const volleyComplete = () => state.volley.length >= PALIER_DARTS
+const volleyMissed = () => state.volley.some((dart) => dart.value === 0)
+// Une manquée perd le palier : la volée s'arrête là, sans les fléchettes restantes.
+const volleyComplete = () => state.volley.length >= PALIER_DARTS || volleyMissed()
 const isLastVolley = () =>
   state.round >= PALIER_ROUNDS && state.activeIndex === state.players.length - 1
 
@@ -140,11 +143,12 @@ function endVolley() {
 
   const player = activePlayer()
   const total = volleyTotal()
-  const graded = gradePalier(total, palier())
+  const missed = volleyMissed()
+  const graded = gradePalier(total, palier(), missed)
 
   player.points += graded.points
-  player.darts += PALIER_DARTS
-  player.volleys.push({ round: state.round, total, points: graded.points })
+  player.darts += state.volley.length
+  player.volleys.push({ round: state.round, total, points: graded.points, missed })
   if (graded.exact) player.exact += 1
   else if (graded.points === PALIER_NEAR_POINTS) player.near += 1
 
@@ -209,53 +213,7 @@ function rematch() {
 }
 
 function showRules() {
-  infoDialog({
-    title: 'Le Juste Palier',
-    subtitle: 'Cinq manches, cinq fourchettes à atteindre en trois fléchettes.',
-    children: [
-      el(
-        'ul',
-        { class: 'flex flex-col gap-2' },
-        PALIERS.map((item) =>
-          el(
-            'li',
-            {
-              class: `flex items-center gap-3 rounded-xl border px-3 py-2 ${
-                item.max === null ? 'border-dart-sky/40 bg-dart-sky/5' : 'border-ink-800 bg-ink-850'
-              }`,
-            },
-            el('span', { class: 'label-xs w-14 shrink-0' }, `Manche ${item.round}`),
-            el(
-              'span',
-              { class: 'flex-1 text-sm font-bold tabular-nums text-ink-100' },
-              palierLabel(item),
-            ),
-            item.max === null
-              ? el('span', { class: 'text-xs font-semibold text-dart-sky' }, 'sans limite')
-              : null,
-          ),
-        ),
-      ),
-      el(
-        'ul',
-        { class: 'flex flex-col gap-2 text-sm text-ink-300' },
-        ...[
-          'Trois fléchettes par volée, une volée par manche et par joueur.',
-          `Total pile dans le palier : ${PALIER_EXACT_POINTS} points.`,
-          `À ${PALIER_NEAR_TOLERANCE} points ou moins du palier : ${PALIER_NEAR_POINTS} point de consolation.`,
-          'Le total ne redescend jamais : une volée trop forte est perdue. Lancez court pour la sécuriser.',
-          `Le plus de points après les ${PALIER_ROUNDS} manches remporte la partie.`,
-        ].map((rule) =>
-          el(
-            'li',
-            { class: 'flex gap-2' },
-            el('span', { class: 'text-dart-sky' }, '·'),
-            el('span', {}, rule),
-          ),
-        ),
-      ),
-    ],
-  })
+  infoDialog(justePalierRules())
 }
 
 /* ------------------------------------------------------------------ */
@@ -278,7 +236,7 @@ function gameView() {
 
   const player = activePlayer()
   const total = volleyTotal()
-  const graded = gradePalier(total, palier())
+  const graded = gradePalier(total, palier(), volleyMissed())
   const locked = volleyComplete()
 
   return el(
@@ -343,7 +301,11 @@ function palierPanel(player, total, graded) {
         { class: 'min-w-0 pb-1' },
         el('p', { class: 'label-xs' }, `Manche ${state.round} / ${PALIER_ROUNDS}`),
         el('p', { class: 'truncate text-xl font-bold text-ink-100' }, player.name),
-        el('div', { class: 'mt-2' }, dartsDots(PALIER_DARTS - state.volley.length)),
+        el(
+          'div',
+          { class: 'mt-2' },
+          dartsDots(volleyComplete() ? 0 : PALIER_DARTS - state.volley.length),
+        ),
       ),
       el(
         'div',
@@ -470,6 +432,9 @@ function feedbackRow(graded) {
 }
 
 function outcomeText(graded) {
+  if (graded.missed) {
+    return 'Fléchette manquée — palier raté d’office, aucun point'
+  }
   if (graded.points === PALIER_EXACT_POINTS) {
     return `Dans le palier ! +${PALIER_EXACT_POINTS} points`
   }
@@ -482,6 +447,9 @@ function outcomeText(graded) {
 function hintText(graded) {
   const round = palier()
 
+  if (graded.missed) {
+    return 'Fléchette manquée — ce palier est perdu, la volée ne rapportera rien.'
+  }
   if (graded.points === PALIER_EXACT_POINTS) {
     return round.max === null
       ? 'Dans le palier — tenez la cadence.'
@@ -553,7 +521,7 @@ function numberKey(segment, locked) {
   const factor = multiplier
   const value = segment * factor
   const projected = volleyTotal() + value
-  const graded = gradePalier(projected, palier())
+  const graded = gradePalier(projected, palier(), volleyMissed())
   const tone = TONE[graded.points]
   const hit = graded.points > 0
 
@@ -654,7 +622,9 @@ function detailCard() {
                   class: `flex h-7 w-9 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
                     TONE[volley.points].bg
                   } ${TONE[volley.points].text}`,
-                  title: `Manche ${volley.round} · palier ${palierLabel(palierOf(volley.round))}`,
+                  title: `Manche ${volley.round} · palier ${palierLabel(palierOf(volley.round))}${
+                    volley.missed ? ' · fléchette manquée' : ''
+                  }`,
                 },
                 volley.total,
               ),
@@ -666,7 +636,7 @@ function detailCard() {
     el(
       'p',
       { class: 'mt-3 text-xs text-ink-500' },
-      `Vert : dans le palier (${PALIER_EXACT_POINTS} pts) · Ambre : à ${PALIER_NEAR_TOLERANCE} points ou moins (${PALIER_NEAR_POINTS} pt).`,
+      `Vert : dans le palier (${PALIER_EXACT_POINTS} pts) · Ambre : à ${PALIER_NEAR_TOLERANCE} points ou moins (${PALIER_NEAR_POINTS} pt) · Neutre : hors palier ou fléchette manquée (0 pt).`,
     ),
   )
 }

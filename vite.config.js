@@ -33,6 +33,7 @@ export default defineConfig({
         chaudFroid: resolve(root, 'chaudfroid.html'),
         pairOuImpair: resolve(root, 'pairouimpair.html'),
         troisCouleurs: resolve(root, 'troiscouleurs.html'),
+        echiquier: resolve(root, 'echiquier.html'),
       },
     },
   },

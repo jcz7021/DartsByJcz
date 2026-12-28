@@ -50,6 +50,7 @@ const PATHS = {
     'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6' +
     'M6.5 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6' +
     'M17.5 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  checker: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
 }
 
 export function icon(name, { size = 20, strokeWidth = 2, className = '' } = {}) {

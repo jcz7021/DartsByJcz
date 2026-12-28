@@ -4,7 +4,9 @@ import '../style.css'
 import { el, render, $ } from '../lib/dom.js'
 import { icon } from '../lib/icons.js'
 import { load, STORAGE_KEYS } from '../lib/storage.js'
+import { infoDialog } from '../lib/ui.js'
 import { ACCENTS, GAMES, UPCOMING, searchGames } from '../data/games.js'
+import { RULES } from '../rules/index.js'
 
 const app = $('#app')
 
@@ -20,53 +22,75 @@ function isInProgress(game) {
 function gameCard(game) {
   const accent = ACCENTS[game.accent] ?? ACCENTS.green
   const resumable = isInProgress(game)
+  const rules = RULES[game.id]
 
   return el(
-    'a',
+    'article',
     {
-      href: game.href,
-      class: `card group relative block overflow-hidden p-5 transition active:scale-[0.99] ${accent.ring}`,
+      class: `card relative overflow-hidden transition active:scale-[0.99] ${accent.ring}`,
     },
     el('div', {
       class: `pointer-events-none absolute inset-x-0 -top-24 h-48 bg-gradient-to-b ${accent.glow} to-transparent`,
     }),
     el(
-      'div',
-      { class: 'relative flex items-start gap-4' },
+      'a',
+      { href: game.href, class: 'relative block p-5' },
       el(
         'div',
-        { class: `flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ink-800 ${accent.icon}` },
-        // Chaque jeu peut porter son propre pictogramme ; la cible est le défaut.
-        icon(game.icon ?? 'target', { size: 26 }),
-      ),
-      el(
-        'div',
-        { class: 'min-w-0 flex-1' },
+        { class: 'flex items-start gap-4' },
         el(
           'div',
-          { class: 'flex flex-wrap items-center gap-2' },
-          el('h2', { class: 'text-xl font-extrabold text-ink-100' }, game.name),
-          resumable
-            ? el('span', { class: `rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${accent.badge}` }, 'Partie en cours')
-            : null,
+          { class: `flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ink-800 ${accent.icon}` },
+          // Chaque jeu peut porter son propre pictogramme ; la cible est le défaut.
+          icon(game.icon ?? 'target', { size: 26 }),
         ),
-        el('p', { class: 'text-sm font-semibold text-ink-400' }, game.tagline),
+        el(
+          'div',
+          { class: 'min-w-0 flex-1' },
+          el(
+            'div',
+            { class: 'flex flex-wrap items-center gap-2' },
+            el('h2', { class: 'text-xl font-extrabold text-ink-100' }, game.name),
+            resumable
+              ? el('span', { class: `rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${accent.badge}` }, 'Partie en cours')
+              : null,
+          ),
+          el('p', { class: 'text-sm font-semibold text-ink-400' }, game.tagline),
+        ),
+        el('span', { class: 'self-center text-ink-500' }, icon('forward', { size: 22 })),
       ),
-      el('span', { class: 'self-center text-ink-500' }, icon('forward', { size: 22 })),
+      el('p', { class: 'mt-3 text-sm leading-relaxed text-ink-300' }, game.description),
+      el(
+        'div',
+        { class: 'mt-4 flex flex-wrap items-center gap-2' },
+        el('span', { class: 'chip' }, icon('users', { size: 14 }), game.players),
+        ...game.features.map((feature) => el('span', { class: 'chip' }, feature)),
+      ),
+      el(
+        'div',
+        {
+          class: `mt-4 flex items-center gap-2 text-sm font-bold text-dart-green ${rules ? 'pr-28' : ''}`,
+        },
+        resumable ? 'Reprendre la partie' : 'Jouer',
+        icon('play', { size: 14 }),
+      ),
     ),
-    el('p', { class: 'relative mt-3 text-sm leading-relaxed text-ink-300' }, game.description),
-    el(
-      'div',
-      { class: 'relative mt-4 flex flex-wrap items-center gap-2' },
-      el('span', { class: 'chip' }, icon('users', { size: 14 }), game.players),
-      ...game.features.map((feature) => el('span', { class: 'chip' }, feature)),
-    ),
-    el(
-      'div',
-      { class: 'relative mt-4 flex items-center gap-2 text-sm font-bold text-dart-green' },
-      resumable ? 'Reprendre la partie' : 'Jouer',
-      icon('play', { size: 14 }),
-    ),
+    // Bouton frère du lien, posé par-dessus la carte : il ouvre les règles
+    // détaillées sans lancer de partie, tandis que le reste demeure le lien.
+    rules
+      ? el(
+          'button',
+          {
+            type: 'button',
+            class: 'btn btn-ghost absolute right-4 bottom-2 h-11 px-3 text-sm',
+            'aria-label': `Règles de ${game.name}`,
+            title: `Règles de ${game.name}`,
+            onClick: () => infoDialog(rules()),
+          },
+          icon('info', { size: 16 }),
+          'Règles',
+        )
+      : null,
   )
 }
 
