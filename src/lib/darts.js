@@ -3032,12 +3032,15 @@ export function clockTurnDone(mode, { darts = 0, sequenceDone = false } = {}) {
   return sequenceDone || darts >= info.turnSteps
 }
 
-/** Les indices des joueurs à égalité en tête des hits (modes au score). */
-export function clockLeaders(players = []) {
+/** Les indices des joueurs à égalité en tête du score d'un tableau `{ score }`. */
+function scoreLeaders(players = []) {
   if (players.length === 0) return []
   const best = Math.max(...players.map((player) => Number(player.score) || 0))
   return players.flatMap((player, index) => ((Number(player.score) || 0) === best ? [index] : []))
 }
+
+/** Les indices des joueurs à égalité en tête des hits (modes au score). */
+export const clockLeaders = (players = []) => scoreLeaders(players)
 
 /**
  * Un tour de départage au Bull. Les joueurs encore en lice (`shooters`)
@@ -3057,3 +3060,120 @@ export function clockBullRound(shooters = [], shots = []) {
   if (hitters.length === 0) return { winner: null, survivors: shooters.slice() }
   return { winner: null, survivors: hitters }
 }
+
+/* ------------------------------------------------------------------ */
+/* Shanghai                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée : les trois fléchettes d'un tour. */
+export const SHANGHAI_DARTS = 3
+
+/** Les deux modes du jeu : les numéros de 1 à 7, ou de 1 à 20. */
+export const SHANGHAI_MODES = ['1-7', '1-20']
+
+/**
+ * Ce que chaque mode demande. `last` : le dernier numéro joué — la partie
+ * traverse les numéros dans l'ordre, du 1 jusqu'à `last`.
+ */
+export const SHANGHAI_MODE_INFO = Object.freeze({
+  '1-7': {
+    id: '1-7',
+    label: 'Classic 1 à 7',
+    short: '1 à 7',
+    hint: 'Les sept premiers numéros, du 1 au 7 : une partie courte.',
+    last: 7,
+  },
+  '1-20': {
+    id: '1-20',
+    label: 'Classic 1 à 20',
+    short: '1 à 20',
+    hint: 'Les vingt numéros de la cible, du 1 au 20 : la partie complète.',
+    last: 20,
+  },
+})
+
+/** La fiche d'un mode ; « Classic 1 à 7 » si l'identifiant est inconnu. */
+export const shanghaiMode = (mode) =>
+  Object.hasOwn(SHANGHAI_MODE_INFO, mode) ? SHANGHAI_MODE_INFO[mode] : SHANGHAI_MODE_INFO['1-7']
+
+/** Le dernier numéro joué dans ce mode (7 ou 20). */
+export const shanghaiLast = (mode) => shanghaiMode(mode).last
+
+/** Les numéros de la partie, du 1 au dernier. */
+export const shanghaiTargets = (mode) =>
+  Array.from({ length: shanghaiLast(mode) }, (_, index) => index + 1)
+
+/** Les trois anneaux d'un Shanghai, dans l'ordre du pavé. */
+export const SHANGHAI_RINGS = ['single', 'double', 'triple']
+
+/** Libellé d'un anneau. */
+export const SHANGHAI_RING_LABELS = Object.freeze({
+  single: 'Simple',
+  double: 'Double',
+  triple: 'Triple',
+})
+
+export const shanghaiRingLabel = (ring) => SHANGHAI_RING_LABELS[ring] ?? '—'
+
+/** Multiplicateur d'un anneau : 1 en simple, 2 en double, 3 en triple. */
+export const shanghaiRingFactor = (ring) => (ring === 'triple' ? 3 : ring === 'double' ? 2 : 1)
+
+/**
+ * Ce que rapporte une fléchette sur le numéro visé : seule la zone de ce
+ * numéro compte. Simple = n, double = 2n, triple = 3n ; un autre numéro, le
+ * Bull et un manqué valent 0.
+ * @returns {{points:number, hit:boolean, ring:'single'|'double'|'triple'|null}}
+ */
+export function gradeShanghaiDart(target, dart) {
+  if (
+    dart?.kind === 'sector' &&
+    dart.number === target &&
+    Number.isInteger(dart.factor) &&
+    dart.factor >= 1 &&
+    dart.factor <= 3
+  ) {
+    return { points: target * dart.factor, hit: true, ring: SHANGHAI_RINGS[dart.factor - 1] }
+  }
+  return { points: 0, hit: false, ring: null }
+}
+
+/**
+ * Évalue une volée sur le numéro visé : le détail de chaque fléchette, les
+ * points de la volée — comptés en direct —, les anneaux touchés et le Shanghai.
+ * Une volée est un Shanghai quand elle touche le numéro visé en simple, en
+ * double et en triple, dans n'importe quel ordre : chacune des trois
+ * fléchettes doit tomber dans un anneau différent.
+ * @returns {{target:number, darts:Array, graded:Array, points:number,
+ *            rings:string[], complete:boolean, shanghai:boolean}}
+ */
+export function gradeShanghaiVolley(target, darts = []) {
+  const list = Array.isArray(darts) ? darts.slice(0, SHANGHAI_DARTS) : []
+  const graded = list.map((dart) => ({ dart, ...gradeShanghaiDart(target, dart) }))
+  const rings = SHANGHAI_RINGS.filter((ring) => graded.some((entry) => entry.ring === ring))
+  const points = graded.reduce((sum, entry) => sum + entry.points, 0)
+  const complete = graded.length >= SHANGHAI_DARTS
+
+  return {
+    target,
+    darts: list,
+    graded,
+    points,
+    rings,
+    complete,
+    shanghai: complete && rings.length === SHANGHAI_RINGS.length,
+  }
+}
+
+/**
+ * L'anneau qu'une fléchette doit encore toucher pour compléter un Shanghai,
+ * ou null : il faut déjà deux anneaux différents dans la volée. C'est
+ * l'affordance du pavé — la touche de cet anneau s'encercle d'ambre.
+ */
+export function shanghaiClosing(target, darts = []) {
+  const volley = gradeShanghaiVolley(target, darts)
+  if (volley.complete || volley.rings.length !== SHANGHAI_RINGS.length - 1) return null
+  return SHANGHAI_RINGS.find((ring) => !volley.rings.includes(ring)) ?? null
+}
+
+/** Les indices des joueurs à égalité en tête du score de Shanghai. */
+export const shanghaiLeaders = (players = []) => scoreLeaders(players)

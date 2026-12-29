@@ -331,10 +331,24 @@ export const GAMES = [
     orientation: 'both',
     available: true,
   },
+  {
+    id: 'shanghai',
+    name: 'Shanghai',
+    tagline: 'Simple, double et triple sur chaque numéro',
+    description:
+      'Jouez les numéros dans l’ordre, du 1 au 7 ou du 1 au 20 : seul le numéro de la manche compte, en simple, double ou triple. Réunissez un Simple, un Double et un Triple du même numéro dans une volée pour signer un Shanghai — victoire immédiate, ou meilleur score à la fin des manches selon l’option.',
+    href: '/shanghai.html',
+    players: '2 à 8 joueurs',
+    features: ['Classic 1 à 7 ou 1 à 20', 'Shanghai : Simple + Double + Triple', 'Victoire immédiate ou au score'],
+    accent: 'shanghai',
+    icon: 'shanghai',
+    storageKey: 'game:shanghai',
+    orientation: 'both',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
-  { name: 'Shanghai', description: 'Simple, double et triple sur chaque numéro, du 1 au 20.' },
   { name: 'Killer', description: 'Chacun pour soi, élimination directe.' },
   { name: 'Bob’s 27', description: 'Défi de précision sur les doubles, à partir de 27 points.' },
 ]
@@ -463,6 +477,12 @@ export const ACCENTS = {
   horloge: {
     border: 'hover:border-dart-sky/50',
     tile: 'bg-dart-sky/15 text-dart-sky',
+  },
+  // L'accent de Shanghai est le rose de ses trois anneaux — Simple, Double et
+  // Triple — réunis dans la même volée.
+  shanghai: {
+    border: 'hover:border-dart-pink/50',
+    tile: 'bg-dart-pink/15 text-dart-pink',
   },
 }
 

@@ -37,6 +37,7 @@ export default defineConfig({
         traversee: resolve(root, 'traversee.html'),
         entreDeux: resolve(root, 'entredeux.html'),
         aroundTheClock: resolve(root, 'aroundtheclock.html'),
+        shanghai: resolve(root, 'shanghai.html'),
       },
     },
   },

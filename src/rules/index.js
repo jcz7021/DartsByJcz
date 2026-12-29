@@ -26,6 +26,7 @@ import { ondeDeChocRules } from './ondedechoc.js'
 import { pairOuImpairRules } from './pairouimpair.js'
 import { rouletteCouleurRules } from './roulettecouleur.js'
 import { sablierRules } from './sablier.js'
+import { shanghaiRules } from './shanghai.js'
 import { troisCouleursRules } from './troiscouleurs.js'
 import { traverseeRules } from './traversee.js'
 
@@ -52,4 +53,5 @@ export const RULES = {
   traversee: traverseeRules,
   entredeux: entreDeuxRules,
   aroundtheclock: aroundTheClockRules,
+  shanghai: shanghaiRules,
 }

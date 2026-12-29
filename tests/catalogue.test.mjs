@@ -39,6 +39,7 @@ const EXPECTED_ORIENTATIONS = {
   traversee: 'landscape',
   entredeux: 'both',
   aroundtheclock: 'both',
+  shanghai: 'both',
 }
 
 describe('Catalogue des jeux', () => {

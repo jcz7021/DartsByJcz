@@ -11,8 +11,8 @@
  * Sablier Rouge & Vert, la chaîne du Domino des Couleurs, les paris de Noir ou
  * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair, les
  * objectifs de Trois Couleurs, les pas de La Traversée sur le pourtour, les
- * couloirs de L’Entre-Deux, les cibles, segments et modes d’Around the Clock
- * et le filtre du catalogue.
+ * couloirs de L’Entre-Deux, les cibles, segments et modes d’Around the Clock,
+ * les numéros, anneaux et Shanghais du jeu Shanghai et le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -115,6 +115,11 @@ import {
   SABLIER_GOAL,
   SABLIER_START,
   SEGMENTS,
+  SHANGHAI_DARTS,
+  SHANGHAI_MODES,
+  SHANGHAI_MODE_INFO,
+  SHANGHAI_RINGS,
+  SHANGHAI_RING_LABELS,
   TERRITORIES,
   TERRITORY_GOAL,
   TRAVERSEE_CCW,
@@ -212,6 +217,8 @@ import {
   gradePariteDart,
   gradeRouletteDart,
   gradeRouletteVolley,
+  gradeShanghaiDart,
+  gradeShanghaiVolley,
   grandChelemLeads,
   grandChelemMatches,
   halveTargetCounts,
@@ -271,6 +278,13 @@ import {
   segmentColor,
   segmentTarget,
   segmentsIn,
+  shanghaiClosing,
+  shanghaiLast,
+  shanghaiLeaders,
+  shanghaiMode,
+  shanghaiRingFactor,
+  shanghaiRingLabel,
+  shanghaiTargets,
   targetLocks,
   territoriesValidated,
   territoryOf,
@@ -1234,6 +1248,7 @@ describe('le filtre du catalogue', () => {
     assert.deepEqual(hrefs('entre-deux'), ['/entredeux.html'])
     assert.deepEqual(hrefs('entre deux'), ['/entredeux.html'], 'sans tiret')
     assert.deepEqual(hrefs('couloir'), ['/entredeux.html'], 'un mot de la description')
+    assert.deepEqual(hrefs('shanghai'), ['/shanghai.html'])
     assert.deepEqual(hrefs('zzz'), [])
   })
 
@@ -3598,5 +3613,122 @@ describe('Around the Clock', () => {
     assert.deepEqual(clockBullRound([0, 1], [false, true]), { winner: 1, survivors: [] })
     // Un seul joueur en lice qui touche : il gagne.
     assert.deepEqual(clockBullRound([2], [true]), { winner: 2, survivors: [] })
+  })
+})
+
+describe('Shanghai', () => {
+  it('fixe le cadre : deux modes, trois anneaux et trois fléchettes par volée', () => {
+    assert.equal(SHANGHAI_DARTS, 3)
+    assert.deepEqual(SHANGHAI_MODES, ['1-7', '1-20'])
+    assert.deepEqual(SHANGHAI_RINGS, ['single', 'double', 'triple'])
+    assert.deepEqual(SHANGHAI_RING_LABELS, { single: 'Simple', double: 'Double', triple: 'Triple' })
+    assert.equal(SHANGHAI_MODE_INFO['1-7'].label, 'Classic 1 à 7')
+    assert.equal(SHANGHAI_MODE_INFO['1-20'].label, 'Classic 1 à 20')
+    assert.equal(shanghaiLast('1-7'), 7)
+    assert.equal(shanghaiLast('1-20'), 20)
+    assert.deepEqual(shanghaiTargets('1-7'), [1, 2, 3, 4, 5, 6, 7])
+    assert.deepEqual(
+      shanghaiTargets('1-20'),
+      Array.from({ length: 20 }, (_, index) => index + 1),
+    )
+    assert.equal(shanghaiMode('inconnu').id, '1-7', 'un mode inconnu retombe sur Classic 1 à 7')
+    assert.equal(shanghaiRingLabel('double'), 'Double')
+    assert.equal(shanghaiRingLabel('inconnu'), '—')
+    assert.deepEqual(SHANGHAI_RINGS.map(shanghaiRingFactor), [1, 2, 3])
+  })
+
+  it('ne compte que le numéro visé : simple = n, double = 2n, triple = 3n', () => {
+    assert.deepEqual(gradeShanghaiDart(3, sectorDart(3)), { points: 3, hit: true, ring: 'single' })
+    assert.deepEqual(gradeShanghaiDart(3, sectorDart(3, 2)), { points: 6, hit: true, ring: 'double' })
+    assert.deepEqual(gradeShanghaiDart(3, sectorDart(3, 3)), { points: 9, hit: true, ring: 'triple' })
+    assert.deepEqual(gradeShanghaiDart(20, sectorDart(20, 3)), { points: 60, hit: true, ring: 'triple' })
+
+    // Un autre numéro, le Bull et un manqué ne rapportent rien.
+    assert.deepEqual(gradeShanghaiDart(3, sectorDart(4)), { points: 0, hit: false, ring: null })
+    assert.deepEqual(gradeShanghaiDart(3, sectorDart(20, 3)), { points: 0, hit: false, ring: null })
+    assert.deepEqual(gradeShanghaiDart(3, bullDart(25)), { points: 0, hit: false, ring: null })
+    assert.deepEqual(gradeShanghaiDart(3, bullDart(50)), { points: 0, hit: false, ring: null })
+    assert.deepEqual(gradeShanghaiDart(3, missDart()), { points: 0, hit: false, ring: null })
+    assert.equal(gradeShanghaiDart(3, sectorDart(3, 4)).hit, false, 'un anneau inconnu ne compte pas')
+  })
+
+  it('additionne une volée et reconnaît un Shanghai dans n’importe quel ordre', () => {
+    const s = sectorDart(3)
+    const d = sectorDart(3, 2)
+    const t = sectorDart(3, 3)
+    const orders = [
+      [s, d, t],
+      [s, t, d],
+      [d, s, t],
+      [d, t, s],
+      [t, s, d],
+      [t, d, s],
+    ]
+
+    for (const darts of orders) {
+      const volley = gradeShanghaiVolley(3, darts)
+      assert.equal(volley.points, 18, '3 + 6 + 9 = 18')
+      assert.equal(volley.complete, true)
+      assert.equal(volley.shanghai, true)
+      assert.deepEqual(volley.rings, ['single', 'double', 'triple'])
+    }
+  })
+
+  it('ne confond pas une volée ordinaire avec un Shanghai', () => {
+    // Deux simples et un double : 12 points, pas de Shanghai.
+    const twoSingles = gradeShanghaiVolley(3, [sectorDart(3), sectorDart(3), sectorDart(3, 2)])
+    assert.equal(twoSingles.points, 12)
+    assert.equal(twoSingles.shanghai, false)
+    assert.equal(twoSingles.complete, true)
+    assert.deepEqual(twoSingles.rings, ['single', 'double'])
+
+    // Un manqué ou un autre numéro casse le Shanghai.
+    const missed = gradeShanghaiVolley(3, [sectorDart(3), sectorDart(3, 2), missDart()])
+    assert.equal(missed.points, 9)
+    assert.equal(missed.shanghai, false)
+    assert.deepEqual(missed.rings, ['single', 'double'])
+
+    const wrongNumber = gradeShanghaiVolley(3, [sectorDart(3), sectorDart(3, 2), sectorDart(4, 3)])
+    assert.equal(wrongNumber.points, 9)
+    assert.equal(wrongNumber.shanghai, false)
+
+    // Volée incomplète : les points sont déjà là, pas le Shanghai.
+    const partial = gradeShanghaiVolley(3, [sectorDart(3), sectorDart(3, 2)])
+    assert.equal(partial.points, 9)
+    assert.equal(partial.complete, false)
+    assert.equal(partial.shanghai, false)
+
+    const empty = gradeShanghaiVolley(3, [])
+    assert.equal(empty.points, 0)
+    assert.equal(empty.complete, false)
+    assert.equal(empty.shanghai, false)
+    assert.deepEqual(empty.rings, [])
+  })
+
+  it('désigne l’anneau qui compléterait un Shanghai', () => {
+    assert.equal(shanghaiClosing(3, [sectorDart(3), sectorDart(3, 2)]), 'triple')
+    assert.equal(shanghaiClosing(3, [sectorDart(3), sectorDart(3, 3)]), 'double')
+    assert.equal(shanghaiClosing(3, [sectorDart(3, 2), sectorDart(3, 3)]), 'single')
+    assert.equal(shanghaiClosing(3, [sectorDart(3)]), null, 'un seul anneau ne suffit pas')
+    assert.equal(
+      shanghaiClosing(3, [sectorDart(3), sectorDart(3)]),
+      null,
+      'deux fois le même anneau',
+    )
+    assert.equal(
+      shanghaiClosing(3, [sectorDart(3), sectorDart(3, 2), sectorDart(3, 3)]),
+      null,
+      'Shanghai déjà fait',
+    )
+    assert.equal(shanghaiClosing(3, []), null)
+  })
+
+  it('désigne les joueurs à égalité en tête du score', () => {
+    const players = (...scores) => scores.map((score) => ({ score }))
+    assert.deepEqual(shanghaiLeaders(players(5, 5, 3)), [0, 1])
+    assert.deepEqual(shanghaiLeaders(players(2, 4, 4)), [1, 2])
+    assert.deepEqual(shanghaiLeaders(players(7)), [0])
+    assert.deepEqual(shanghaiLeaders(players(0, 0)), [0, 1])
+    assert.deepEqual(shanghaiLeaders([]), [])
   })
 })

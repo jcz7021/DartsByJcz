@@ -5,7 +5,7 @@ issues du même code source** :
 
 - **Version web** : site statique en **Vanilla JS + Vite + Tailwind CSS v4**, sans framework UI.
 - **Version Android hors ligne** : APK autonome empaqueté avec **Capacitor 9** (WebView) —
-  aucun réseau, aucun hébergement, 22 jeux et la police Inter embarqués dans l'APK. Voir
+  aucun réseau, aucun hébergement, 23 jeux et la police Inter embarqués dans l'APK. Voir
   [Application Android (APK hors ligne)](#application-android-apk-hors-ligne).
 
 Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
@@ -65,6 +65,7 @@ au premier écran, sans défilement** ; « Les deux sens » quand les deux convi
 | La Traversée | **Paysage** | en portrait, le pavé dépasse de 221 px |
 | L'Entre-Deux | Les deux | tout tient dans les deux sens |
 | Around the Clock | Les deux | tout tient dans les deux sens |
+| Shanghai | Les deux | tout tient dans les deux sens |
 
 Cette recommandation (`orientation` dans `GAMES` : `landscape`, `portrait` ou `both`) est
 affichée à trois endroits :
@@ -103,7 +104,7 @@ npm run dev      # http://localhost:5173
 ### Application Android (APK hors ligne)
 
 Le dossier `android/` est un projet **Capacitor 9** qui embarque `dist/` dans une
-WebView : les 23 pages, la police Inter et les règles fonctionnent sans réseau.
+WebView : les 24 pages, la police Inter et les règles fonctionnent sans réseau.
 Il faut Android Studio avec le SDK Android (API 37, `compileSdkVersion` de
 `android/variables.gradle`).
 
@@ -135,7 +136,7 @@ Git : on ne l'édite jamais à la main.
 | Modification                                                       | À faire                                                                                                                                                                                                     |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Code d'un jeu, CSS, règle, écran existant                         | `npm run android:apk` (rebuild web + copie + APK). Rien à modifier dans `android/`.                                                                                                                         |
-| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 23 autres pages), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
+| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 24 autres pages), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
 | `capacitor.config.json` (`appId`, `appName`, `SystemBars`…)        | `npm run android:sync`, puis reconstruire l'APK (`npm run android:apk` enchaîne déjà les deux).                                                                                                             |
 | Nouveau plugin Capacitor (`@capacitor/…`)                         | `npm install`, puis `npm run android:sync` (met à jour Gradle et `capacitor.plugins.json`), puis reconstruire.                                                                                              |
 | Icône ou écran de démarrage                                        | Remplacer `assets/icon.svg`, lancer `npm run android:assets`, puis reconstruire.                                                                                                                            |
@@ -508,6 +509,27 @@ inspectables comme dans Chrome.
   en vert avec leurs hits (au score) ou une coche (course).
 - **2 à 8 joueurs**, annulation illimitée, reprise de la partie en cours.
 
+### Shanghai
+
+- **Les numéros dans l’ordre**, du 1 au 7 (**Classic 1 à 7**) ou du 1 au 20
+  (**Classic 1 à 20**), à tour de rôle : tous les joueurs jouent le même numéro,
+  trois fléchettes par volée.
+- **Seul le numéro de la manche compte** : Simple = n points, Double = 2n, Triple = 3n.
+  Un autre numéro, le Bull et un manqué valent 0 et comptent comme manqués.
+- **Un Shanghai** : les trois fléchettes d’une même volée touchent le numéro visé en
+  simple, en double et en triple, dans n’importe quel ordre — sur le 3, S3 + D3 + T3
+  = 18 points. Trois fléchettes dans le même anneau ne font pas un Shanghai.
+- **Le jeu finit après un Shanghai** : sur **Oui**, le premier à réaliser un Shanghai
+  gagne sur-le-champ ; sur **Non**, la partie va au bout des manches et le score le
+  plus élevé l’emporte (ex æquo : victoire partagée).
+- **Le pavé** propose les trois anneaux du numéro visé — Simple au fond réel de la
+  portion, Double et Triple à la couleur de l’anneau — et **Manqué** ; chaque touche
+  annonce ses points (`Simple 3 · +3`), et celle qui compléterait un Shanghai
+  s’encercle d’ambre et affiche « Shanghai ! ».
+- **Le cadran** montre les numéros de la partie : joués en vert, numéro en cours en
+  ambre. La volée en trois cases détaille chaque fléchette, sa zone et ses points.
+- **2 à 8 joueurs**, annulation illimitée, reprise de la partie en cours.
+
 ## Structure
 
 ```
@@ -534,6 +556,7 @@ echiquier.html       Page de L’Échiquier Bicolore
 traversee.html       Page de La Traversée
 entredeux.html       Page de L’Entre-Deux
 aroundtheclock.html  Page d'Around the Clock
+shanghai.html        Page du Shanghai
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme, palette ardoise/laiton) + composants
@@ -564,6 +587,7 @@ src/
     traversee.js     Moteur et vue de La Traversée
     entredeux.js     Moteur et vue de L’Entre-Deux
     aroundtheclock.js  Moteur et vue d'Around the Clock
+    shanghai.js      Moteur et vue du Shanghai
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
@@ -572,7 +596,8 @@ src/
                      températures de Chaud & Froid, parités de Pair ou Impair,
                      objectifs de Trois Couleurs, volées de L’Échiquier Bicolore,
                      pas de La Traversée, couloirs de L’Entre-Deux, cibles,
-                     segments et modes d’Around the Clock (testé)
+                     segments et modes d’Around the Clock, numéros, anneaux
+                     et Shanghais de Shanghai (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage
