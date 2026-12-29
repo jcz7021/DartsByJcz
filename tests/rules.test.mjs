@@ -11,7 +11,8 @@
  * Sablier Rouge & Vert, la chaîne du Domino des Couleurs, les paris de Noir ou
  * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair, les
  * objectifs de Trois Couleurs, les pas de La Traversée sur le pourtour, les
- * couloirs de L’Entre-Deux et le filtre du catalogue.
+ * couloirs de L’Entre-Deux, les cibles, segments et modes d’Around the Clock
+ * et le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -37,6 +38,16 @@ import {
   CHAUD_FROID_TARGET,
   CHAUD_FROID_WARM_MAX,
   CHAUD_FROID_ZONE_LABELS,
+  CLOCK_BULL,
+  CLOCK_CCW_ORDER,
+  CLOCK_DARTS,
+  CLOCK_MISS,
+  CLOCK_MODES,
+  CLOCK_MODE_INFO,
+  CLOCK_ORDERS,
+  CLOCK_ORDER_LABELS,
+  CLOCK_SEGMENTS,
+  CLOCK_SEGMENT_LABELS,
   COFFRE_DARTS,
   COFFRE_LOCKS_MAX,
   COFFRE_LOCKS_MIN,
@@ -146,6 +157,19 @@ import {
   chaudFroidZone,
   checkout,
   cleanTarget,
+  clockBullRound,
+  clockChoices,
+  clockDecision,
+  clockHitsOf,
+  clockLeaders,
+  clockMode,
+  clockOrder,
+  clockOrderLabel,
+  clockSegmentLabel,
+  clockSequence,
+  clockTargetHint,
+  clockTargetLabel,
+  clockTurnDone,
   colorLabel,
   colorLock,
   colorTarget,
@@ -3398,5 +3422,181 @@ describe('L’Entre-Deux', () => {
 
     assert.equal(entreDeuxVolley([]).corridor.reason, 'incomplete')
     assert.equal(entreDeuxVolley([]).points, 0)
+  })
+})
+
+describe('Around the Clock', () => {
+  it('fixe le cadre : segments, trois modes et ordres', () => {
+    assert.equal(CLOCK_DARTS, 3)
+    assert.equal(CLOCK_BULL, 'BULL')
+    assert.equal(CLOCK_MISS, 'miss')
+    assert.deepEqual(CLOCK_SEGMENTS, ['single', 'singleSmall', 'singleBig', 'double', 'triple'])
+    assert.deepEqual(CLOCK_MODES, ['one', 'three', 'until'])
+    assert.deepEqual(CLOCK_ORDERS, ['asc', 'desc', 'cw', 'ccw', 'random'])
+
+    const byKind = (kind) => CLOCK_MODES.filter((id) => CLOCK_MODE_INFO[id].kind === kind)
+    assert.deepEqual(byKind('score'), ['one', 'three'])
+    assert.deepEqual(byKind('race'), ['until'])
+    assert.deepEqual(CLOCK_MODES.map((id) => CLOCK_MODE_INFO[id].maxHits), [1, 3, 1])
+    assert.deepEqual(CLOCK_MODES.map((id) => CLOCK_MODE_INFO[id].turnSteps), [3, 1, 3])
+    assert.equal(clockMode('inconnu').id, 'one')
+    assert.equal(clockSegmentLabel('singleBig'), 'Grand simple')
+    assert.equal(clockOrderLabel('cw'), 'Horaire')
+    assert.equal(CLOCK_ORDER_LABELS.random, 'Aléatoire')
+    assert.equal(CLOCK_SEGMENT_LABELS.double, 'Double')
+    assert.deepEqual(
+      CLOCK_MODES.map((id) => CLOCK_MODE_INFO[id].label),
+      ['1 fléchette par cible', '3 fléchettes par cible', 'Jusqu’à toucher la cible'],
+    )
+  })
+
+  it('construit les cinq ordres, et le Bull final en dernier', () => {
+    const asc = Array.from({ length: 20 }, (_, index) => index + 1)
+    assert.deepEqual(clockOrder('asc'), asc)
+    assert.deepEqual(clockOrder('desc'), Array.from({ length: 20 }, (_, index) => 20 - index))
+    assert.deepEqual(clockOrder('cw'), RING_ORDER)
+    assert.deepEqual(
+      clockOrder('ccw'),
+      [20, 5, 12, 9, 14, 11, 8, 16, 7, 19, 3, 17, 2, 15, 10, 6, 13, 4, 18, 1],
+    )
+    assert.equal(CLOCK_CCW_ORDER[0], RING_ORDER[0], 'anti-horaire : le 20 en tête')
+    assert.equal(CLOCK_CCW_ORDER[1], 5)
+
+    for (const order of ['asc', 'desc', 'cw', 'ccw']) {
+      for (const list of [clockOrder(order), clockSequence(order), clockSequence(order, { bull: false })]) {
+        const numbers = list.filter((target) => target !== CLOCK_BULL)
+        assert.deepEqual([...numbers].sort((a, b) => a - b), asc, `${order} : les 20 numéros, sans doublon`)
+      }
+      assert.equal(clockSequence(order).at(-1), CLOCK_BULL, `${order} : Bull final en dernier`)
+      assert.equal(clockSequence(order).length, 21)
+      assert.equal(clockSequence(order, { bull: false }).length, 20)
+      assert.ok(!clockSequence(order, { bull: false }).includes(CLOCK_BULL))
+    }
+  })
+
+  it('tire un ordre aléatoire reproductible avec la graine fournie', () => {
+    const seeded = (initial) => {
+      let seed = initial
+      return () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296
+        return seed / 4294967296
+      }
+    }
+    const a = clockOrder('random', seeded(7))
+    const b = clockOrder('random', seeded(7))
+    const c = clockOrder('random', seeded(99))
+    assert.deepEqual(a, b, 'même graine, même ordre')
+    assert.notDeepEqual(a, c, 'graine différente, ordre différent')
+    assert.deepEqual([...a].sort((x, y) => x - y), Array.from({ length: 20 }, (_, index) => index + 1))
+
+    const sequence = clockSequence('random', { random: seeded(3) })
+    assert.equal(sequence.length, 21)
+    assert.equal(sequence.at(-1), CLOCK_BULL, 'le Bull final reste en dernier')
+    assert.equal(new Set(sequence.slice(0, 20)).size, 20)
+  })
+
+  it('libelle les cibles et rappelle que le Bull final accepte 25 comme 50', () => {
+    assert.equal(clockTargetLabel('single', 7), 'Simple 7')
+    assert.equal(clockTargetLabel('singleSmall', 7), 'Petit simple 7')
+    assert.equal(clockTargetLabel('singleBig', 7), 'Grand simple 7')
+    assert.equal(clockTargetLabel('double', 7), 'Double 7')
+    assert.equal(clockTargetLabel('triple', 20), 'Triple 20')
+    assert.ok(clockTargetHint('singleSmall', 7).includes('intérieure'))
+    assert.ok(clockTargetHint('singleBig', 7).includes('extérieure'))
+
+    for (const segment of CLOCK_SEGMENTS) {
+      assert.equal(clockTargetLabel(segment, CLOCK_BULL), 'Bull')
+      const hint = clockTargetHint(segment, CLOCK_BULL)
+      assert.ok(hint.includes('25'), `${segment} : le Bull extérieur (25) compte`)
+      assert.ok(hint.includes('50'), `${segment} : le Bullseye (50) compte`)
+    }
+  })
+
+  it('propose HIT / MISS, ou 1 / 2 / 3 / MISS en « 3 fléchettes par cible »', () => {
+    assert.deepEqual(
+      clockChoices('one').map((choice) => choice.label),
+      ['HIT', 'MISS'],
+    )
+    assert.deepEqual(
+      clockChoices('until').map((choice) => choice.label),
+      ['HIT', 'MISS'],
+    )
+    assert.deepEqual(
+      clockChoices('three').map((choice) => choice.label),
+      ['1', '2', '3', 'MISS'],
+    )
+    assert.deepEqual(
+      clockChoices('three').map((choice) => choice.hits),
+      [1, 2, 3, 0],
+    )
+    assert.deepEqual(
+      clockChoices('one').map((choice) => choice.value),
+      ['1', CLOCK_MISS],
+    )
+    assert.equal(clockChoices('three')[3].value, CLOCK_MISS)
+
+    assert.equal(clockHitsOf('one', '1'), 1)
+    assert.equal(clockHitsOf('one', CLOCK_MISS), 0)
+    assert.equal(clockHitsOf('one', '2'), 0, 'un seul hit possible en « 1 fléchette »')
+    assert.equal(clockHitsOf('three', '2'), 2)
+    assert.equal(clockHitsOf('three', '3'), 3)
+    assert.equal(clockHitsOf('three', '4'), 0)
+    assert.equal(clockHitsOf('three', CLOCK_MISS), 0)
+  })
+
+  it('juge un appui : les modes au score avancent toujours, la course suit HIT / MISS', () => {
+    // 1 fléchette / cible : HIT = 1 hit, MISS = 0 hit, la cible avance dans les deux cas.
+    assert.deepEqual(clockDecision('one', '1'), { hits: 1, advance: true, validated: true })
+    assert.deepEqual(clockDecision('one', CLOCK_MISS), { hits: 0, advance: true, validated: false })
+
+    // 3 fléchettes / cible : 1, 2 ou 3 hits, MISS = 0 ; la cible avance toujours.
+    for (const [value, expected] of [['1', 1], ['2', 2], ['3', 3]]) {
+      assert.deepEqual(clockDecision('three', value), { hits: expected, advance: true, validated: true })
+    }
+    assert.deepEqual(clockDecision('three', CLOCK_MISS), { hits: 0, advance: true, validated: false })
+    assert.deepEqual(clockDecision('three', '9'), { hits: 0, advance: true, validated: false })
+
+    // Jusqu’à toucher : HIT valide et avance ; MISS ne fait rien avancer.
+    assert.deepEqual(clockDecision('until', '1'), { hits: 1, advance: true, validated: true })
+    assert.deepEqual(clockDecision('until', CLOCK_MISS), { hits: 0, advance: false, validated: false })
+  })
+
+  it('enchaîne 3 appuis par volée en « 1 fléchette / cible » et « Jusqu’à toucher », un seul en « 3 fléchettes / cible »', () => {
+    for (const mode of ['one', 'until']) {
+      assert.equal(clockTurnDone(mode, { darts: 1 }), false, `${mode} : la volée continue après la 1re fléchette`)
+      assert.equal(clockTurnDone(mode, { darts: 2 }), false, `${mode} : la volée continue après la 2e fléchette`)
+      assert.equal(clockTurnDone(mode, { darts: 3 }), true, `${mode} : 3 fléchettes, puis la main passe`)
+      assert.equal(
+        clockTurnDone(mode, { darts: 1, sequenceDone: true }),
+        true,
+        `${mode} : séquence épuisée avant la fin de la volée`,
+      )
+    }
+    assert.equal(clockTurnDone('three', { darts: 1 }), true, '3 fléchettes / cible : un appui par tour')
+  })
+
+  it('désigne les meneurs des modes au score', () => {
+    const players = (...scores) => scores.map((score) => ({ score }))
+    assert.deepEqual(clockLeaders(players(5, 5, 3)), [0, 1], 'égalité en tête')
+    assert.deepEqual(clockLeaders(players(2, 4, 4)), [1, 2])
+    assert.deepEqual(clockLeaders(players(7)), [0])
+    assert.deepEqual(clockLeaders(players(0, 0)), [0, 1], 'égalité à zéro comprise')
+    assert.deepEqual(clockLeaders([]), [])
+  })
+
+  it('départage au Bull : un seul touche gagne, sinon on rejoue ou on resserre', () => {
+    // Deux joueurs : un seul touche → il gagne.
+    assert.deepEqual(clockBullRound([0, 1], [true, false]), { winner: 0, survivors: [] })
+    assert.deepEqual(clockBullRound([0, 1], [false, true]), { winner: 1, survivors: [] })
+    // Tous touchent ou tous manquent → nouveau tour, mêmes joueurs.
+    assert.deepEqual(clockBullRound([0, 1], [true, true]), { winner: null, survivors: [0, 1] })
+    assert.deepEqual(clockBullRound([0, 1], [false, false]), { winner: null, survivors: [0, 1] })
+    // Trois joueurs : seuls ceux qui touchent restent en lice.
+    assert.deepEqual(clockBullRound([0, 1, 2], [true, true, false]), { winner: null, survivors: [0, 1] })
+    assert.deepEqual(clockBullRound([0, 1, 2], [true, true, true]), { winner: null, survivors: [0, 1, 2] })
+    // Le tour suivant entre les rescapés peut conclure.
+    assert.deepEqual(clockBullRound([0, 1], [false, true]), { winner: 1, survivors: [] })
+    // Un seul joueur en lice qui touche : il gagne.
+    assert.deepEqual(clockBullRound([2], [true]), { winner: 2, survivors: [] })
   })
 })

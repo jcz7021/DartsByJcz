@@ -53,6 +53,7 @@ const PATHS = {
   checker: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   ring: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v.01M16.3 9.5v.01M16.3 14.5v.01M12 17v.01M7.7 14.5v.01M7.7 9.5v.01',
   between: 'M5 4v16M19 4v16M8 12h8M13 9l3 3-3 3',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',
   rotate: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5',
   'tablet-landscape': 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM18.5 10v4',
   'tablet-portrait': 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 18.5h4',

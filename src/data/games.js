@@ -316,10 +316,24 @@ export const GAMES = [
     orientation: 'both',
     available: true,
   },
+  {
+    id: 'aroundtheclock',
+    name: 'Around the Clock',
+    tagline: 'Faites le tour de la cible, cible après cible',
+    description:
+      'Touchez les vingt numéros dans l’ordre choisi — du 1 au 20, du 20 au 1, horaire, anti-horaire ou tiré au sort pour chaque joueur — puis le Bull final. Cinq segments visés et trois modes : 1 fléchette par cible (une volée de 3 fléchettes enchaîne 3 cibles), 3 fléchettes par cible (1 / 2 / 3 / MISS) au comptage des hits avec départage au Bull en cas d’égalité, ou la course « Jusqu’à toucher » (une volée de 3 fléchettes : HIT avance, MISS reste) où le premier à toucher toutes ses cibles gagne.',
+    href: '/aroundtheclock.html',
+    players: '2 à 8 joueurs',
+    features: ['Simple, double ou triple', 'HIT / MISS ou 1 / 2 / 3', 'Départage au Bull'],
+    accent: 'horloge',
+    icon: 'clock',
+    storageKey: 'game:aroundtheclock',
+    orientation: 'both',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
-  { name: 'Around the Clock', description: 'Touchez les numéros dans l’ordre, du 1 au 20.' },
   { name: 'Shanghai', description: 'Simple, double et triple sur chaque numéro, du 1 au 20.' },
   { name: 'Killer', description: 'Chacun pour soi, élimination directe.' },
   { name: 'Bob’s 27', description: 'Défi de précision sur les doubles, à partir de 27 points.' },
@@ -443,6 +457,12 @@ export const ACCENTS = {
   entredeux: {
     border: 'hover:border-dart-green/50',
     tile: 'bg-dart-green/15 text-dart-green',
+  },
+  // L'accent d'Around the Clock est le bleu du cadran qui fait le tour de la
+  // cible, cible après cible.
+  horloge: {
+    border: 'hover:border-dart-sky/50',
+    tile: 'bg-dart-sky/15 text-dart-sky',
   },
 }
 

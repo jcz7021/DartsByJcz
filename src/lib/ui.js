@@ -305,7 +305,9 @@ export function confirmDialog({
     const unlockScroll = lockBackgroundScroll()
     document.body.append(overlay)
     document.addEventListener('keydown', onKey)
-    overlay.querySelector('button')?.focus()
+    // Le premier bouton vit en bas de la fiche : sans preventScroll, le
+    // navigateur ferait défiler la carte jusqu'à lui à l'ouverture.
+    overlay.querySelector('button')?.focus({ preventScroll: true })
   })
 }
 
@@ -353,12 +355,28 @@ export function infoDialog({ title, subtitle = null, children = [], closeLabel =
     const unlockScroll = lockBackgroundScroll()
     document.body.append(overlay)
     document.addEventListener('keydown', onKey)
-    overlay.querySelector('button')?.focus()
+    // Une fiche de règles plus haute que la modale doit s'ouvrir en haut, pas
+    // sur le bouton « Compris » qui la referme.
+    overlay.querySelector('button')?.focus({ preventScroll: true })
+    const card = overlay.querySelector('[role="dialog"]')
+    if (card) card.scrollTop = 0
   })
 }
 
-/** Écran de fin de partie. */
-export function resultView({ eyebrow, headline, subtitle, children = [], onRestart, restartLabel = 'Revanche' }) {
+/**
+ * Écran de fin de partie.
+ * `extraActions` : boutons supplémentaires (ex. départage au Bull), affichés
+ * avant « Revanche » — qui passe alors en action secondaire.
+ */
+export function resultView({
+  eyebrow,
+  headline,
+  subtitle,
+  children = [],
+  onRestart,
+  restartLabel = 'Revanche',
+  extraActions = [],
+}) {
   return el(
     'div',
     { class: 'screen' },
@@ -386,8 +404,18 @@ export function resultView({ eyebrow, headline, subtitle, children = [], onResta
       ),
       el(
         'div',
-        { class: 'flex w-full flex-col gap-2 pt-2 sm:max-w-xl sm:flex-row sm:justify-center' },
-        el('button', { type: 'button', class: 'btn btn-primary btn-lg w-full sm:w-56', onClick: onRestart }, icon('refresh'), restartLabel),
+        { class: 'flex w-full flex-col gap-2 pt-2 sm:max-w-xl sm:flex-row sm:flex-wrap sm:justify-center' },
+        ...extraActions,
+        el(
+          'button',
+          {
+            type: 'button',
+            class: `btn btn-lg w-full sm:w-56 ${extraActions.length ? 'btn-ghost' : 'btn-primary'}`,
+            onClick: onRestart,
+          },
+          icon('refresh'),
+          restartLabel,
+        ),
         el('a', { class: 'btn btn-ghost btn-lg w-full sm:w-56', href: '/index.html' }, 'Retour à l’accueil'),
       ),
     ),

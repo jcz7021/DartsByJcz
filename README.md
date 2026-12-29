@@ -5,7 +5,7 @@ issues du même code source** :
 
 - **Version web** : site statique en **Vanilla JS + Vite + Tailwind CSS v4**, sans framework UI.
 - **Version Android hors ligne** : APK autonome empaqueté avec **Capacitor 9** (WebView) —
-  aucun réseau, aucun hébergement, 21 jeux et la police Inter embarqués dans l'APK. Voir
+  aucun réseau, aucun hébergement, 22 jeux et la police Inter embarqués dans l'APK. Voir
   [Application Android (APK hors ligne)](#application-android-apk-hors-ligne).
 
 Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
@@ -64,6 +64,7 @@ au premier écran, sans défilement** ; « Les deux sens » quand les deux convi
 | L'Échiquier Bicolore | Les deux | tout tient dans les deux sens |
 | La Traversée | **Paysage** | en portrait, le pavé dépasse de 221 px |
 | L'Entre-Deux | Les deux | tout tient dans les deux sens |
+| Around the Clock | Les deux | tout tient dans les deux sens |
 
 Cette recommandation (`orientation` dans `GAMES` : `landscape`, `portrait` ou `both`) est
 affichée à trois endroits :
@@ -102,7 +103,7 @@ npm run dev      # http://localhost:5173
 ### Application Android (APK hors ligne)
 
 Le dossier `android/` est un projet **Capacitor 9** qui embarque `dist/` dans une
-WebView : les 22 pages, la police Inter et les règles fonctionnent sans réseau.
+WebView : les 23 pages, la police Inter et les règles fonctionnent sans réseau.
 Il faut Android Studio avec le SDK Android (API 37, `compileSdkVersion` de
 `android/variables.gradle`).
 
@@ -134,7 +135,7 @@ Git : on ne l'édite jamais à la main.
 | Modification                                                       | À faire                                                                                                                                                                                                     |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Code d'un jeu, CSS, règle, écran existant                         | `npm run android:apk` (rebuild web + copie + APK). Rien à modifier dans `android/`.                                                                                                                         |
-| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 22 autres pages), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
+| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 23 autres pages), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
 | `capacitor.config.json` (`appId`, `appName`, `SystemBars`…)        | `npm run android:sync`, puis reconstruire l'APK (`npm run android:apk` enchaîne déjà les deux).                                                                                                             |
 | Nouveau plugin Capacitor (`@capacitor/…`)                         | `npm install`, puis `npm run android:sync` (met à jour Gradle et `capacitor.plugins.json`), puis reconstruire.                                                                                              |
 | Icône ou écran de démarrage                                        | Remplacer `assets/icon.svg`, lancer `npm run android:assets`, puis reconstruire.                                                                                                                            |
@@ -477,6 +478,36 @@ inspectables comme dans Chrome.
   l’ambre. Un Bull en borne montre la borne qu’il adopte. Détail des couloirs et statistiques
   en fin de partie.
 
+### Around the Clock
+
+- **Faites le tour de la cible** : les vingt numéros dans l’ordre choisi, puis le **Bull
+  final** (sauf « Sans le Bull »). Cinq ordres : **Du 1 au 20**, **Du 20 au 1**, **Horaire**
+  (`20, 1, 18, 4…`), **Anti-horaire** (`20, 5, 12, 9…`) et **Aléatoire** — chaque joueur
+  tire alors son propre ordre au lancement, figé pour la partie.
+- **Segments visés** : **Simple** (n’importe quelle portion simple, petite ou grande),
+  **Petit simple** (portion intérieure, entre le triple et le Bull), **Grand simple**
+  (portion extérieure, entre le double et le triple), **Double** ou **Triple**. Le **Bull
+  final** accepte le **25 comme le 50**, sans distinction de segment.
+- **Trois modes**, en deux familles :
+  - **Au score** — « 1 fléchette par cible » (boutons **HIT** / **MISS**) : chaque fléchette
+    de la volée de 3 vise la cible suivante — HIT ou MISS fait avancer d’une cible, donc
+    une volée traverse 3 cibles avant de passer la main. « 3 fléchettes par cible »
+    (boutons **1** / **2** / **3** / **MISS** : le nombre de fléchettes qui ont touché la
+    cible) : un seul appui par tour, puis la main passe. Chaque touche rapporte 1 hit ;
+    tout le monde fait le tour complet, le plus de hits gagne ; en cas d’égalité, on
+    propose de **jouer le Bull** pour départager le vainqueur.
+  - **Course** — « Jusqu’à toucher la cible » (boutons **HIT** / **MISS**) : une volée de
+    3 fléchettes, une fléchette par cible — HIT valide la cible et la fléchette suivante
+    vise la suivante, MISS laisse le joueur sur la cible ; la main passe après les
+    3 fléchettes. Le premier à toucher toutes ses cibles gagne sur-le-champ, même au
+    milieu de sa volée ; aucune égalité n’est possible.
+- **Départage au Bull** (égalité de hits) : les joueurs à égalité tirent chacun une fois au
+  Bull par tour (HIT / MISS, 25 ou 50 comptent). Un seul touche : il gagne ; plusieurs
+  touchent : eux seuls continuent ; personne ou tout le monde : on rejoue un tour.
+- **Le cadran** montre la séquence du joueur actif : cible courante en ambre, cibles passées
+  en vert avec leurs hits (au score) ou une coche (course).
+- **2 à 8 joueurs**, annulation illimitée, reprise de la partie en cours.
+
 ## Structure
 
 ```
@@ -502,6 +533,7 @@ troiscouleurs.html   Page de Trois Couleurs
 echiquier.html       Page de L’Échiquier Bicolore
 traversee.html       Page de La Traversée
 entredeux.html       Page de L’Entre-Deux
+aroundtheclock.html  Page d'Around the Clock
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme, palette ardoise/laiton) + composants
@@ -531,6 +563,7 @@ src/
     echiquier.js     Moteur et vue de L’Échiquier Bicolore
     traversee.js     Moteur et vue de La Traversée
     entredeux.js     Moteur et vue de L’Entre-Deux
+    aroundtheclock.js  Moteur et vue d'Around the Clock
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
@@ -538,7 +571,8 @@ src/
                      zones de L'Aimant Central, règles de Noir ou Blanc,
                      températures de Chaud & Froid, parités de Pair ou Impair,
                      objectifs de Trois Couleurs, volées de L’Échiquier Bicolore,
-                     pas de La Traversée, couloirs de L’Entre-Deux (testé)
+                     pas de La Traversée, couloirs de L’Entre-Deux, cibles,
+                     segments et modes d’Around the Clock (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage

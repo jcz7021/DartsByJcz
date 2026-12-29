@@ -38,6 +38,7 @@ const EXPECTED_ORIENTATIONS = {
   echiquier: 'both',
   traversee: 'landscape',
   entredeux: 'both',
+  aroundtheclock: 'both',
 }
 
 describe('Catalogue des jeux', () => {

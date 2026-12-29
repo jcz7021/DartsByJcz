@@ -9,6 +9,7 @@
 import { rules501 } from './501.js'
 import { aimantCentralRules } from './aimantcentral.js'
 import { arcEnCielRules } from './arcenciel.js'
+import { aroundTheClockRules } from './aroundtheclock.js'
 import { cameleonRules } from './cameleon.js'
 import { chaudFroidRules } from './chaudfroid.js'
 import { coffreFortRules } from './coffrefort.js'
@@ -50,4 +51,5 @@ export const RULES = {
   echiquier: echiquierRules,
   traversee: traverseeRules,
   entredeux: entreDeuxRules,
+  aroundtheclock: aroundTheClockRules,
 }

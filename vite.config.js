@@ -36,6 +36,7 @@ export default defineConfig({
         echiquier: resolve(root, 'echiquier.html'),
         traversee: resolve(root, 'traversee.html'),
         entreDeux: resolve(root, 'entredeux.html'),
+        aroundTheClock: resolve(root, 'aroundtheclock.html'),
       },
     },
   },

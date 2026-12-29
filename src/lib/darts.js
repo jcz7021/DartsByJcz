@@ -2778,3 +2778,282 @@ export function entreDeuxVolley(darts = []) {
 /** Un score a-t-il atteint ou dépassé l'objectif ? Pas de bust. */
 export const entreDeuxWon = (score, goal = ENTRE_DEUX_GOAL) => Number(score) >= Number(goal)
 
+/* ------------------------------------------------------------------ */
+/* Around the Clock                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée : les 3 fléchettes d'un tour. */
+export const CLOCK_DARTS = 3
+
+/** Cible du Bull final : le Bull extérieur (25) comme le Bullseye (50) la valident. */
+export const CLOCK_BULL = 'BULL'
+
+/** Le bouton MISS : aucun hit sur la cible. */
+export const CLOCK_MISS = 'miss'
+
+/** Les cinq types de segments visés, dans l'ordre du sélecteur. */
+export const CLOCK_SEGMENTS = ['single', 'singleSmall', 'singleBig', 'double', 'triple']
+
+/** Libellé d'un type de segment. */
+export const CLOCK_SEGMENT_LABELS = Object.freeze({
+  single: 'Simple',
+  singleSmall: 'Petit simple',
+  singleBig: 'Grand simple',
+  double: 'Double',
+  triple: 'Triple',
+})
+
+/** Ce que chaque type de segment demande, en une phrase (sans le numéro). */
+export const CLOCK_SEGMENT_HINTS = Object.freeze({
+  single: 'N’importe quelle portion simple, petite ou grande.',
+  singleSmall: 'La portion simple intérieure, entre l’anneau du triple et le Bull.',
+  singleBig: 'La portion simple extérieure, entre l’anneau du double et celui du triple.',
+  double: 'L’anneau extérieur, celui des doubles.',
+  triple: 'L’anneau intérieur, celui des triples.',
+})
+
+export const clockSegmentLabel = (segment) => CLOCK_SEGMENT_LABELS[segment] ?? '—'
+export const clockSegmentHint = (segment) => CLOCK_SEGMENT_HINTS[segment] ?? ''
+
+/** Les trois modes de jeu, dans l'ordre du sélecteur. */
+export const CLOCK_MODES = ['one', 'three', 'until']
+
+/**
+ * Ce que chaque mode demande.
+ *
+ * - `kind: 'score'` : partie à longueur fixe. Chaque appui fait avancer la
+ *   cible, touchée ou non ; les hits s'additionnent et le plus de hits gagne
+ *   à la fin du tour complet. En cas d'égalité, on propose de jouer le Bull
+ *   pour départager le vainqueur.
+ * - `kind: 'race'` : course. HIT valide la cible et passe à la suivante ;
+ *   MISS laisse le joueur sur la cible. Le premier à toucher toutes les
+ *   cibles gagne sur-le-champ ; aucune égalité n'est possible.
+ * - `maxHits` : hits qu'un appui peut rapporter (1 pour HIT / MISS, 3 pour
+ *   les boutons 1 / 2 / 3 du mode « 3 fléchettes par cible »).
+ * - `turnSteps` : appuis à enchaîner dans un même tour. En « 1 fléchette /
+ *   cible » et en « Jusqu’à toucher la cible », une volée de 3 fléchettes
+ *   enchaîne 3 appuis (une fléchette par cible : en « Jusqu’à toucher », HIT
+ *   avance à la cible suivante et MISS laisse sur la cible) avant de passer
+ *   la main. En « 3 fléchettes / cible », un seul appui clôt le tour.
+ */
+export const CLOCK_MODE_INFO = Object.freeze({
+  one: {
+    id: 'one',
+    label: '1 fléchette par cible',
+    short: '1 fléchette / cible',
+    hint: 'Deux boutons, HIT ou MISS : chaque fléchette de la volée vise la cible suivante, donc une volée de 3 fléchettes traverse 3 cibles avant de passer la main. HIT rapporte 1 hit, MISS 0. Le plus de hits gagne ; en cas d’égalité, on propose de jouer le Bull.',
+    rule: 'Un bouton HIT ou MISS par fléchette : chaque fléchette vise la cible suivante et fait avancer d’une cible, touchée ou non. Une volée de 3 fléchettes traverse donc 3 cibles, puis la main passe. HIT rapporte 1 hit, MISS 0.',
+    kind: 'score',
+    maxHits: 1,
+    turnSteps: CLOCK_DARTS,
+  },
+  three: {
+    id: 'three',
+    label: '3 fléchettes par cible',
+    short: '3 fléchettes / cible',
+    hint: 'Quatre boutons — 1, 2, 3 ou MISS — sur chaque cible : le nombre de vos 3 fléchettes qui l’ont touchée. Chaque touche rapporte 1 hit, et la cible suivante arrive tout de suite. Le plus de hits gagne ; en cas d’égalité, on propose de jouer le Bull.',
+    rule: 'Quatre boutons — 1, 2, 3 ou MISS — sur chaque cible : le nombre de vos 3 fléchettes qui l’ont touchée (MISS = aucune). Chaque touche rapporte 1 hit, puis la cible suivante arrive tout de suite.',
+    kind: 'score',
+    maxHits: CLOCK_DARTS,
+    turnSteps: 1,
+  },
+  until: {
+    id: 'until',
+    label: 'Jusqu’à toucher la cible',
+    short: 'Jusqu’à toucher',
+    hint: 'Deux boutons, HIT ou MISS : chaque fléchette de la volée de 3 vise la cible courante — HIT valide la cible et la fléchette suivante vise la suivante, MISS laisse le joueur sur la cible ; la main passe après les 3 fléchettes. Le premier à toucher toutes ses cibles gagne ; pas d’égalité possible.',
+    rule: 'Une volée de 3 fléchettes, une fléchette par cible : HIT valide la cible et passe à la suivante, MISS laisse le joueur sur la cible active ; la main passe après les 3 fléchettes. Le premier à toucher toutes ses cibles gagne ; aucune égalité n’est possible.',
+    kind: 'race',
+    maxHits: 1,
+    turnSteps: CLOCK_DARTS,
+  },
+})
+
+/** La fiche d'un mode ; « 1 fléchette par cible » si l'identifiant est inconnu. */
+export const clockMode = (mode) =>
+  Object.hasOwn(CLOCK_MODE_INFO, mode) ? CLOCK_MODE_INFO[mode] : CLOCK_MODE_INFO.one
+
+/** Les ordres proposés, dans l'ordre du sélecteur. */
+export const CLOCK_ORDERS = ['asc', 'desc', 'cw', 'ccw', 'random']
+
+export const CLOCK_ORDER_LABELS = Object.freeze({
+  asc: 'Du 1 au 20',
+  desc: 'Du 20 au 1',
+  cw: 'Horaire',
+  ccw: 'Anti-horaire',
+  random: 'Aléatoire',
+})
+
+export const CLOCK_ORDER_HINTS = Object.freeze({
+  asc: 'Les vingt numéros dans l’ordre croissant, puis le Bull final.',
+  desc: 'Les vingt numéros dans l’ordre décroissant, puis le Bull final.',
+  cw: 'Dans le sens des aiguilles d’une montre sur la cible réelle, depuis le 20 : 20, 1, 18, 4…',
+  ccw: 'À rebours du sens horaire, depuis le 20 : 20, 5, 12, 9…',
+  random: 'Chaque joueur tire son propre ordre au lancement ; le Bull final reste en dernier.',
+})
+
+export const clockOrderLabel = (order) => CLOCK_ORDER_LABELS[order] ?? '—'
+export const clockOrderHint = (order) => CLOCK_ORDER_HINTS[order] ?? ''
+
+/** L'ordre anti-horaire : le 20 en tête, puis le pourtour réel à rebours. */
+export const CLOCK_CCW_ORDER = [RING_ORDER[0], ...RING_ORDER.slice(1).reverse()]
+
+/** Mélange de Fisher–Yates, reproductible quand `random` est fourni. */
+function clockShuffle(list, random = Math.random) {
+  const out = list.slice()
+  for (let index = out.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1))
+    ;[out[index], out[swap]] = [out[swap], out[index]]
+  }
+  return out
+}
+
+/** Les vingt numéros de l'ordre choisi, sans le Bull. */
+export function clockOrder(order = 'asc', random = Math.random) {
+  switch (order) {
+    case 'desc':
+      return Array.from({ length: 20 }, (_, index) => 20 - index)
+    case 'cw':
+      return RING_ORDER.slice()
+    case 'ccw':
+      return CLOCK_CCW_ORDER.slice()
+    case 'random':
+      return clockShuffle(Array.from({ length: 20 }, (_, index) => index + 1), random)
+    case 'asc':
+    default:
+      return Array.from({ length: 20 }, (_, index) => index + 1)
+  }
+}
+
+/**
+ * La séquence complète d'un joueur : ses vingt numéros, puis le Bull final
+ * (`CLOCK_BULL`) quand le Bull est joué. Un ordre aléatoire est tiré ici : la
+ * partie le fige ensuite dans l'état du joueur, si bien que l'annulation et
+ * la reprise après rechargement ne changent pas la donne.
+ */
+export function clockSequence(order = 'asc', { bull = true, random = Math.random } = {}) {
+  const numbers = clockOrder(order, random)
+  return bull ? [...numbers, CLOCK_BULL] : numbers
+}
+
+/** Libellé d'une cible : « Double 7 », « Petit simple 5 », « Bull ». */
+export function clockTargetLabel(segment, target) {
+  if (target === CLOCK_BULL) return 'Bull'
+  switch (segment) {
+    case 'single':
+      return `Simple ${target}`
+    case 'singleSmall':
+      return `Petit simple ${target}`
+    case 'singleBig':
+      return `Grand simple ${target}`
+    case 'double':
+      return `Double ${target}`
+    case 'triple':
+      return `Triple ${target}`
+    default:
+      return String(target)
+  }
+}
+
+/** Ce qu'il faut toucher pour la cible, en une phrase. */
+export function clockTargetHint(segment, target) {
+  if (target === CLOCK_BULL) {
+    return 'Le Bull final : le Bull extérieur (25) comme le Bullseye (50) comptent.'
+  }
+  switch (segment) {
+    case 'single':
+      return `N’importe quelle portion simple du ${target}, petite ou grande.`
+    case 'singleSmall':
+      return `La portion simple intérieure du ${target}, entre l’anneau du triple et le Bull.`
+    case 'singleBig':
+      return `La portion simple extérieure du ${target}, entre l’anneau du double et celui du triple.`
+    case 'double':
+      return `L’anneau extérieur du ${target} : le double.`
+    case 'triple':
+      return `L’anneau intérieur du ${target} : le triple.`
+    default:
+      return ''
+  }
+}
+
+/**
+ * Les boutons de saisie d'une cible, dans l'ordre d'affichage.
+ * « 3 fléchettes par cible » : 1, 2, 3 puis MISS ; les autres modes : HIT
+ * puis MISS. La valeur d'un bouton est '1', '2', '3' ou `CLOCK_MISS`.
+ */
+export function clockChoices(mode) {
+  const info = clockMode(mode)
+  if (info.id === 'three') {
+    return [
+      { value: '1', label: '1', hits: 1 },
+      { value: '2', label: '2', hits: 2 },
+      { value: '3', label: '3', hits: 3 },
+      { value: CLOCK_MISS, label: 'MISS', hits: 0 },
+    ]
+  }
+  return [
+    { value: '1', label: 'HIT', hits: 1 },
+    { value: CLOCK_MISS, label: 'MISS', hits: 0 },
+  ]
+}
+
+/** Hits d'un appui : 1 à `maxHits`, ou 0 pour MISS et toute valeur invalide. */
+export function clockHitsOf(mode, value) {
+  if (value === CLOCK_MISS || value === null || value === undefined) return 0
+  const hits = Number(value)
+  const info = clockMode(mode)
+  return Number.isInteger(hits) && hits >= 1 && hits <= info.maxHits ? hits : 0
+}
+
+/**
+ * Ce que fait un appui sur le bouton `value`.
+ * @returns {{hits:number, advance:boolean, validated:boolean}}
+ *   `hits` : hits marqués ; `advance` : la cible suivante devient la cible
+ *   courante (toujours vrai en modes au score ; en course, seulement sur
+ *   HIT) ; `validated` : la cible a été touchée au moins une fois.
+ */
+export function clockDecision(mode, value) {
+  const info = clockMode(mode)
+  const hits = clockHitsOf(mode, value)
+  if (info.kind === 'score') return { hits, advance: true, validated: hits > 0 }
+
+  const hit = value !== CLOCK_MISS && hits > 0
+  return { hits: hit ? 1 : 0, advance: hit, validated: hit }
+}
+
+/**
+ * Le tour du joueur est-il terminé après cet appui ?
+ * - « 1 fléchette / cible » et « Jusqu’à toucher la cible » : après 3
+ *   fléchettes — une volée — ou dès que la séquence du joueur est épuisée ;
+ * - « 3 fléchettes / cible » : à chaque appui.
+ */
+export function clockTurnDone(mode, { darts = 0, sequenceDone = false } = {}) {
+  const info = clockMode(mode)
+  return sequenceDone || darts >= info.turnSteps
+}
+
+/** Les indices des joueurs à égalité en tête des hits (modes au score). */
+export function clockLeaders(players = []) {
+  if (players.length === 0) return []
+  const best = Math.max(...players.map((player) => Number(player.score) || 0))
+  return players.flatMap((player, index) => ((Number(player.score) || 0) === best ? [index] : []))
+}
+
+/**
+ * Un tour de départage au Bull. Les joueurs encore en lice (`shooters`)
+ * tirent chacun une fois, dans l'ordre ; `shots` dit pour chacun s'il a touché
+ * le Bull (true) ou non (false). Le Bull extérieur (25) comme le Bullseye (50)
+ * comptent.
+ *
+ * - Un seul joueur touche : il gagne.
+ * - Plusieurs joueurs touchent : seuls ceux qui ont touché restent en lice.
+ * - Aucun ne touche, ou tous touchent : tout le monde rejoue un tour.
+ *
+ * @returns {{winner:number|null, survivors:number[]}}
+ */
+export function clockBullRound(shooters = [], shots = []) {
+  const hitters = shooters.filter((_, index) => shots[index] === true)
+  if (hitters.length === 1) return { winner: hitters[0], survivors: [] }
+  if (hitters.length === 0) return { winner: null, survivors: shooters.slice() }
+  return { winner: null, survivors: hitters }
+}

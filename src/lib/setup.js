@@ -266,22 +266,29 @@ export function createSetupScreen({
               'section',
               { class: 'card flex flex-col gap-4 p-4 lg:p-5' },
               el('h2', { class: 'label-xs' }, 'Options'),
-              options.map((option) =>
-                el(
+              options.map((option) => {
+                const columns = option.columns ?? option.choices.length
+                const wrapped = columns < option.choices.length
+                const selected = option.choices.find((choice) => choice.value === values[option.key])
+                const hint = selected?.hint ?? option.hint ?? null
+
+                return el(
                   'div',
                   {},
                   el('p', { class: 'mb-2 text-sm font-semibold text-ink-300' }, option.label),
                   el(
                     'div',
-                    { class: 'grid gap-2', style: { gridTemplateColumns: `repeat(${option.choices.length}, minmax(0, 1fr))` } },
+                    { class: 'grid gap-2', style: { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } },
                     option.choices.map((choice) =>
                       el(
                         'button',
                         {
                           type: 'button',
-                          class: `btn h-12 border text-sm font-bold ${
-                            values[option.key] === choice.value ? CHOICE_ON : CHOICE_OFF
-                          }`,
+                          class: `btn border font-bold ${
+                            wrapped
+                              ? 'h-auto min-h-12 px-2 py-2 text-center text-xs leading-tight sm:text-sm'
+                              : 'h-12 text-sm'
+                          } ${values[option.key] === choice.value ? CHOICE_ON : CHOICE_OFF}`,
                           'aria-pressed': values[option.key] === choice.value ? 'true' : 'false',
                           onClick: () => {
                             values[option.key] = choice.value
@@ -292,8 +299,9 @@ export function createSetupScreen({
                       ),
                     ),
                   ),
-                ),
-              ),
+                  hint ? el('p', { class: 'mt-2 text-xs leading-relaxed text-ink-400' }, hint) : null,
+                )
+              }),
             )
           : null,
 
