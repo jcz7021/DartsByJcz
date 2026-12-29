@@ -14,6 +14,7 @@ import { cameleonRules } from './cameleon.js'
 import { chaudFroidRules } from './chaudfroid.js'
 import { coffreFortRules } from './coffrefort.js'
 import { conqueteRules } from './conquete.js'
+import { cibleRules } from './conquetecible.js'
 import { cricketRules } from './cricket.js'
 import { dominoRules } from './domino.js'
 import { echiquierRules } from './echiquier.js'
@@ -54,4 +55,5 @@ export const RULES = {
   entredeux: entreDeuxRules,
   aroundtheclock: aroundTheClockRules,
   shanghai: shanghaiRules,
+  conquetecible: cibleRules,
 }

@@ -5,7 +5,7 @@ issues du même code source** :
 
 - **Version web** : site statique en **Vanilla JS + Vite + Tailwind CSS v4**, sans framework UI.
 - **Version Android hors ligne** : APK autonome empaqueté avec **Capacitor 9** (WebView) —
-  aucun réseau, aucun hébergement, 23 jeux et la police Inter embarqués dans l'APK. Voir
+  aucun réseau, aucun hébergement, 24 jeux et la police Inter embarqués dans l'APK. Voir
   [Application Android (APK hors ligne)](#application-android-apk-hors-ligne).
 
 Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
@@ -66,6 +66,7 @@ au premier écran, sans défilement** ; « Les deux sens » quand les deux convi
 | L'Entre-Deux | Les deux | tout tient dans les deux sens |
 | Around the Clock | Les deux | tout tient dans les deux sens |
 | Shanghai | Les deux | tout tient dans les deux sens |
+| Conquête de cible | Les deux | tout tient dans les deux sens |
 
 Cette recommandation (`orientation` dans `GAMES` : `landscape`, `portrait` ou `both`) est
 affichée à trois endroits :
@@ -104,7 +105,7 @@ npm run dev      # http://localhost:5173
 ### Application Android (APK hors ligne)
 
 Le dossier `android/` est un projet **Capacitor 9** qui embarque `dist/` dans une
-WebView : les 24 pages, la police Inter et les règles fonctionnent sans réseau.
+WebView : les 25 pages, la police Inter et les règles fonctionnent sans réseau.
 Il faut Android Studio avec le SDK Android (API 37, `compileSdkVersion` de
 `android/variables.gradle`).
 
@@ -136,7 +137,7 @@ Git : on ne l'édite jamais à la main.
 | Modification                                                       | À faire                                                                                                                                                                                                     |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Code d'un jeu, CSS, règle, écran existant                         | `npm run android:apk` (rebuild web + copie + APK). Rien à modifier dans `android/`.                                                                                                                         |
-| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 24 autres pages), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
+| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 25 autres pages), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
 | `capacitor.config.json` (`appId`, `appName`, `SystemBars`…)        | `npm run android:sync`, puis reconstruire l'APK (`npm run android:apk` enchaîne déjà les deux).                                                                                                             |
 | Nouveau plugin Capacitor (`@capacitor/…`)                         | `npm install`, puis `npm run android:sync` (met à jour Gradle et `capacitor.plugins.json`), puis reconstruire.                                                                                              |
 | Icône ou écran de démarrage                                        | Remplacer `assets/icon.svg`, lancer `npm run android:assets`, puis reconstruire.                                                                                                                            |
@@ -530,6 +531,34 @@ inspectables comme dans Chrome.
   ambre. La volée en trois cases détaille chaque fléchette, sa zone et ses points.
 - **2 à 8 joueurs**, annulation illimitée, reprise de la partie en cours.
 
+### Conquête de cible
+
+- **Vingt territoires** : chaque segment de la cible, du 1 au 20, est un territoire
+  neutre au départ. Trois fléchettes par volée, à tour de rôle.
+- **Simple prend, Double/Triple verrouille** : le premier joueur à toucher un territoire
+  neutre le conquiert. En Simple il reste ouvert ; en Double ou Triple il est verrouillé
+  d’emblée, sans avoir à le posséder d’abord.
+- **Vol et défense** : un territoire ouvert peut être volé par un adversaire qui le
+  touche — Simple le vole et le laisse ouvert, Double ou Triple le vole et le verrouille
+  dans le même geste. Son propriétaire le verrouille aussi en Double ou Triple.
+- **Verrouillé, plus rien ne bouge** : un territoire verrouillé ne se reprend plus
+  jusqu’à la fin de la partie ; les fléchettes qui l’atteignent n’ont aucun effet. Le
+  Bull (25 ou 50) et les fléchettes hors cible non plus (touche « Manqué »).
+- **Comptage final** choisi au lancement : **valeur faciale** (chaque territoire vaut son
+  numéro — le 18 vaut 18 pts, le 3 vaut 3 pts —, verrouillé ou non) ou **1 pt / 2 pts
+  verrouillé** (chaque territoire vaut 1 pt, 2 s’il est verrouillé).
+- **Fin de partie** : quand le 20e et dernier territoire neutre est pris, la volée en
+  cours va à son terme — ses dernières fléchettes peuvent encore voler ou verrouiller —,
+  puis la partie s’arrête. Le joueur qui contrôle le plus de points de territoire gagne ;
+  à égalité de points, le plus de territoires verrouillés départage, et si l’égalité
+  demeure, les joueurs concernés gagnent ensemble.
+- **La carte est le pavé** : les vingt territoires s’affichent en grille, teintés à la
+  couleur de leur propriétaire, le cadenas marquant les verrouillés ; chaque touche
+  annonce son état, et celles que le jet choisi changerait s’encerclent d’ambre. Simple,
+  Double ou Triple se choisit avant chaque fléchette ; la volée en trois cases raconte
+  chaque jet (pris, volé, verrouillé, sans effet).
+- **2 à 8 joueurs**, annulation illimitée, reprise de la partie en cours.
+
 ## Structure
 
 ```
@@ -557,6 +586,7 @@ traversee.html       Page de La Traversée
 entredeux.html       Page de L’Entre-Deux
 aroundtheclock.html  Page d'Around the Clock
 shanghai.html        Page du Shanghai
+conquetecible.html   Page de Conquête de cible
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme, palette ardoise/laiton) + composants
@@ -588,6 +618,7 @@ src/
     entredeux.js     Moteur et vue de L’Entre-Deux
     aroundtheclock.js  Moteur et vue d'Around the Clock
     shanghai.js      Moteur et vue du Shanghai
+    conquetecible.js Moteur et vue de Conquête de cible
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
@@ -597,7 +628,8 @@ src/
                      objectifs de Trois Couleurs, volées de L’Échiquier Bicolore,
                      pas de La Traversée, couloirs de L’Entre-Deux, cibles,
                      segments et modes d’Around the Clock, numéros, anneaux
-                     et Shanghais de Shanghai (testé)
+                     et Shanghais de Shanghai, territoires de Conquête de cible
+                     (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage

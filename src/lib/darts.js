@@ -3177,3 +3177,175 @@ export function shanghaiClosing(target, darts = []) {
 
 /** Les indices des joueurs à égalité en tête du score de Shanghai. */
 export const shanghaiLeaders = (players = []) => scoreLeaders(players)
+
+/* ------------------------------------------------------------------ */
+/* Conquête de cible                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée : les trois fléchettes d'un tour. */
+export const CIBLE_DARTS = 3
+
+/** Les vingt territoires : les segments de la cible, du 1 au 20. */
+export const CIBLE_TERRITORIES = Array.from({ length: 20 }, (_, index) => index + 1)
+
+/** Les deux comptages finaux proposés au lancement. */
+export const CIBLE_SCORINGS = ['face', 'points']
+
+/**
+ * Ce que vaut chaque territoire au décompte final :
+ * - « face » : sa valeur faciale (le 18 vaut 18 pts, le 3 vaut 3 pts), verrouillé ou non ;
+ * - « points » : 1 pt par territoire, 2 pts s'il est verrouillé.
+ */
+export const CIBLE_SCORING_INFO = Object.freeze({
+  face: {
+    id: 'face',
+    label: 'Valeur faciale',
+    hint: 'Chaque territoire vaut son numéro : le 18 vaut 18 pts, le 3 vaut 3 pts. Le verrou protège le territoire sans changer son prix.',
+  },
+  points: {
+    id: 'points',
+    label: '1 pt / 2 pts verrouillé',
+    hint: 'Chaque territoire vaut 1 pt, et 2 pts s’il est verrouillé : verrouiller rapporte donc un point de plus.',
+  },
+})
+
+/** La fiche d'un comptage ; « Valeur faciale » si l'identifiant est inconnu. */
+export const cibleScoring = (scoring) =>
+  Object.hasOwn(CIBLE_SCORING_INFO, scoring) ? CIBLE_SCORING_INFO[scoring] : CIBLE_SCORING_INFO.face
+
+/** Effets possibles d'une fléchette sur le plateau. */
+export const CIBLE_EFFECTS = Object.freeze([
+  'miss',
+  'capture',
+  'capture-lock',
+  'lock',
+  'steal',
+  'steal-lock',
+  'owned',
+  'protected',
+])
+
+/**
+ * Plateau neuf : vingt territoires neutres et ouverts. Le territoire `n`
+ * occupe l'indice `n - 1` ; `owner` est l'indice du joueur propriétaire (ou
+ * null tant que le territoire est neutre), `locked` dit s'il est verrouillé.
+ * @returns {Array<{owner:number|null, locked:boolean}>}
+ */
+export const cibleBoard = () =>
+  CIBLE_TERRITORIES.map(() => ({ owner: null, locked: false }))
+
+/** Fléchette du jeu : un secteur 1 à 20 en Simple, Double ou Triple, ou un manqué. */
+export function isCibleDart(dart) {
+  if (dart?.kind === 'miss') return true
+  return (
+    dart?.kind === 'sector' &&
+    Number.isInteger(dart.number) &&
+    dart.number >= 1 &&
+    dart.number <= 20 &&
+    Number.isInteger(dart.factor) &&
+    dart.factor >= 1 &&
+    dart.factor <= 3
+  )
+}
+
+/**
+ * Ce que ferait une fléchette sur un territoire, sans toucher au plateau :
+ * - neutre : Simple = « capture », Double/Triple = « capture-lock » ;
+ * - à soi, ouvert : Simple = « owned » (sans effet), Double/Triple = « lock » ;
+ * - à un adversaire, ouvert : Simple = « steal », Double/Triple = « steal-lock » ;
+ * - verrouillé : « protected », quoi qu'on lance.
+ */
+export function ciblePreview(territories, playerIndex, number, factor = 1) {
+  const cell = territories[number - 1]
+  if (!cell) return 'miss'
+  if (cell.locked) return 'protected'
+  const lock = factor > 1
+  if (cell.owner === null) return lock ? 'capture-lock' : 'capture'
+  if (cell.owner === playerIndex) return lock ? 'lock' : 'owned'
+  return lock ? 'steal-lock' : 'steal'
+}
+
+/**
+ * Applique une fléchette au plateau et rend le plateau suivant sans modifier
+ * l'ancien. Une fléchette hors 1 à 20 — Bull ou manqué — n'a aucun effet.
+ * @returns {{territories:Array, effect:string, number:number|null, victim:number|null}}
+ *   `victim` : l'ancien propriétaire, quand un territoire lui a été volé.
+ */
+export function applyCibleDart(territories, playerIndex, dart) {
+  const next = territories.map((cell) => ({ ...cell }))
+  if (!isCibleDart(dart) || dart.kind !== 'sector') {
+    return { territories: next, effect: 'miss', number: null, victim: null }
+  }
+
+  const number = dart.number
+  const effect = ciblePreview(territories, playerIndex, number, dart.factor)
+  const cell = next[number - 1]
+  let victim = null
+
+  if (effect === 'capture' || effect === 'capture-lock') {
+    cell.owner = playerIndex
+    cell.locked = effect === 'capture-lock'
+  } else if (effect === 'lock') {
+    cell.locked = true
+  } else if (effect === 'steal' || effect === 'steal-lock') {
+    victim = cell.owner
+    cell.owner = playerIndex
+    cell.locked = effect === 'steal-lock'
+  }
+
+  return { territories: next, effect, number, victim }
+}
+
+/** Nombre de territoires encore neutres. */
+export const cibleNeutralCount = (territories) =>
+  territories.filter((cell) => cell.owner === null).length
+
+/** Tous les territoires sont-ils pris (plus aucun neutre) ? */
+export const cibleAllTaken = (territories) => territories.every((cell) => cell.owner !== null)
+
+/** Territoires contrôlés par un joueur, ouverts ou verrouillés. */
+export const cibleOwnedCount = (territories, playerIndex) =>
+  territories.filter((cell) => cell.owner === playerIndex).length
+
+/** Territoires verrouillés contrôlés par un joueur. */
+export const cibleLockedCount = (territories, playerIndex) =>
+  territories.filter((cell) => cell.owner === playerIndex && cell.locked).length
+
+/**
+ * Points de territoire d'un joueur au décompte final.
+ * - « face » : chaque territoire vaut son numéro, verrouillé ou non ;
+ * - « points » : 1 point par territoire, 2 s'il est verrouillé.
+ */
+export function cibleScore(territories, playerIndex, scoring = 'face') {
+  const mode = cibleScoring(scoring).id
+  let total = 0
+  territories.forEach((cell, index) => {
+    if (cell.owner !== playerIndex) return
+    total += mode === 'points' ? (cell.locked ? 2 : 1) : index + 1
+  })
+  return total
+}
+
+/** Classement final : points, territoires contrôlés et verrouillés de chaque joueur. */
+export function cibleStandings(territories, playerCount, scoring = 'face') {
+  return Array.from({ length: playerCount }, (_, index) => ({
+    index,
+    score: cibleScore(territories, index, scoring),
+    owned: cibleOwnedCount(territories, index),
+    locked: cibleLockedCount(territories, index),
+  }))
+}
+
+/**
+ * Vainqueurs au décompte final : le plus de points de territoire. À égalité de
+ * points, le plus de territoires verrouillés départage ; si l'égalité demeure,
+ * tous les joueurs à égalité gagnent ensemble.
+ * @returns {number[]} indices des joueurs vainqueurs
+ */
+export function cibleWinners(standings = []) {
+  if (standings.length === 0) return []
+  const best = Math.max(...standings.map((entry) => entry.score))
+  const leaders = standings.filter((entry) => entry.score === best)
+  const mostLocked = Math.max(...leaders.map((entry) => entry.locked))
+  return leaders.filter((entry) => entry.locked === mostLocked).map((entry) => entry.index)
+}

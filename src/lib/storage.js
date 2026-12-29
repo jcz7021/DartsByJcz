@@ -27,6 +27,7 @@ export const STORAGE_KEYS = {
   entreDeux: 'game:entredeux',
   aroundTheClock: 'game:aroundtheclock',
   shanghai: 'game:shanghai',
+  conqueteCible: 'game:conquetecible',
   halveVariants: 'game:halveit:variantes',
 }
 

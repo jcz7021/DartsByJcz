@@ -346,6 +346,21 @@ export const GAMES = [
     orientation: 'both',
     available: true,
   },
+  {
+    id: 'conquetecible',
+    name: 'Conquête de cible',
+    tagline: 'Prenez les territoires, verrouillez-les',
+    description:
+      'Chaque segment de 1 à 20 est un territoire neutre : le premier à le toucher le conquiert. En Simple il reste ouvert et peut être volé ; en Double ou Triple il est verrouillé d’emblée et ne se reprend plus. Quand les vingt territoires sont pris, le joueur qui en contrôle le plus de points gagne — en valeur faciale ou 1 pt / 2 pts verrouillé.',
+    href: '/conquetecible.html',
+    players: '2 à 8 joueurs',
+    features: ['20 territoires à conquérir', 'Simple prend, Double/Triple verrouille', 'Comptage facial ou 1 / 2 pts'],
+    accent: 'conquetecible',
+    icon: 'flag',
+    storageKey: 'game:conquetecible',
+    orientation: 'both',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
@@ -483,6 +498,12 @@ export const ACCENTS = {
   shanghai: {
     border: 'hover:border-dart-pink/50',
     tile: 'bg-dart-pink/15 text-dart-pink',
+  },
+  // L'accent de Conquête de cible est l'orange des territoires conquis — le
+  // seul jeu où chaque segment de la cible se dispute comme une terre.
+  conquetecible: {
+    border: 'hover:border-dart-orange/50',
+    tile: 'bg-dart-orange/15 text-dart-orange',
   },
 }
 

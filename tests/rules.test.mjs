@@ -12,7 +12,8 @@
  * Blanc, les températures de Chaud & Froid, les parités de Pair ou Impair, les
  * objectifs de Trois Couleurs, les pas de La Traversée sur le pourtour, les
  * couloirs de L’Entre-Deux, les cibles, segments et modes d’Around the Clock,
- * les numéros, anneaux et Shanghais du jeu Shanghai et le filtre du catalogue.
+ * les numéros, anneaux et Shanghais du jeu Shanghai, les territoires de
+ * Conquête de cible et le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -38,6 +39,11 @@ import {
   CHAUD_FROID_TARGET,
   CHAUD_FROID_WARM_MAX,
   CHAUD_FROID_ZONE_LABELS,
+  CIBLE_DARTS,
+  CIBLE_EFFECTS,
+  CIBLE_SCORINGS,
+  CIBLE_SCORING_INFO,
+  CIBLE_TERRITORIES,
   CLOCK_BULL,
   CLOCK_CCW_ORDER,
   CLOCK_DARTS,
@@ -135,6 +141,7 @@ import {
   aimantPoints,
   aimantZone,
   anyRingTarget,
+  applyCibleDart,
   applyCricketDart,
   applyCutThroatDart,
   applyGrandChelemDart,
@@ -161,6 +168,16 @@ import {
   chaudFroidWon,
   chaudFroidZone,
   checkout,
+  cibleAllTaken,
+  cibleBoard,
+  cibleLockedCount,
+  cibleNeutralCount,
+  cibleOwnedCount,
+  ciblePreview,
+  cibleScore,
+  cibleScoring,
+  cibleStandings,
+  cibleWinners,
   cleanTarget,
   clockBullRound,
   clockChoices,
@@ -234,6 +251,7 @@ import {
   hasWonGrandChelem,
   hasWonTroisCouleurs,
   inPalier,
+  isCibleDart,
   isHalveTarget,
   lockLabel,
   lockMatches,
@@ -3730,5 +3748,257 @@ describe('Shanghai', () => {
     assert.deepEqual(shanghaiLeaders(players(7)), [0])
     assert.deepEqual(shanghaiLeaders(players(0, 0)), [0, 1])
     assert.deepEqual(shanghaiLeaders([]), [])
+  })
+})
+
+describe('Conquête de cible', () => {
+  /** Plateau de départ à 20 territoires neutres. */
+  const board = () => cibleBoard()
+  /** Applique une suite de jets `[playerIndex, dart]` et rend le plateau. */
+  const play = (moves, start = board()) =>
+    moves.reduce(
+      (territories, [player, dart]) => applyCibleDart(territories, player, dart).territories,
+      start,
+    )
+
+  it('fixe le cadre : vingt territoires, deux comptages, trois fléchettes', () => {
+    assert.equal(CIBLE_DARTS, 3)
+    assert.deepEqual(CIBLE_TERRITORIES, Array.from({ length: 20 }, (_, index) => index + 1))
+    assert.deepEqual(CIBLE_SCORINGS, ['face', 'points'])
+    assert.equal(CIBLE_SCORING_INFO.face.label, 'Valeur faciale')
+    assert.equal(CIBLE_SCORING_INFO.points.label, '1 pt / 2 pts verrouillé')
+    assert.equal(cibleScoring('inconnu').id, 'face', 'un comptage inconnu retombe sur la valeur faciale')
+    assert.deepEqual(CIBLE_EFFECTS, [
+      'miss',
+      'capture',
+      'capture-lock',
+      'lock',
+      'steal',
+      'steal-lock',
+      'owned',
+      'protected',
+    ])
+
+    const start = board()
+    assert.equal(start.length, 20)
+    assert.ok(start.every((cell) => cell.owner === null && cell.locked === false))
+  })
+
+  it('reconnaît les fléchettes du jeu', () => {
+    assert.equal(isCibleDart(sectorDart(1)), true)
+    assert.equal(isCibleDart(sectorDart(20, 3)), true)
+    assert.equal(isCibleDart(missDart()), true)
+    assert.equal(isCibleDart(bullDart(25)), false)
+    assert.equal(isCibleDart(bullDart(50)), false)
+    assert.equal(isCibleDart(sectorDart(21)), false)
+    assert.equal(isCibleDart(sectorDart(0)), false)
+    assert.equal(isCibleDart(sectorDart(5, 4)), false)
+    assert.equal(isCibleDart(sectorDart(5, 0)), false)
+    assert.equal(isCibleDart(null), false)
+  })
+
+  it('un Simple capture un territoire neutre et le laisse ouvert', () => {
+    const start = board()
+    const result = applyCibleDart(start, 0, sectorDart(5))
+    assert.equal(result.effect, 'capture')
+    assert.equal(result.number, 5)
+    assert.equal(result.victim, null)
+    assert.deepEqual(result.territories[4], { owner: 0, locked: false })
+    assert.deepEqual(result.territories[3], { owner: null, locked: false }, 'les voisins restent neutres')
+    assert.deepEqual(start[4], { owner: null, locked: false }, 'le plateau de départ n’est pas modifié')
+  })
+
+  it('un Double ou un Triple capture et verrouille d’emblée un territoire neutre', () => {
+    for (const factor of [2, 3]) {
+      const result = applyCibleDart(board(), 1, sectorDart(20, factor))
+      assert.equal(result.effect, 'capture-lock')
+      assert.equal(result.number, 20)
+      assert.equal(result.victim, null)
+      assert.deepEqual(result.territories[19], { owner: 1, locked: true })
+    }
+  })
+
+  it('un Simple adverse vole un territoire ouvert ; un Double/Triple le vole et le verrouille', () => {
+    const owned = play([[0, sectorDart(7)]])
+    const stolen = applyCibleDart(owned, 1, sectorDart(7))
+    assert.equal(stolen.effect, 'steal')
+    assert.equal(stolen.victim, 0)
+    assert.deepEqual(stolen.territories[6], { owner: 1, locked: false })
+
+    const locked = applyCibleDart(stolen.territories, 0, sectorDart(7, 3))
+    assert.equal(locked.effect, 'steal-lock')
+    assert.equal(locked.victim, 1)
+    assert.deepEqual(locked.territories[6], { owner: 0, locked: true })
+  })
+
+  it('le propriétaire verrouille son propre territoire ouvert en Double ou Triple', () => {
+    const owned = play([[0, sectorDart(12)]])
+    const simple = applyCibleDart(owned, 0, sectorDart(12))
+    assert.equal(simple.effect, 'owned', 'un Simple sur son propre territoire ne fait rien')
+    assert.deepEqual(simple.territories[11], { owner: 0, locked: false })
+
+    for (const factor of [2, 3]) {
+      const locked = applyCibleDart(owned, 0, sectorDart(12, factor))
+      assert.equal(locked.effect, 'lock')
+      assert.equal(locked.victim, null)
+      assert.deepEqual(locked.territories[11], { owner: 0, locked: true })
+    }
+  })
+
+  it('un territoire verrouillé ne se reprend plus, quel que soit le tireur', () => {
+    const lockedByZero = play([[0, sectorDart(9, 2)]])
+    for (const [player, dart] of [
+      [1, sectorDart(9)],
+      [1, sectorDart(9, 2)],
+      [1, sectorDart(9, 3)],
+      [0, sectorDart(9)],
+      [0, sectorDart(9, 3)],
+    ]) {
+      const result = applyCibleDart(lockedByZero, player, dart)
+      assert.equal(result.effect, 'protected')
+      assert.equal(result.number, 9)
+      assert.equal(result.victim, null)
+      assert.deepEqual(result.territories[8], { owner: 0, locked: true })
+    }
+  })
+
+  it('le Bull, le manqué et un secteur invalide n’ont aucun effet', () => {
+    const owned = play([[0, sectorDart(5)]])
+    for (const dart of [missDart(), bullDart(25), bullDart(50), sectorDart(21), sectorDart(5, 4)]) {
+      const result = applyCibleDart(owned, 1, dart)
+      assert.equal(result.effect, 'miss')
+      assert.equal(result.number, null)
+      assert.equal(result.victim, null)
+      assert.deepEqual(result.territories, owned)
+    }
+  })
+
+  it('annonce l’effet d’un jet sans toucher au plateau', () => {
+    const start = board()
+    const ownedOpen = play([[0, sectorDart(4)]])
+    const ownedLocked = play([[0, sectorDart(4, 2)]])
+
+    assert.equal(ciblePreview(start, 0, 4, 1), 'capture')
+    assert.equal(ciblePreview(start, 0, 4, 2), 'capture-lock')
+    assert.equal(ciblePreview(start, 0, 4, 3), 'capture-lock')
+    assert.equal(ciblePreview(ownedOpen, 0, 4, 1), 'owned')
+    assert.equal(ciblePreview(ownedOpen, 0, 4, 2), 'lock')
+    assert.equal(ciblePreview(ownedOpen, 1, 4, 1), 'steal')
+    assert.equal(ciblePreview(ownedOpen, 1, 4, 2), 'steal-lock')
+    assert.equal(ciblePreview(ownedLocked, 0, 4, 3), 'protected')
+    assert.equal(ciblePreview(ownedLocked, 1, 4, 3), 'protected')
+    assert.equal(ciblePreview(start, 0, 99, 1), 'miss')
+  })
+
+  it('compte les territoires neutres, contrôlés et verrouillés', () => {
+    const taken = play([
+      [0, sectorDart(5)],
+      [0, sectorDart(6, 2)],
+      [1, sectorDart(7)],
+      [1, sectorDart(8)],
+      [1, sectorDart(8, 3)],
+    ])
+
+    assert.equal(cibleNeutralCount(taken), 16)
+    assert.equal(cibleAllTaken(taken), false)
+    assert.equal(cibleOwnedCount(taken, 0), 2)
+    assert.equal(cibleLockedCount(taken, 0), 1)
+    assert.equal(cibleOwnedCount(taken, 1), 2)
+    assert.equal(cibleLockedCount(taken, 1), 1)
+    assert.equal(cibleOwnedCount(taken, 2), 0)
+    assert.equal(cibleLockedCount(taken, 2), 0)
+
+    const full = play(CIBLE_TERRITORIES.map((number) => [0, sectorDart(number)]))
+    assert.equal(cibleNeutralCount(full), 0)
+    assert.equal(cibleAllTaken(full), true)
+    assert.equal(cibleOwnedCount(full, 0), 20)
+    assert.equal(cibleLockedCount(full, 0), 0)
+  })
+
+  it('décompte en valeur faciale, verrouillé ou non', () => {
+    // Joueur 0 : 18 ouvert + 3 verrouillé + 5 ouvert = 26 ; joueur 1 : 20 ouvert = 20.
+    const taken = play([
+      [0, sectorDart(18)],
+      [0, sectorDart(3, 2)],
+      [0, sectorDart(5)],
+      [1, sectorDart(20)],
+    ])
+    assert.equal(cibleScore(taken, 0, 'face'), 26)
+    assert.equal(cibleScore(taken, 1, 'face'), 20)
+    assert.equal(cibleScore(taken, 2, 'face'), 0)
+    assert.equal(cibleScore(taken, 0), 26, 'valeur faciale par défaut')
+
+    // Le verrou ne change pas le prix facial : 3 verrouillé reste 3.
+    const lockedBoard = play([
+      [0, sectorDart(18)],
+      [0, sectorDart(3, 3)],
+      [0, sectorDart(5, 2)],
+    ])
+    assert.equal(cibleScore(lockedBoard, 0, 'face'), 26)
+  })
+
+  it('décompte en 1 pt / 2 pts verrouillé', () => {
+    const taken = play([
+      [0, sectorDart(18)],
+      [0, sectorDart(3, 2)],
+      [0, sectorDart(5, 3)],
+      [1, sectorDart(20)],
+    ])
+    assert.equal(cibleScore(taken, 0, 'points'), 5, 'un ouvert + deux verrouillés = 1 + 2 + 2')
+    assert.equal(cibleScore(taken, 1, 'points'), 1, 'un ouvert = 1')
+    assert.equal(cibleScore(taken, 2, 'points'), 0)
+  })
+
+  it('désigne les vainqueurs : plus de points, puis plus de verrouillés, puis égalité partagée', () => {
+    // Joueur 0 : 1 et 2 ouverts ; joueur 1 : le 3 verrouillé. Même score dans
+    // les deux comptages, le joueur 1 l'emporte au nombre de verrouillés.
+    const tieOnLocked = board()
+    tieOnLocked[0] = { owner: 0, locked: false }
+    tieOnLocked[1] = { owner: 0, locked: false }
+    tieOnLocked[2] = { owner: 1, locked: true }
+
+    const face = cibleStandings(tieOnLocked, 2, 'face')
+    assert.deepEqual(face.map((entry) => entry.score), [3, 3])
+    assert.deepEqual(cibleWinners(face), [1], 'valeur faciale : départagé aux verrouillés')
+    assert.deepEqual(face[1], { index: 1, score: 3, owned: 1, locked: 1 })
+
+    const points = cibleStandings(tieOnLocked, 2, 'points')
+    assert.deepEqual(points.map((entry) => entry.score), [2, 2])
+    assert.deepEqual(cibleWinners(points), [1], '1 / 2 pts : départagé aux verrouillés')
+
+    // Égalité parfaite en valeur faciale : 1 + 2 = 3 chacun, aucun verrou.
+    const perfectTie = board()
+    perfectTie[0] = { owner: 0, locked: false }
+    perfectTie[1] = { owner: 0, locked: false }
+    perfectTie[2] = { owner: 1, locked: false }
+    assert.deepEqual(cibleWinners(cibleStandings(perfectTie, 2, 'face')), [0, 1])
+
+    // Égalité parfaite en 1 / 2 pts : 1 ouvert + 1 verrouillé = 3 chacun.
+    const pointsTie = board()
+    pointsTie[0] = { owner: 0, locked: false }
+    pointsTie[1] = { owner: 0, locked: true }
+    pointsTie[2] = { owner: 1, locked: false }
+    pointsTie[3] = { owner: 1, locked: true }
+    assert.deepEqual(cibleWinners(cibleStandings(pointsTie, 2, 'points')), [0, 1])
+
+    // Trois joueurs à égalité de score : seuls ceux qui ont le plus de verrous restent.
+    const threeWay = [
+      { index: 0, score: 5, owned: 2, locked: 1 },
+      { index: 1, score: 5, owned: 2, locked: 1 },
+      { index: 2, score: 5, owned: 3, locked: 0 },
+      { index: 3, score: 4, owned: 1, locked: 1 },
+    ]
+    assert.deepEqual(cibleWinners(threeWay), [0, 1])
+
+    // Un seul joueur en tête, et cas vide.
+    assert.deepEqual(
+      cibleWinners([
+        { index: 0, score: 10, owned: 1, locked: 0 },
+        { index: 1, score: 12, owned: 2, locked: 1 },
+      ]),
+      [1],
+    )
+    assert.deepEqual(cibleWinners([]), [])
+    assert.deepEqual(cibleStandings(board(), 0, 'face'), [])
   })
 })
