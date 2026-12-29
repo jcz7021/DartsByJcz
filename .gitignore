@@ -11,3 +11,6 @@ dist-ssr
 !.vscode/extensions.json
 *.suo
 .claude/
+
+# Local Netlify folder
+.netlify
