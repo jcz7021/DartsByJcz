@@ -28,6 +28,7 @@ export const STORAGE_KEYS = {
   aroundTheClock: 'game:aroundtheclock',
   shanghai: 'game:shanghai',
   conqueteCible: 'game:conquetecible',
+  mareeMontante: 'game:mareemontante',
   halveVariants: 'game:halveit:variantes',
 }
 

@@ -33,7 +33,7 @@ export function noirOuBlancRules({ target = NOIR_BLANC_TARGET } = {}) {
           'Avant chaque fléchette, le joueur annonce « noir » ou « blanc ».',
           `Il lance ${NOIR_BLANC_DARTS} fléchettes par volée, sur des chiffres de 1 à 20.`,
           `Elle tombe dans la couleur annoncée : +${NOIR_BLANC_COLOR_POINTS} point. Dans l’autre couleur : ${signed(NOIR_BLANC_PENALTY)} point.`,
-          'Elle rate la cible : rien ne change. Le centre (25 et 50) n’a ni noir ni blanc : rien non plus.',
+          `Elle rate la cible ou tombe dans le Bull (25 ou 50), qui n’a ni noir ni blanc : ${signed(NOIR_BLANC_PENALTY)} point, comme une couleur manquée.`,
           `Variante : annoncez aussi un chiffre de cette couleur. Touché, il rapporte ${NOIR_BLANC_NUMBER_POINTS} points ; un autre chiffre de la couleur en rapporte toujours ${NOIR_BLANC_COLOR_POINTS}.`,
           `Le premier à ${target} points gagne, même au milieu d’une volée.`,
         ].map((rule) =>
@@ -88,13 +88,13 @@ function colorLegend() {
   )
 }
 
-/** Le barème, dit une fois : la couleur, le chiffre, la couleur manquée. */
+/** Le barème, dit une fois : la couleur, le chiffre, la couleur manquée, le hors cible ou le Bull. */
 function scaleCard() {
   const rows = [
     ['Chiffre annoncé touché', NOIR_BLANC_NUMBER_POINTS],
     ['Couleur annoncée', NOIR_BLANC_COLOR_POINTS],
     ['Autre couleur', NOIR_BLANC_PENALTY],
-    ['Hors cible ou centre', 0],
+    ['Hors cible ou Bull', NOIR_BLANC_PENALTY],
   ]
 
   return el(

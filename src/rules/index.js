@@ -22,6 +22,7 @@ import { entreDeuxRules } from './entredeux.js'
 import { grandChelemRules } from './grandchelem.js'
 import { halveItRules } from './halveit.js'
 import { justePalierRules } from './justepalier.js'
+import { mareeRules } from './mareemontante.js'
 import { noirOuBlancRules } from './noiroublanc.js'
 import { ondeDeChocRules } from './ondedechoc.js'
 import { pairOuImpairRules } from './pairouimpair.js'
@@ -56,4 +57,5 @@ export const RULES = {
   aroundtheclock: aroundTheClockRules,
   shanghai: shanghaiRules,
   conquetecible: cibleRules,
+  mareemontante: mareeRules,
 }

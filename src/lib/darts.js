@@ -1818,7 +1818,8 @@ export const NOIR_BLANC_TARGETS = [5, 7, 10]
 
 /**
  * Barème. La couleur tenue paie un point, la couleur manquée en coûte un, et
- * le chiffre annoncé porte le gain à trois. Un jet hors cible ne fait rien.
+ * le chiffre annoncé porte le gain à trois. Hors cible ou dans le centre —
+ * sans couleur —, la fléchette coûte le même prix qu'une couleur manquée.
  */
 export const NOIR_BLANC_COLOR_POINTS = 1
 export const NOIR_BLANC_NUMBER_POINTS = 3
@@ -1849,8 +1850,8 @@ export const noirBlancNumbers = (color) =>
 /**
  * La couleur d'une fléchette : celle de sa portion, quel que soit l'anneau —
  * comme pour le Grand Chelem, un double 20 reste un chiffre noir. Le centre
- * n'a pas de numéro, donc pas de couleur : il ne compte ni dans un sens ni
- * dans l'autre, pas plus qu'une fléchette hors cible.
+ * n'a pas de numéro, donc pas de couleur : hors cible et Bull coûtent comme
+ * une couleur manquée.
  * @returns {'black'|'cream'|null}
  */
 export const noirBlancDartColor = (dart) =>
@@ -1861,7 +1862,8 @@ export const noirBlancDartColor = (dart) =>
  *
  * `exact` : le chiffre annoncé est touché, +3. `color` : un autre chiffre de la
  * couleur annoncée, +1 — annoncer un chiffre ne retire rien au pari de couleur.
- * `wrong` : l'autre couleur, −1. `none` : hors cible ou centre, 0.
+ * `wrong` : l'autre couleur, −1. `none` : hors cible ou centre (Bull), −1 comme
+ * une couleur manquée — sauf sans annonce, où rien n'est en jeu.
  *
  * @returns {{dart:object, color:string|null, betColor:string|null, betNumber:number|null,
  *            exact:boolean, inColor:boolean, kind:'exact'|'color'|'wrong'|'none', points:number}}
@@ -1880,14 +1882,14 @@ export function gradeNoirBlancDart(dart, bet) {
   const exact = inColor && dart?.kind === 'sector' && betNumber !== null && dart.number === betNumber
 
   const kind = color === null ? 'none' : exact ? 'exact' : inColor ? 'color' : 'wrong'
+  // Après une annonce, tout ce qui n'est ni le chiffre ni la couleur coûte :
+  // l'autre couleur comme le hors cible ou le centre, qui n'ont pas de couleur.
   const points =
     kind === 'exact'
       ? NOIR_BLANC_NUMBER_POINTS
       : kind === 'color'
         ? NOIR_BLANC_COLOR_POINTS
-        : kind === 'wrong'
-          ? NOIR_BLANC_PENALTY
-          : 0
+        : NOIR_BLANC_PENALTY
 
   return { dart, color, betColor, betNumber, exact, inColor, kind, points }
 }
@@ -3234,8 +3236,8 @@ export const CIBLE_EFFECTS = Object.freeze([
 export const cibleBoard = () =>
   CIBLE_TERRITORIES.map(() => ({ owner: null, locked: false }))
 
-/** Fléchette du jeu : un secteur 1 à 20 en Simple, Double ou Triple, ou un manqué. */
-export function isCibleDart(dart) {
+/** Fléchette d'un jeu de segments : un secteur 1 à 20 en Simple, Double ou Triple, ou un manqué. */
+function isSegmentOrMissDart(dart) {
   if (dart?.kind === 'miss') return true
   return (
     dart?.kind === 'sector' &&
@@ -3246,6 +3248,11 @@ export function isCibleDart(dart) {
     dart.factor >= 1 &&
     dart.factor <= 3
   )
+}
+
+/** Fléchette du jeu : un secteur 1 à 20 en Simple, Double ou Triple, ou un manqué. */
+export function isCibleDart(dart) {
+  return isSegmentOrMissDart(dart)
 }
 
 /**
@@ -3349,3 +3356,122 @@ export function cibleWinners(standings = []) {
   const mostLocked = Math.max(...leaders.map((entry) => entry.locked))
   return leaders.filter((entry) => entry.locked === mostLocked).map((entry) => entry.index)
 }
+
+/* ------------------------------------------------------------------ */
+/* Marée montante                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée : les trois fléchettes d'un même tour. */
+export const MAREE_DARTS = 3
+
+/** Six volées par joueur : un tour complet = une volée de chaque joueur. */
+export const MAREE_ROUNDS = 6
+
+/** Les vingt segments de la cible, du 1 au 20. */
+export const MAREE_SEGMENTS = Array.from({ length: 20 }, (_, index) => index + 1)
+
+/** Premier segment émergé : 1 à 10 sont immergés (0 pt), 11 à 20 émergent (1 pt). */
+export const MAREE_SHORE = 11
+
+/** Valeurs possibles d'une case : immergée 0, émergée 1, crête 3. */
+export const MAREE_VALUES = [0, 1, 3]
+
+/** Les deux façons de faire monter la marée, choisies au lancement. */
+export const MAREE_VARIANTS = ['accumule', 'unique']
+
+export const MAREE_VARIANT_INFO = Object.freeze({
+  accumule: {
+    id: 'accumule',
+    label: 'Crêtes cumulées',
+    hint: 'Chaque tour complet, le plus petit segment encore à 1 pt passe à 3 pts : le 11 au tour 2, puis 11 et 12 au tour 3, jusqu’à 11 à 15 au tour 6.',
+  },
+  unique: {
+    id: 'unique',
+    label: '1 seul segment à 3 pts',
+    hint: 'Seule la crête mobile vaut 3 pts ; le numéro précédent retombe à 1 pt : le 11 au tour 2, le 12 au tour 3… jusqu’au 15 au tour 6. Il faut bouger à chaque tour.',
+  },
+})
+
+/** La fiche d'une variante ; « Crêtes cumulées » si l'identifiant est inconnu. */
+export const mareeVariant = (variant) =>
+  Object.hasOwn(MAREE_VARIANT_INFO, variant) ? MAREE_VARIANT_INFO[variant] : MAREE_VARIANT_INFO.accumule
+
+/** Tour borné à 1..MAREE_ROUNDS. */
+const clampedRound = (round) =>
+  Math.min(Math.max(Math.trunc(Number(round) || 1), 1), MAREE_ROUNDS)
+
+/**
+ * Les segments en crête (3 pts) pendant un tour donné. Au tour 1, aucune
+ * crête : la marée n'est encore montée qu'à la fin du tour 1. Ensuite, le tour
+ * `r` élève le segment `9 + r` (le 11 au tour 2 … le 15 au tour 6) :
+ * - crêtes cumulées : de 11 jusqu'à `9 + r` ;
+ * - crête unique : le seul `9 + r`, le précédent étant retombé à 1 pt.
+ * @returns {number[]} segments en crête, dans l'ordre croissant
+ */
+export function mareeCrests(round, variant = 'accumule') {
+  const r = clampedRound(round)
+  if (r <= 1) return []
+  const last = MAREE_SHORE - 2 + r
+  if (mareeVariant(variant).id === 'unique') return [last]
+  return Array.from({ length: last - MAREE_SHORE + 1 }, (_, index) => MAREE_SHORE + index)
+}
+
+/** Valeur d'une case pendant un tour : 0 immergée, 1 émergée, 3 en crête. */
+export function mareeValue(number, round, variant = 'accumule') {
+  if (!Number.isInteger(number) || number < 1 || number > 20) return 0
+  if (number < MAREE_SHORE) return 0
+  return mareeCrests(round, variant).includes(number) ? 3 : 1
+}
+
+/** Les segments émergés encore à 1 pt pendant un tour (hors crête). */
+export function mareeEmerged(round, variant = 'accumule') {
+  return Array.from({ length: 20 - MAREE_SHORE + 1 }, (_, index) => MAREE_SHORE + index).filter(
+    (number) => mareeValue(number, round, variant) === 1,
+  )
+}
+
+/** Fléchette du jeu : un secteur 1 à 20 en Simple, Double ou Triple, ou un manqué. */
+export function isMareeDart(dart) {
+  return isSegmentOrMissDart(dart)
+}
+
+/**
+ * Détail d'une fléchette à un tour donné : la valeur de sa case (0, 1 ou 3) et
+ * les points marqués = valeur × anneau (Simple ×1, Double ×2, Triple ×3). Un
+ * Double ou un Triple sur une case à 0 pt reste à 0 pt ; le Bull et un manqué
+ * valent 0.
+ * @returns {{base:number, points:number}}
+ */
+export function mareeDartResult(dart, round, variant = 'accumule') {
+  if (!isMareeDart(dart) || dart.kind !== 'sector') return { base: 0, points: 0 }
+  const base = mareeValue(dart.number, round, variant)
+  return { base, points: base * dart.factor }
+}
+
+/** Points marqués par une fléchette : la valeur de sa case multipliée par l'anneau. */
+export function mareeDartScore(dart, round, variant = 'accumule') {
+  return mareeDartResult(dart, round, variant).points
+}
+
+/** Compacte une liste de numéros en plages : `[11, 12, 13, 15]` → « 11–13, 15 ». */
+export function mareeRangeLabel(numbers = []) {
+  const sorted = [...numbers].sort((a, b) => a - b)
+  const parts = []
+  let index = 0
+  while (index < sorted.length) {
+    let end = index
+    while (end + 1 < sorted.length && sorted[end + 1] === sorted[end] + 1) end += 1
+    parts.push(end > index ? `${sorted[index]}–${sorted[end]}` : String(sorted[index]))
+    index = end + 1
+  }
+  return parts.join(', ')
+}
+
+/** Résumé court des crêtes d'un tour pour la jauge : « — », « 11 », « 11–12 »… */
+export function mareeCrestLabel(round, variant = 'accumule') {
+  const crests = mareeCrests(round, variant)
+  return crests.length === 0 ? '—' : mareeRangeLabel(crests)
+}
+
+/** Les indices des joueurs à égalité en tête du score de Marée montante. */
+export const mareeLeaders = (players = []) => scoreLeaders(players)
