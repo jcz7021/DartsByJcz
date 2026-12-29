@@ -6,7 +6,8 @@
  * 1. Avant chaque fléchette, le joueur annonce « noir » ou « blanc ».
  * 2. Il lance trois fléchettes par volée, sur des chiffres (1 à 20).
  * 3. Dans la couleur annoncée : +1 point. Dans l'autre : −1 point.
- * 4. Hors cible : 0 point. Le centre non plus n'a ni noir ni blanc : 0 point.
+ * 4. Hors cible, ou dans le centre (25 ou 50, sans couleur) : −1 point,
+ *    comme une couleur manquée.
  * 5. Premier à 7 points.
  *
  * Variante : annoncer aussi un chiffre de cette couleur. Touché, il porte le
@@ -42,6 +43,7 @@ import {
   NOIR_BLANC_COLORS,
   NOIR_BLANC_DARTS,
   NOIR_BLANC_NUMBER_POINTS,
+  NOIR_BLANC_PENALTY,
   NOIR_BLANC_TARGET,
   NOIR_BLANC_TARGETS,
   SEGMENTS,
@@ -702,13 +704,9 @@ function annonceLabel(bet) {
   return bet.number !== null ? `${color} · ${bet.number}` : color
 }
 
-/** Le ton d'un verdict : vert ce qui rapporte, rouge ce qui coûte. */
+/** Le ton d'un verdict : vert ce qui rapporte, rouge ce qui coûte — autre couleur, hors cible ou Bull. */
 const verdictTone = (kind) =>
-  kind === 'exact' || kind === 'color'
-    ? 'text-dart-green'
-    : kind === 'wrong'
-      ? 'text-dart-red'
-      : 'text-ink-500'
+  kind === 'exact' || kind === 'color' ? 'text-dart-green' : 'text-dart-red'
 
 /** Le ton du total d'une volée, dans son panneau. */
 const turnTone = (points) =>
@@ -743,15 +741,16 @@ function feedback() {
   return feedbackRow('idle', 'Annoncez votre couleur, puis lancez votre première fléchette.')
 }
 
-/** Ce que le pari rapporte, et ce qu'il coûte. */
+/** Ce que le pari rapporte, et ce qu'il coûte — hors cible et Bull compris. */
 function stakeSentence(bet) {
   const label = COLORS[bet.color].label.toLowerCase()
   const other = COLORS[bet.color === BLACK ? CREAM : BLACK].label.toLowerCase()
+  const cost = `un ${other}, hors cible ou Bull : ${signed(NOIR_BLANC_PENALTY)} point`
 
   if (bet.number !== null) {
-    return `${COLORS[bet.color].label} et ${bet.number} annoncés : le ${bet.number} vaut ${NOIR_BLANC_NUMBER_POINTS} points, un autre ${label} en vaut ${NOIR_BLANC_COLOR_POINTS}, un ${other} en coûte ${NOIR_BLANC_COLOR_POINTS}.`
+    return `${COLORS[bet.color].label} et ${bet.number} annoncés : le ${bet.number} vaut ${NOIR_BLANC_NUMBER_POINTS} points, un autre ${label} ${NOIR_BLANC_COLOR_POINTS} point ; ${cost}.`
   }
-  return `${COLORS[bet.color].label} annoncé : un ${label} vaut ${NOIR_BLANC_COLOR_POINTS} point, un ${other} en coûte ${NOIR_BLANC_COLOR_POINTS}.`
+  return `${COLORS[bet.color].label} annoncé : un ${label} vaut ${NOIR_BLANC_COLOR_POINTS} point ; ${cost}.`
 }
 
 /** Ce que la fléchette a donné — le score, lui, reste affiché juste au-dessus. */
@@ -762,14 +761,13 @@ function storyOf(entry) {
     case 'color':
       return `Bonne couleur : +${NOIR_BLANC_COLOR_POINTS} point.`
     case 'wrong':
-      return `Autre couleur : −${NOIR_BLANC_COLOR_POINTS} point.`
+      return `Autre couleur : ${signed(NOIR_BLANC_PENALTY)} point.`
     default:
-      return 'Hors cible, ou centre : rien ne change.'
+      return `Hors cible ou Bull : ${signed(NOIR_BLANC_PENALTY)} point.`
   }
 }
 
-const toneOf = (kind) =>
-  kind === 'exact' || kind === 'color' ? 'good' : kind === 'wrong' ? 'bad' : 'idle'
+const toneOf = (kind) => (kind === 'exact' || kind === 'color' ? 'good' : 'bad')
 
 const toneOfPoints = (points) => (points > 0 ? 'good' : points < 0 ? 'bad' : 'idle')
 
@@ -812,7 +810,11 @@ function keypad() {
           onClick: () => throwDart(missDart()),
         },
         el('span', { class: 'leading-none' }, 'Manqué'),
-        el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, 'hors cible'),
+        el(
+          'span',
+          { class: 'text-xs leading-none font-bold text-ink-500' },
+          `hors cible · ${signed(NOIR_BLANC_PENALTY)} pt`,
+        ),
       ),
       el(
         'button',
@@ -824,7 +826,11 @@ function keypad() {
           onClick: () => throwDart(bullDart(50)),
         },
         el('span', { class: 'leading-none' }, 'Bull'),
-        el('span', { class: 'text-xs leading-none font-bold text-ink-500' }, 'sans couleur'),
+        el(
+          'span',
+          { class: 'text-xs leading-none font-bold text-ink-500' },
+          `sans couleur · ${signed(NOIR_BLANC_PENALTY)} pt`,
+        ),
       ),
     ),
     el('p', { class: 'mt-2 text-center text-xs text-ink-500' }, padHint()),
@@ -873,7 +879,7 @@ function padHint() {
   if (!state.betColor) return 'En attente de l’annonce : le pavé s’ouvre ensuite.'
 
   const label = COLORS[state.betColor].label.toLowerCase()
-  return `Touchez le numéro atteint. Les ${label}s cerclés d’ambre sont votre couleur ; Manqué et Bull ne rapportent rien.`
+  return `Touchez le numéro atteint. Les ${label}s cerclés d’ambre sont votre couleur ; Manqué et Bull coûtent ${signed(NOIR_BLANC_PENALTY)} point.`
 }
 
 /** Pastille d'une couleur : le jeton de la portion, noir ou crème. */
@@ -911,7 +917,7 @@ function resultsView() {
             ['Chiffres annoncés touchés', player.exacts],
             ['Couleurs tenues', player.colors],
             ['Couleurs manquées', player.wrongs],
-            ['Hors cible ou centre', player.misses],
+            ['Hors cible ou Bull', player.misses],
           ],
           { highlight: index === state.winnerIndex },
         ),
@@ -957,7 +963,7 @@ function detailCard() {
     el(
       'p',
       { class: 'mt-3 text-xs text-ink-500' },
-      `Vert : couleur tenue (le chiffre annoncé vaut ${NOIR_BLANC_NUMBER_POINTS} points, la couleur ${NOIR_BLANC_COLOR_POINTS}). Rouge : couleur manquée. Gris : hors cible ou centre.`,
+      `Vert : couleur tenue (le chiffre annoncé vaut ${NOIR_BLANC_NUMBER_POINTS} points, la couleur ${NOIR_BLANC_COLOR_POINTS}). Rouge : couleur manquée, hors cible ou Bull (${signed(NOIR_BLANC_PENALTY)} point).`,
     ),
   )
 }
@@ -973,12 +979,11 @@ function throwTitle(entry) {
   return `Volée ${entry.turn} · ${bet} · ${dartZoneLabel(entry.dart)} · ${signed(entry.points)}`
 }
 
-/** Habillage d'une fléchette : le chiffre, la couleur — ou rien. */
+/** Habillage d'une fléchette : vert ce qu'elle rapporte, rouge ce qu'elle coûte. */
 function throwBackground(kind) {
   if (kind === 'exact') return 'bg-dart-green/25 text-dart-green'
   if (kind === 'color') return 'bg-dart-green/15 text-dart-green'
-  if (kind === 'wrong') return 'bg-dart-red/15 text-dart-red'
-  return 'bg-ink-800 text-ink-400'
+  return 'bg-dart-red/15 text-dart-red'
 }
 
 /* ------------------------------------------------------------------ */

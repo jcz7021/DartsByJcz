@@ -41,6 +41,7 @@ const EXPECTED_ORIENTATIONS = {
   aroundtheclock: 'both',
   shanghai: 'both',
   conquetecible: 'both',
+  mareemontante: 'both',
 }
 
 describe('Catalogue des jeux', () => {

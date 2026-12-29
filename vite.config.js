@@ -39,6 +39,7 @@ export default defineConfig({
         aroundTheClock: resolve(root, 'aroundtheclock.html'),
         shanghai: resolve(root, 'shanghai.html'),
         conqueteCible: resolve(root, 'conquetecible.html'),
+        mareeMontante: resolve(root, 'mareemontante.html'),
       },
     },
   },

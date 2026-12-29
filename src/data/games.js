@@ -216,7 +216,7 @@ export const GAMES = [
     name: 'Noir ou Blanc',
     tagline: 'Misez sur la couleur avant de lancer',
     description:
-      'Annoncez une couleur — noir ou blanc — avant chacune de vos trois fléchettes. Dans la couleur annoncée la fléchette rapporte un point, dans l’autre elle en coûte un ; hors cible, rien. Annoncez aussi le chiffre pour porter le gain à trois points. Premier à sept points.',
+      'Annoncez une couleur — noir ou blanc — avant chacune de vos trois fléchettes. Dans la couleur annoncée la fléchette rapporte un point ; dans l’autre couleur, hors cible ou dans le Bull, elle en coûte un. Annoncez aussi le chiffre pour porter le gain à trois points. Premier à sept points.',
     href: '/noiroublanc.html',
     players: '2 à 8 joueurs',
     features: ['Trois fléchettes par volée', 'Chiffre annoncé à 3 points', 'Course à 7 points'],
@@ -358,6 +358,21 @@ export const GAMES = [
     accent: 'conquetecible',
     icon: 'flag',
     storageKey: 'game:conquetecible',
+    orientation: 'both',
+    available: true,
+  },
+  {
+    id: 'mareemontante',
+    name: 'Marée montante',
+    tagline: 'Visez la crête avant que la mer ne monte',
+    description:
+      'Six volées par joueur sur les segments 1 à 20. Les 1 à 10 sont immergés (0 pt), les 11 à 20 émergés (1 pt). À la fin de chaque tour complet, la marée monte : le plus petit segment encore à 1 pt passe à 3 pts — 11, puis 12, 13, 14, 15. Simple, Double ou Triple multiplient la case. Variante : un seul segment en crête à 3 pts, qui se déplace à chaque tour.',
+    href: '/mareemontante.html',
+    players: '2 à 8 joueurs',
+    features: ['6 tours, marée montante', 'Crêtes cumulées ou crête unique', 'Simple, Double, Triple'],
+    accent: 'maree',
+    icon: 'tide',
+    storageKey: 'game:mareemontante',
     orientation: 'both',
     available: true,
   },
@@ -504,6 +519,12 @@ export const ACCENTS = {
   conquetecible: {
     border: 'hover:border-dart-orange/50',
     tile: 'bg-dart-orange/15 text-dart-orange',
+  },
+  // L'accent de Marée montante est le bleu de l'eau qui monte et du pavé
+  // émergé.
+  maree: {
+    border: 'hover:border-dart-sky/50',
+    tile: 'bg-dart-sky/15 text-dart-sky',
   },
 }
 

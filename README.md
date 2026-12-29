@@ -5,7 +5,7 @@ issues du même code source** :
 
 - **Version web** : site statique en **Vanilla JS + Vite + Tailwind CSS v4**, sans framework UI.
 - **Version Android hors ligne** : APK autonome empaqueté avec **Capacitor 9** (WebView) —
-  aucun réseau, aucun hébergement, 24 jeux et la police Inter embarqués dans l'APK. Voir
+  aucun réseau, aucun hébergement, 25 jeux et la police Inter embarqués dans l'APK. Voir
   [Application Android (APK hors ligne)](#application-android-apk-hors-ligne).
 
 Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
@@ -67,6 +67,7 @@ au premier écran, sans défilement** ; « Les deux sens » quand les deux convi
 | Around the Clock | Les deux | tout tient dans les deux sens |
 | Shanghai | Les deux | tout tient dans les deux sens |
 | Conquête de cible | Les deux | tout tient dans les deux sens |
+| Marée montante | Les deux | tout tient dans les deux sens |
 
 Cette recommandation (`orientation` dans `GAMES` : `landscape`, `portrait` ou `both`) est
 affichée à trois endroits :
@@ -105,7 +106,7 @@ npm run dev      # http://localhost:5173
 ### Application Android (APK hors ligne)
 
 Le dossier `android/` est un projet **Capacitor 9** qui embarque `dist/` dans une
-WebView : les 25 pages, la police Inter et les règles fonctionnent sans réseau.
+WebView : les 26 pages, la police Inter et les règles fonctionnent sans réseau.
 Il faut Android Studio avec le SDK Android (API 37, `compileSdkVersion` de
 `android/variables.gradle`).
 
@@ -137,7 +138,7 @@ Git : on ne l'édite jamais à la main.
 | Modification                                                       | À faire                                                                                                                                                                                                     |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Code d'un jeu, CSS, règle, écran existant                         | `npm run android:apk` (rebuild web + copie + APK). Rien à modifier dans `android/`.                                                                                                                         |
-| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 25 autres pages), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
+| Nouvelle page de jeu                                               | Déclarer le HTML dans `build.rollupOptions.input` de `vite.config.js` (comme les 26 pages existantes), puis `npm run android:apk`. Sans cette entrée, Vite ne produit pas le HTML : le lien du catalogue mène à une page introuvable dans l'APK. |
 | `capacitor.config.json` (`appId`, `appName`, `SystemBars`…)        | `npm run android:sync`, puis reconstruire l'APK (`npm run android:apk` enchaîne déjà les deux).                                                                                                             |
 | Nouveau plugin Capacitor (`@capacitor/…`)                         | `npm install`, puis `npm run android:sync` (met à jour Gradle et `capacitor.plugins.json`), puis reconstruire.                                                                                              |
 | Icône ou écran de démarrage                                        | Remplacer `assets/icon.svg`, lancer `npm run android:assets`, puis reconstruire.                                                                                                                            |
@@ -362,8 +363,9 @@ inspectables comme dans Chrome.
 
 - **Trois fléchettes par volée**, et un pari avant chacune : le joueur annonce **noir** ou
   **blanc**, puis lance sa fléchette sur un chiffre de 1 à 20.
-- **Dans la couleur annoncée : +1 point.** Dans l'autre couleur : **−1 point**. Une fléchette hors
-  cible ne change rien — et le centre (25 et 50) non plus : il n'a ni noir ni blanc.
+- **Dans la couleur annoncée : +1 point.** Dans l'autre couleur : **−1 point**. Une fléchette
+  hors cible coûte aussi −1 point, et le centre (25 et 50) de même : il n'a ni noir ni blanc,
+  il coûte comme une couleur manquée.
 - **Variante : annoncer aussi un chiffre.** Touché, il porte le gain à **3 points** ; un autre
   chiffre de la couleur en rapporte toujours un. Une seconde touche sur le chiffre annoncé le
   retire : l'annonce de couleur seule reste toujours à portée.
@@ -559,6 +561,29 @@ inspectables comme dans Chrome.
   chaque jet (pris, volé, verrouillé, sans effet).
 - **2 à 8 joueurs**, annulation illimitée, reprise de la partie en cours.
 
+### Marée montante
+
+- **Six volées par joueur**, trois fléchettes par volée, à tour de rôle. Un **tour
+  complet** = une volée de chaque joueur (en duel : Joueur A puis Joueur B).
+- **Zones de départ (tour 1)** : les segments **1 à 10** sont immergés (0 pt), les
+  segments **11 à 20** émergés (1 pt). Le Bull (25 ou 50) et les fléchettes hors cible
+  valent 0 pt, pour garder la lecture centrée sur les segments.
+- **La marée monte** à la fin de chaque tour complet : le plus petit segment encore à
+  1 pt passe à 3 pts, dans l’ordre croissant — le 11 après le tour 1, puis 12, 13, 14 et
+  15. Au tour 6, les crêtes sont donc 11 à 15, et 16 à 20 restent à 1 pt ; la partie
+  s’arrête à la fin du tour 6, sans nouvelle montée.
+- **Variante « 1 seul segment à 3 pts »** : au lieu d’accumuler les crêtes, seule la
+  crête mobile vaut 3 pts et le numéro précédent retombe à 1 pt — le 11 au tour 2, le 12
+  au tour 3… jusqu’au 15 au tour 6. Il faut bouger à chaque tour.
+- **Multiplicateurs** : Simple = valeur de la case (0, 1 ou 3) ; Double = valeur × 2 ;
+  Triple = valeur × 3. Un Double ou un Triple sur une case à 0 pt reste à 0 pt.
+- **Le pavé** est la grille des vingt segments, teintée par zone — ardoise pour
+  l’immergé, bleu pour l’émergé, laiton pour la crête — et chaque touche affiche les
+  points qu’elle rapportera avec l’anneau choisi. La **jauge de la marée** montre la
+  crête de chaque tour, le tour en cours en ambre. Le joueur qui totalise le plus de
+  points gagne ; à égalité, victoire partagée.
+- **2 à 8 joueurs**, annulation illimitée, reprise de la partie en cours.
+
 ## Structure
 
 ```
@@ -587,6 +612,7 @@ entredeux.html       Page de L’Entre-Deux
 aroundtheclock.html  Page d'Around the Clock
 shanghai.html        Page du Shanghai
 conquetecible.html   Page de Conquête de cible
+mareemontante.html   Page de Marée montante
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme, palette ardoise/laiton) + composants
@@ -619,6 +645,7 @@ src/
     aroundtheclock.js  Moteur et vue d'Around the Clock
     shanghai.js      Moteur et vue du Shanghai
     conquetecible.js Moteur et vue de Conquête de cible
+    mareemontante.js Moteur et vue de Marée montante
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
@@ -628,8 +655,8 @@ src/
                      objectifs de Trois Couleurs, volées de L’Échiquier Bicolore,
                      pas de La Traversée, couloirs de L’Entre-Deux, cibles,
                      segments et modes d’Around the Clock, numéros, anneaux
-                     et Shanghais de Shanghai, territoires de Conquête de cible
-                     (testé)
+                     et Shanghais de Shanghai, territoires de Conquête de cible,
+                     crêtes et valeurs de Marée montante (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage

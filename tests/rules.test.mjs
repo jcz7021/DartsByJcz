@@ -13,7 +13,7 @@
  * objectifs de Trois Couleurs, les pas de La Traversée sur le pourtour, les
  * couloirs de L’Entre-Deux, les cibles, segments et modes d’Around the Clock,
  * les numéros, anneaux et Shanghais du jeu Shanghai, les territoires de
- * Conquête de cible et le filtre du catalogue.
+ * Conquête de cible, Marée montante et le filtre du catalogue.
  */
 
 import { describe, it } from 'node:test'
@@ -88,6 +88,13 @@ import {
   HALVE_TARGETS,
   HALVE_TYPED_MAX,
   IN_ORDER,
+  MAREE_DARTS,
+  MAREE_ROUNDS,
+  MAREE_SEGMENTS,
+  MAREE_SHORE,
+  MAREE_VALUES,
+  MAREE_VARIANTS,
+  MAREE_VARIANT_INFO,
   NOIR_BLANC_COLOR_POINTS,
   NOIR_BLANC_COLORS,
   NOIR_BLANC_DARTS,
@@ -253,8 +260,18 @@ import {
   inPalier,
   isCibleDart,
   isHalveTarget,
+  isMareeDart,
   lockLabel,
   lockMatches,
+  mareeCrestLabel,
+  mareeCrests,
+  mareeDartResult,
+  mareeDartScore,
+  mareeEmerged,
+  mareeLeaders,
+  mareeRangeLabel,
+  mareeValue,
+  mareeVariant,
   missDart,
   noirBlancBet,
   noirBlancDartColor,
@@ -2384,16 +2401,21 @@ describe('noir ou blanc', () => {
     assert.equal(other.points, 1)
   })
 
-  it('ne paie rien hors cible, ni au centre, ni sans annonce', () => {
-    for (const dart of [missDart(), bullDart(25), bullDart(50)]) {
-      const verdict = gradeNoirBlancDart(dart, noirBlancBet(CREAM))
-      assert.equal(verdict.kind, 'none')
-      assert.equal(verdict.points, 0)
-      assert.equal(verdict.color, null)
+  it('coûte un point hors cible ou au centre, comme une couleur manquée', () => {
+    for (const bet of [noirBlancBet(CREAM), noirBlancBet(BLACK), noirBlancBet(BLACK, 20)]) {
+      for (const dart of [missDart(), bullDart(25), bullDart(50)]) {
+        const verdict = gradeNoirBlancDart(dart, bet)
+        assert.equal(verdict.kind, 'none', dartZoneLabel(dart))
+        assert.equal(verdict.points, NOIR_BLANC_PENALTY, dartZoneLabel(dart))
+        assert.equal(verdict.points, -1)
+        assert.equal(verdict.color, null)
+      }
     }
 
-    // Sans annonce, rien n'est en jeu : la fléchette ne peut pas coûter.
+    // Sans annonce, rien n'est en jeu : la fléchette ne peut ni gagner ni coûter.
     assert.equal(gradeNoirBlancDart(sectorDart(20), { color: null, number: null }).points, 0)
+    assert.equal(gradeNoirBlancDart(missDart(), { color: null, number: null }).points, 0)
+    assert.equal(gradeNoirBlancDart(bullDart(50), { color: null, number: null }).points, 0)
   })
 
   it('lit la couleur d’une fléchette, anneau compris', () => {
@@ -4000,5 +4022,172 @@ describe('Conquête de cible', () => {
     )
     assert.deepEqual(cibleWinners([]), [])
     assert.deepEqual(cibleStandings(board(), 0, 'face'), [])
+  })
+})
+
+describe('Marée montante', () => {
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index)
+
+  it('fixe le cadre : six tours de trois fléchettes, vingt segments, deux variantes', () => {
+    assert.equal(MAREE_DARTS, 3)
+    assert.equal(MAREE_ROUNDS, 6)
+    assert.equal(MAREE_SHORE, 11)
+    assert.deepEqual(MAREE_SEGMENTS, range(1, 20))
+    assert.deepEqual(MAREE_VALUES, [0, 1, 3])
+    assert.deepEqual(MAREE_VARIANTS, ['accumule', 'unique'])
+    assert.equal(MAREE_VARIANT_INFO.accumule.label, 'Crêtes cumulées')
+    assert.equal(MAREE_VARIANT_INFO.unique.label, '1 seul segment à 3 pts')
+    assert.equal(mareeVariant('inconnue').id, 'accumule', 'une variante inconnue retombe sur les crêtes cumulées')
+  })
+
+  it('reconnaît les fléchettes du jeu', () => {
+    assert.equal(isMareeDart(sectorDart(1)), true)
+    assert.equal(isMareeDart(sectorDart(20, 3)), true)
+    assert.equal(isMareeDart(missDart()), true)
+    assert.equal(isMareeDart(bullDart(25)), false)
+    assert.equal(isMareeDart(bullDart(50)), false)
+    assert.equal(isMareeDart(sectorDart(21)), false)
+    assert.equal(isMareeDart(sectorDart(0)), false)
+    assert.equal(isMareeDart(sectorDart(5, 4)), false)
+    assert.equal(isMareeDart(sectorDart(5, 0)), false)
+    assert.equal(isMareeDart(null), false)
+  })
+
+  it('aucune crête au tour 1, puis les crêtes cumulées montent 11, 12, 13, 14, 15', () => {
+    assert.deepEqual(mareeCrests(1), [])
+    assert.deepEqual(mareeCrests(2), [11])
+    assert.deepEqual(mareeCrests(3), [11, 12])
+    assert.deepEqual(mareeCrests(4), [11, 12, 13])
+    assert.deepEqual(mareeCrests(5), [11, 12, 13, 14])
+    assert.deepEqual(mareeCrests(6), [11, 12, 13, 14, 15])
+    assert.deepEqual(mareeCrests(2, 'accumule'), [11])
+  })
+
+  it('en variante « 1 seul segment à 3 pts », la crête mobile se déplace chaque tour', () => {
+    assert.deepEqual(mareeCrests(1, 'unique'), [])
+    assert.deepEqual(mareeCrests(2, 'unique'), [11])
+    assert.deepEqual(mareeCrests(3, 'unique'), [12])
+    assert.deepEqual(mareeCrests(4, 'unique'), [13])
+    assert.deepEqual(mareeCrests(5, 'unique'), [14])
+    assert.deepEqual(mareeCrests(6, 'unique'), [15])
+  })
+
+  it('borne le tour entre 1 et 6', () => {
+    assert.deepEqual(mareeCrests(0), [], 'avant le tour 1, aucune crête')
+    assert.deepEqual(mareeCrests(-3), [])
+    assert.deepEqual(mareeCrests(99), range(11, 15), 'après le tour 6, la marée ne monte plus')
+    assert.deepEqual(mareeCrests(99, 'unique'), [15])
+  })
+
+  it('vaut 0 pour 1 à 10, 1 pour l’émergée et 3 pour la crête', () => {
+    for (const number of range(1, 10)) {
+      for (let round = 1; round <= 6; round += 1) {
+        assert.equal(mareeValue(number, round), 0, `le ${number} reste immergé au tour ${round}`)
+        assert.equal(mareeValue(number, round, 'unique'), 0)
+      }
+    }
+    for (const number of range(11, 20)) assert.equal(mareeValue(number, 1), 1, `tour 1 : le ${number} émerge à 1 pt`)
+
+    assert.equal(mareeValue(11, 2), 3)
+    assert.equal(mareeValue(12, 2), 1, 'au tour 2, le 12 reste à 1 pt')
+    assert.equal(mareeValue(11, 6), 3)
+    assert.equal(mareeValue(15, 6), 3)
+    assert.equal(mareeValue(16, 6), 1)
+
+    // Variante crête unique : le numéro précédent retombe à 1 pt.
+    assert.equal(mareeValue(11, 3, 'unique'), 1)
+    assert.equal(mareeValue(12, 3, 'unique'), 3)
+    assert.equal(mareeValue(13, 3, 'unique'), 1)
+    assert.equal(mareeValue(15, 6, 'unique'), 3)
+    assert.equal(mareeValue(14, 6, 'unique'), 1)
+
+    // Hors cible, un numéro invalide ne vaut rien.
+    assert.equal(mareeValue(0, 3), 0)
+    assert.equal(mareeValue(21, 3), 0)
+    assert.equal(mareeValue(11.5, 3), 0)
+    assert.equal(mareeValue(undefined, 3), 0)
+  })
+
+  it('liste les segments encore émergés à 1 pt', () => {
+    assert.deepEqual(mareeEmerged(1), range(11, 20))
+    assert.deepEqual(mareeEmerged(2), range(12, 20))
+    assert.deepEqual(mareeEmerged(6), range(16, 20))
+    assert.deepEqual(mareeEmerged(3, 'unique'), [11, ...range(13, 20)])
+    assert.deepEqual(mareeEmerged(6, 'unique'), [...range(11, 14), ...range(16, 20)])
+  })
+
+  it('applique les multiplicateurs : Simple ×1, Double ×2, Triple ×3, jamais sous zéro', () => {
+    // Tour 1 : le 11 émerge (1 pt), le 20 aussi, le 5 est immergé.
+    assert.deepEqual(mareeDartResult(sectorDart(11), 1), { base: 1, points: 1 })
+    assert.deepEqual(mareeDartResult(sectorDart(11, 2), 1), { base: 1, points: 2 })
+    assert.deepEqual(mareeDartResult(sectorDart(20, 3), 1), { base: 1, points: 3 })
+    assert.deepEqual(mareeDartResult(sectorDart(5, 3), 1), { base: 0, points: 0 }, 'un Triple sur 0 pt reste à 0 pt')
+    assert.deepEqual(mareeDartResult(sectorDart(10, 2), 1), { base: 0, points: 0 }, 'un Double sur 0 pt reste à 0 pt')
+
+    // Tour 2 : le 11 est en crête (3 pts) — S11 = 3, D11 = 6, T11 = 9.
+    assert.equal(mareeDartScore(sectorDart(11), 2), 3)
+    assert.equal(mareeDartScore(sectorDart(11, 2), 2), 6)
+    assert.equal(mareeDartScore(sectorDart(11, 3), 2), 9)
+    assert.equal(mareeDartScore(sectorDart(12, 3), 2), 3, 'le 12 émergé en Triple vaut 3 × 1')
+    assert.equal(mareeDartScore(sectorDart(10, 3), 2), 0)
+
+    // Tour 6, crêtes cumulées : 11 à 15 à 3 pts, 16 à 20 à 1 pt.
+    assert.equal(mareeDartScore(sectorDart(15, 3), 6), 9)
+    assert.equal(mareeDartScore(sectorDart(16, 3), 6), 3)
+    assert.equal(mareeDartScore(sectorDart(11), 6), 3)
+
+    // Variante crête unique au tour 3 : le 12 à 3 pts, le 11 retombé à 1 pt.
+    assert.equal(mareeDartScore(sectorDart(12, 3), 3, 'unique'), 9)
+    assert.equal(mareeDartScore(sectorDart(11, 3), 3, 'unique'), 3)
+    assert.equal(mareeDartScore(sectorDart(11, 3), 3), 9, 'en crêtes cumulées, le 11 reste à 3 pts')
+
+    // Bull, manqué et jet invalide : 0 pt.
+    assert.deepEqual(mareeDartResult(missDart(), 4), { base: 0, points: 0 })
+    assert.equal(mareeDartScore(bullDart(50), 4), 0)
+    assert.equal(mareeDartScore(bullDart(25), 4), 0)
+    assert.equal(mareeDartScore(null, 4), 0)
+  })
+
+  it('résume les crêtes et les plages de numéros', () => {
+    assert.deepEqual([1, 2, 3, 4, 5].map((round) => mareeCrestLabel(round)), ['—', '11', '11–12', '11–13', '11–14'])
+    assert.equal(mareeCrestLabel(6), '11–15')
+    assert.equal(mareeCrestLabel(4, 'unique'), '13')
+    assert.equal(mareeRangeLabel([11, 12, 13, 15]), '11–13, 15')
+    assert.equal(mareeRangeLabel([15, 13]), '13, 15')
+    assert.equal(mareeRangeLabel([20]), '20')
+    assert.equal(mareeRangeLabel([]), '')
+  })
+
+  it('désigne les joueurs à égalité en tête du score', () => {
+    assert.deepEqual(mareeLeaders([{ score: 10 }, { score: 12 }, { score: 12 }]), [1, 2])
+    assert.deepEqual(mareeLeaders([{ score: 4 }, { score: 9 }]), [1])
+    assert.deepEqual(mareeLeaders([{ score: 0 }, { score: 0 }]), [0, 1], 'aucun point : victoire partagée')
+    assert.deepEqual(mareeLeaders([]), [])
+  })
+
+  it('une partie de deux joueurs : la marée monte après chaque tour complet', () => {
+    // Volée simulée : chaque joueur tire trois fois, la marée monte après le dernier.
+    const players = [{ score: 0 }, { score: 0 }]
+    let round = 1
+    const throwVolley = (playerIndex, darts) => {
+      for (const dart of darts) players[playerIndex].score += mareeDartScore(dart, round)
+      if (playerIndex === 1 && round < MAREE_ROUNDS) round += 1
+    }
+
+    // Tour 1 : J1 T11 (3), J2 T11 (3) ; tour 2 : le 11 passe à 3 pts.
+    throwVolley(0, [sectorDart(11, 3), sectorDart(20), sectorDart(5, 3)])
+    throwVolley(1, [sectorDart(11, 3), sectorDart(12, 2), missDart()])
+    assert.equal(round, 2)
+    assert.equal(players[0].score, 4)
+    assert.equal(players[1].score, 5)
+
+    // Tour 2 : J1 T11 (9) ; J2 D12 (2) puis S12 (1) — le 12 n'est encore qu'à 1 pt.
+    throwVolley(0, [sectorDart(11, 3), missDart(), missDart()])
+    throwVolley(1, [sectorDart(12, 2), sectorDart(12), missDart()])
+    assert.equal(round, 3)
+    assert.equal(players[0].score, 13)
+    assert.equal(players[1].score, 8)
+
+    assert.deepEqual(mareeLeaders(players), [0])
   })
 })
