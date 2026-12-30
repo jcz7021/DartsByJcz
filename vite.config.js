@@ -40,6 +40,7 @@ export default defineConfig({
         shanghai: resolve(root, 'shanghai.html'),
         conqueteCible: resolve(root, 'conquetecible.html'),
         mareeMontante: resolve(root, 'mareemontante.html'),
+        guerreCouleurs: resolve(root, 'guerrecouleurs.html'),
       },
     },
   },

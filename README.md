@@ -5,7 +5,7 @@ issues du même code source** :
 
 - **Version web** : site statique en **Vanilla JS + Vite + Tailwind CSS v4**, sans framework UI.
 - **Version Android hors ligne** : APK autonome empaqueté avec **Capacitor 9** (WebView) —
-  aucun réseau, aucun hébergement, 25 jeux et la police Inter embarqués dans l'APK. Voir
+  aucun réseau, aucun hébergement, 26 jeux et la police Inter embarqués dans l'APK. Voir
   [Application Android (APK hors ligne)](#application-android-apk-hors-ligne).
 
 Interface sombre, sobre et **pensée pour le tactile** : grandes cibles (≥ 44 px), barre
@@ -68,6 +68,7 @@ au premier écran, sans défilement** ; « Les deux sens » quand les deux convi
 | Shanghai | Les deux | tout tient dans les deux sens |
 | Conquête de cible | Les deux | tout tient dans les deux sens |
 | Marée montante | Les deux | tout tient dans les deux sens |
+| Guerre des Couleurs | Les deux | tout tient dans les deux sens |
 
 Cette recommandation (`orientation` dans `GAMES` : `landscape`, `portrait` ou `both`) est
 affichée à trois endroits :
@@ -584,6 +585,25 @@ inspectables comme dans Chrome.
   points gagne ; à égalité, victoire partagée.
 - **2 à 8 joueurs**, annulation illimitée, reprise de la partie en cours.
 
+### Guerre des Couleurs
+
+- **Un duel à 2 joueurs en 8 volées** de 3 fléchettes : le joueur 1 (A) joue les zones
+  **rouges** — les anneaux des numéros 20, 18, 13, 10, 2, 3, 7, 8, 14, 12 —, le joueur 2 (B)
+  les zones **vertes** — les anneaux des numéros 19, 17, 16, 15, 11, 9, 6, 5, 4, 1. Le Bull
+  est exclu des deux camps : bullseye (50) pour le rouge, bull extérieur (25) pour le vert.
+- **Barème** : à chaque volée, on additionne uniquement les touches dans sa couleur ; les
+  Doubles et les Triples comptent double — le numéro × 2, quel que soit l’anneau (un D20
+  comme un T20 valent 40 pts pour le rouge, un D19 comme un T19 valent 38 pts pour le vert).
+  Une portion simple, un anneau de l’autre couleur, le Bull ou un jet hors cible valent 0 pt.
+- **Déroulement** : le rouge puis le vert à chaque tour, huit tours ; le joueur qui a le
+  meilleur score après 8 volées chacun gagne, et à égalité la victoire est partagée.
+- **Le pavé** montre les vingt segments avec Simple / Double / Triple : les anneaux de sa
+  couleur s’allument à sa couleur et annoncent leurs points, ceux de l’adversaire restent
+  estompés à 0 pt ; la touche « Manqué ou Bull · 0 pt » enregistre les deux centres et le
+  hors cible. La volée en trois cases, le score vivant et le détail volée par volée en fin
+  de partie complètent l’écran.
+- **2 joueurs**, annulation illimitée, reprise de la partie en cours.
+
 ## Structure
 
 ```
@@ -613,6 +633,7 @@ aroundtheclock.html  Page d'Around the Clock
 shanghai.html        Page du Shanghai
 conquetecible.html   Page de Conquête de cible
 mareemontante.html   Page de Marée montante
+guerrecouleurs.html  Page de Guerre des Couleurs
 public/favicon.svg
 src/
   style.css          Thème Tailwind v4 (@theme, palette ardoise/laiton) + composants
@@ -646,6 +667,7 @@ src/
     shanghai.js      Moteur et vue du Shanghai
     conquetecible.js Moteur et vue de Conquête de cible
     mareemontante.js Moteur et vue de Marée montante
+    guerrecouleurs.js Moteur et vue de Guerre des Couleurs
   lib/
     darts.js         Règles pures : sorties, marques, quartiers, paliers, couleurs,
                      serrures, feuilles de l'Arc-en-Ciel, manches de Halve-It,
@@ -656,7 +678,8 @@ src/
                      pas de La Traversée, couloirs de L’Entre-Deux, cibles,
                      segments et modes d’Around the Clock, numéros, anneaux
                      et Shanghais de Shanghai, territoires de Conquête de cible,
-                     crêtes et valeurs de Marée montante (testé)
+                     crêtes et valeurs de Marée montante, anneaux rouges et
+                     verts de Guerre des Couleurs (testé)
     dom.js           Micro-helpers DOM (el, render)
     icons.js         Icônes SVG inline
     storage.js       Persistance localStorage

@@ -29,6 +29,7 @@ export const STORAGE_KEYS = {
   shanghai: 'game:shanghai',
   conqueteCible: 'game:conquetecible',
   mareeMontante: 'game:mareemontante',
+  guerreCouleurs: 'game:guerrecouleurs',
   halveVariants: 'game:halveit:variantes',
 }
 

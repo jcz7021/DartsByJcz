@@ -376,6 +376,21 @@ export const GAMES = [
     orientation: 'both',
     available: true,
   },
+  {
+    id: 'guerrecouleurs',
+    name: 'Guerre des Couleurs',
+    tagline: 'Rouge contre Vert : chaque anneau compte double',
+    description:
+      'Un duel en huit volées : le joueur rouge ne marque que sur les anneaux rouges (hors bullseye), le joueur vert sur les anneaux verts (hors bull). Chaque Double comme chaque Triple compte le numéro deux fois ; tout le reste vaut zéro. Le meilleur score après huit volées l’emporte.',
+    href: '/guerrecouleurs.html',
+    players: 'Duel à 2 joueurs',
+    features: ['8 volées chacun', 'Double et Triple ×2', 'Rouge contre Vert'],
+    accent: 'guerre',
+    icon: 'guerre',
+    storageKey: 'game:guerrecouleurs',
+    orientation: 'both',
+    available: true,
+  },
 ]
 
 export const UPCOMING = [
@@ -525,6 +540,12 @@ export const ACCENTS = {
   maree: {
     border: 'hover:border-dart-sky/50',
     tile: 'bg-dart-sky/15 text-dart-sky',
+  },
+  // L'accent de Guerre des Couleurs mêle les deux camps du duel : le rouge et
+  // le vert des anneaux de la cible.
+  guerre: {
+    border: 'hover:border-dart-red/50',
+    tile: 'bg-linear-to-br from-dart-red/20 to-dart-green/20 text-ink-100',
   },
 }
 
