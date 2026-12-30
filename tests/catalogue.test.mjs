@@ -42,6 +42,7 @@ const EXPECTED_ORIENTATIONS = {
   shanghai: 'both',
   conquetecible: 'both',
   mareemontante: 'both',
+  guerrecouleurs: 'both',
 }
 
 describe('Catalogue des jeux', () => {

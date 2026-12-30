@@ -76,6 +76,10 @@ import {
   EVEN,
   GRAND_CHELEM_DARTS,
   GRAND_CHELEM_OBJECTIVES,
+  GUERRE_COLORS,
+  GUERRE_DARTS,
+  GUERRE_MULTIPLIER,
+  GUERRE_ROUNDS,
   CRICKET_TARGETS,
   GREEN,
   HALVE_CHALLENGES,
@@ -235,6 +239,8 @@ import {
   gradeCameleonVolley,
   gradeChaudFroidDart,
   gradeChaudFroidVolley,
+  gradeGuerreDart,
+  gradeGuerreVolley,
   gradeNoirBlancDart,
   gradeOndeVolley,
   gradePalier,
@@ -244,6 +250,10 @@ import {
   gradeShanghaiDart,
   gradeShanghaiVolley,
   grandChelemLeads,
+  guerreColor,
+  guerreDartColor,
+  guerreLeaders,
+  guerreNumbers,
   grandChelemMatches,
   halveTargetCounts,
   halveTargetHint,
@@ -259,6 +269,7 @@ import {
   hasWonTroisCouleurs,
   inPalier,
   isCibleDart,
+  isGuerreDart,
   isHalveTarget,
   isMareeDart,
   lockLabel,
@@ -4189,5 +4200,161 @@ describe('Marée montante', () => {
     assert.equal(players[1].score, 8)
 
     assert.deepEqual(mareeLeaders(players), [0])
+  })
+})
+
+describe('Guerre des Couleurs', () => {
+  // Anneaux rouges : les numéros noirs de la cible ; anneaux verts : les crèmes.
+  const ROUGES = [2, 3, 7, 8, 10, 12, 13, 14, 18, 20]
+  const VERTS = [1, 4, 5, 6, 9, 11, 15, 16, 17, 19]
+
+  it('fixe le cadre : duel en huit volées de trois fléchettes, rouge contre vert', () => {
+    assert.equal(GUERRE_DARTS, 3)
+    assert.equal(GUERRE_ROUNDS, 8)
+    assert.equal(GUERRE_MULTIPLIER, 2)
+    assert.deepEqual(GUERRE_COLORS, [RED, GREEN])
+  })
+
+  it('attribue le rouge au joueur 1 (A) et le vert au joueur 2 (B)', () => {
+    assert.equal(guerreColor(0), RED)
+    assert.equal(guerreColor(1), GREEN)
+    assert.equal(guerreColor('1'), GREEN, 'un index relu du stockage en texte reste vert')
+    assert.equal(guerreColor(2), RED, 'tout autre index retombe sur le rouge')
+    assert.equal(guerreColor(undefined), RED)
+  })
+
+  it('donne à chaque camp les dix numéros de sa couleur, et eux seuls', () => {
+    assert.deepEqual(guerreNumbers(RED), ROUGES)
+    assert.deepEqual(guerreNumbers(GREEN), VERTS)
+    assert.deepEqual([...ROUGES, ...VERTS].sort((a, b) => a - b), SEGMENTS.slice().sort((a, b) => a - b))
+    for (const number of ROUGES) assert.equal(ringColor(number), RED, `le ${number} porte un anneau rouge`)
+    for (const number of VERTS) assert.equal(ringColor(number), GREEN, `le ${number} porte un anneau vert`)
+  })
+
+  it('ne donne une couleur qu’aux anneaux : portions simples et Bull exclus', () => {
+    assert.equal(guerreDartColor(sectorDart(20, 2)), RED)
+    assert.equal(guerreDartColor(sectorDart(20, 3)), RED)
+    assert.equal(guerreDartColor(sectorDart(19, 2)), GREEN)
+    assert.equal(guerreDartColor(sectorDart(19, 3)), GREEN)
+    assert.equal(guerreDartColor(sectorDart(20)), null, 'la portion simple du 20 est noire, pas rouge')
+    assert.equal(guerreDartColor(sectorDart(19)), null)
+    assert.equal(guerreDartColor(bullDart(50)), null, 'le bullseye rouge est exclu')
+    assert.equal(guerreDartColor(bullDart(25)), null, 'le bull extérieur vert est exclu')
+    assert.equal(guerreDartColor(missDart()), null)
+    assert.equal(guerreDartColor(null), null)
+  })
+
+  it('compte le numéro × 2 pour un Double comme pour un Triple de sa couleur', () => {
+    // Camp rouge : le Double 20 et le Triple 20 valent tous deux 40.
+    assert.deepEqual(gradeGuerreDart(sectorDart(20, 2), RED), {
+      dart: sectorDart(20, 2),
+      color: RED,
+      own: true,
+      points: 40,
+    })
+    assert.equal(gradeGuerreDart(sectorDart(20, 3), RED).points, 40)
+    assert.equal(gradeGuerreDart(sectorDart(18, 3), RED).points, 36)
+    assert.equal(gradeGuerreDart(sectorDart(2, 2), RED).points, 4)
+
+    // Camp vert : le Double 19 et le Triple 19 valent 38 ; le 1 vaut 2.
+    assert.equal(gradeGuerreDart(sectorDart(19, 2), GREEN).points, 38)
+    assert.equal(gradeGuerreDart(sectorDart(19, 3), GREEN).points, 38)
+    assert.equal(gradeGuerreDart(sectorDart(1, 2), GREEN).points, 2)
+    assert.equal(gradeGuerreDart(sectorDart(1, 3), GREEN).points, 2)
+  })
+
+  it('ne marque rien hors de sa couleur, en simple, au Bull ou hors cible', () => {
+    // Anneaux de l'autre camp.
+    for (const number of VERTS) {
+      for (const factor of [2, 3]) {
+        const grade = gradeGuerreDart(sectorDart(number, factor), RED)
+        assert.equal(grade.own, false)
+        assert.equal(grade.points, 0)
+        assert.equal(grade.color, GREEN, 'la couleur réelle de l’anneau reste lisible')
+      }
+    }
+    for (const number of ROUGES) {
+      for (const factor of [2, 3]) {
+        assert.equal(gradeGuerreDart(sectorDart(number, factor), GREEN).points, 0)
+      }
+    }
+
+    // Portions simples des numéros de sa couleur.
+    for (const color of [RED, GREEN]) {
+      for (const number of SEGMENTS) {
+        const grade = gradeGuerreDart(sectorDart(number), color)
+        assert.equal(grade.own, false)
+        assert.equal(grade.color, null)
+        assert.equal(grade.points, 0)
+      }
+      // Bull et manqué : 0 pt.
+      assert.equal(gradeGuerreDart(bullDart(50), color).points, 0, 'bullseye exclu')
+      assert.equal(gradeGuerreDart(bullDart(25), color).points, 0, 'bull extérieur exclu')
+      assert.equal(gradeGuerreDart(missDart(), color).points, 0)
+      assert.equal(gradeGuerreDart(null, color).points, 0)
+    }
+  })
+
+  it('additionne une volée : seules les touches dans la couleur comptent', () => {
+    // Rouge : T20 (40) + D19 vert (0) + D20 (40) = 80.
+    const rouge = gradeGuerreVolley([sectorDart(20, 3), sectorDart(19, 2), sectorDart(20, 2)], RED)
+    assert.equal(rouge.points, 80)
+    assert.deepEqual(rouge.graded.map((entry) => entry.own), [true, false, true])
+    assert.deepEqual(rouge.graded.map((entry) => entry.points), [40, 0, 40])
+
+    // Vert : D19 (38) + T20 rouge (0) + S1 (0) + manqué = 38.
+    const vert = gradeGuerreVolley([sectorDart(19, 2), sectorDart(20, 3), sectorDart(1), missDart()], GREEN)
+    assert.equal(vert.points, 38)
+    assert.deepEqual(vert.graded.map((entry) => entry.own), [true, false, false, false])
+
+    assert.equal(gradeGuerreVolley([], RED).points, 0)
+  })
+
+  it('reconnaît les fléchettes du jeu et ignore le Bull comme un manqué', () => {
+    assert.equal(isGuerreDart(sectorDart(1)), true)
+    assert.equal(isGuerreDart(sectorDart(20, 3)), true)
+    assert.equal(isGuerreDart(missDart()), true)
+    assert.equal(isGuerreDart(bullDart(25)), false)
+    assert.equal(isGuerreDart(bullDart(50)), false)
+    assert.equal(isGuerreDart(sectorDart(21)), false)
+    assert.equal(isGuerreDart(sectorDart(0)), false)
+    assert.equal(isGuerreDart(sectorDart(5, 4)), false)
+    assert.equal(isGuerreDart(sectorDart(5, 0)), false)
+    assert.equal(isGuerreDart(null), false)
+  })
+
+  it('désigne le meilleur score, et partage la victoire à égalité', () => {
+    assert.deepEqual(guerreLeaders([{ score: 80 }, { score: 76 }]), [0])
+    assert.deepEqual(guerreLeaders([{ score: 76 }, { score: 80 }]), [1])
+    assert.deepEqual(guerreLeaders([{ score: 64 }, { score: 64 }]), [0, 1], 'égalité : victoire partagée')
+    assert.deepEqual(guerreLeaders([{ score: 0 }, { score: 0 }]), [0, 1])
+    assert.deepEqual(guerreLeaders([]), [])
+  })
+
+  it('huit volées chacun : le camp rouge puis le camp vert, puis le décompte', () => {
+    // Une partie simulée : chaque camp ne marque que dans sa couleur, à chaque volée.
+    const players = [{ score: 0 }, { score: 0 }]
+    const colors = [RED, GREEN]
+    const volleys = [
+      // 8 volées par joueur ; les fléchettes de l'autre couleur ou simples valent 0.
+      [[20, 3], [20, 2], [19, 2]], // rouge : 40 + 40 + 0 = 80
+      [[19, 2], [19, 3], [20, 3]], // vert : 38 + 38 + 0 = 76
+    ]
+    const other = [
+      [[18, 3], [18, 2], [17, 3]], // rouge : 36 + 36 + 0 = 72
+      [[17, 2], [17, 3], [18, 2]], // vert : 34 + 34 + 0 = 68
+    ]
+
+    for (let round = 0; round < GUERRE_ROUNDS; round += 1) {
+      for (let playerIndex = 0; playerIndex < 2; playerIndex += 1) {
+        const throws = round === 0 ? volleys[playerIndex] : other[playerIndex]
+        const darts = throws.map(([number, factor]) => sectorDart(number, factor))
+        players[playerIndex].score += gradeGuerreVolley(darts, colors[playerIndex]).points
+      }
+    }
+
+    assert.equal(players[0].score, 80 + 72 * 7)
+    assert.equal(players[1].score, 76 + 68 * 7)
+    assert.deepEqual(guerreLeaders(players), [0])
   })
 })

@@ -3475,3 +3475,73 @@ export function mareeCrestLabel(round, variant = 'accumule') {
 
 /** Les indices des joueurs à égalité en tête du score de Marée montante. */
 export const mareeLeaders = (players = []) => scoreLeaders(players)
+
+/* ------------------------------------------------------------------ */
+/* Guerre des Couleurs                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Fléchettes d'une volée : trois fléchettes par tour. */
+export const GUERRE_DARTS = 3
+
+/** Huit volées par joueur : le meilleur score après huit volées chacun gagne. */
+export const GUERRE_ROUNDS = 8
+
+/** Les deux camps du duel, dans l'ordre des joueurs : le premier joue rouge, le second vert. */
+export const GUERRE_COLORS = [RED, GREEN]
+
+/**
+ * Barème : toute fléchette dans sa couleur — le double ou le triple d'un
+ * numéro de sa couleur — compte le numéro deux fois. Le Double comme le
+ * Triple valent donc × 2. Le Bull (25 ou 50) est exclu des deux camps.
+ */
+export const GUERRE_MULTIPLIER = 2
+
+/** La couleur d'un joueur : rouge pour le joueur 1 (A), vert pour le joueur 2 (B). */
+export const guerreColor = (playerIndex) => GUERRE_COLORS[Number(playerIndex) === 1 ? 1 : 0]
+
+/** Les dix numéros dont l'anneau porte cette couleur, du plus petit au plus grand. */
+export const guerreNumbers = (color) => segmentsIn(color === RED ? BLACK : CREAM)
+
+/**
+ * La couleur de l'anneau touché, ou null : seuls les anneaux (doubles et
+ * triples) de la cible portent du rouge ou du vert. La portion simple reste
+ * noire ou crème, et le Bull — rouge au centre, vert autour — est exclu des
+ * deux camps.
+ * @returns {'red'|'green'|null}
+ */
+export function guerreDartColor(dart) {
+  if (dart?.kind !== 'sector' || dart.factor < 2) return null
+  return ringColor(dart.number)
+}
+
+/**
+ * Juge une fléchette pour le camp `color` : seule une fléchette tombée dans un
+ * anneau de sa couleur marque, et elle vaut le numéro × 2 — Double comme
+ * Triple. Le Bull, les portions simples, les anneaux de l'autre couleur, hors
+ * cible et manqué valent 0.
+ * @returns {{dart:object, color:string|null, own:boolean, points:number}}
+ */
+export function gradeGuerreDart(dart, color) {
+  const ring = guerreDartColor(dart)
+  const own = ring !== null && ring === color
+
+  return { dart, color: ring, own, points: own ? dart.number * GUERRE_MULTIPLIER : 0 }
+}
+
+/**
+ * Évalue une volée : le détail de chaque fléchette et le total du camp.
+ * Appelable en cours de volée.
+ * @returns {{graded:Array, points:number}}
+ */
+export function gradeGuerreVolley(darts, color) {
+  const graded = darts.map((dart) => gradeGuerreDart(dart, color))
+  return { graded, points: graded.reduce((sum, entry) => sum + entry.points, 0) }
+}
+
+/** Fléchette du jeu : un secteur 1 à 20 en Simple, Double ou Triple, ou un manqué. */
+export function isGuerreDart(dart) {
+  return isSegmentOrMissDart(dart)
+}
+
+/** Les indices des joueurs à égalité en tête du score ; à égalité, victoire partagée. */
+export const guerreLeaders = (players = []) => scoreLeaders(players)
